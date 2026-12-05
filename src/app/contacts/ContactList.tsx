@@ -1,12 +1,13 @@
 "use client";
 
 import { useState, type FormEvent, type ChangeEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Check, MapPin, Plus, School, Sparkles, Upload, X } from "lucide-react";
 import type { RankedContact } from "@/lib/contact-matching";
 import { DEFAULT_EMAIL_TEMPLATE_SETTINGS, EMAIL_TEMPLATE_STORAGE_KEY, parseEmailTemplateSettings } from "@/lib/email-template";
 
-export function ContactList({ contacts }: { contacts: RankedContact[] }) {
+export function ContactList({ contacts, pendingReviewCount }: { contacts: RankedContact[]; pendingReviewCount: number }) {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
@@ -157,12 +158,16 @@ export function ContactList({ contacts }: { contacts: RankedContact[] }) {
             <h2 className="mt-1 text-lg font-semibold text-slate-950">
               {selectedIds.size > 0
                 ? `${selectedIds.size} connection${selectedIds.size === 1 ? "" : "s"} selected — ready to make it personal.`
-                : `${strongMatches} strong match${strongMatches === 1 ? "" : "es"} ready to explore.`}
+                : pendingReviewCount > 0
+                  ? `${pendingReviewCount} draft${pendingReviewCount === 1 ? " is" : "s are"} ready for your review.`
+                  : `${strongMatches} strong match${strongMatches === 1 ? "" : "es"} ready to explore.`}
             </h2>
             <p className="mt-1 text-sm text-slate-600">
               {selectedIds.size > 0
                 ? "Generate a first draft for each. You’ll be able to edit every word before sending."
-                : "Start with a shared thread, then choose who you’d like to reach out to."}
+                : pendingReviewCount > 0
+                  ? "Review your generated drafts, then schedule or send when each one feels right."
+                  : "Start with a shared thread, then choose who you’d like to reach out to."}
             </p>
           </div>
         </div>
@@ -170,6 +175,10 @@ export function ContactList({ contacts }: { contacts: RankedContact[] }) {
           <button type="button" onClick={generateDrafts} disabled={isBusy} className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-emerald-900 px-5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50">
             <Sparkles size={15} />{isBusy ? "Writing…" : `Generate ${selectedIds.size} draft${selectedIds.size === 1 ? "" : "s"}`}
           </button>
+        ) : pendingReviewCount > 0 ? (
+          <Link href="/review" className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-emerald-900 px-5 text-sm font-semibold text-white transition hover:bg-emerald-800">
+            Review {pendingReviewCount} Draft{pendingReviewCount === 1 ? "" : "s"} <ArrowRight size={15} />
+          </Link>
         ) : (
           <button type="button" onClick={() => document.getElementById("contact-list")?.scrollIntoView({ behavior: "smooth", block: "start" })} className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full border border-emerald-800/20 bg-white px-5 text-sm font-semibold text-emerald-900 transition hover:border-emerald-800">
             Explore matches <ArrowRight size={15} />

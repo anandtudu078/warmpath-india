@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { connection } from "next/server";
-import { ArrowRight, UsersRound } from "lucide-react";
+import { ArrowRight, Check, UsersRound } from "lucide-react";
 import { getServerSession } from "next-auth";
 import { AppHeader } from "@/components/AppHeader";
 import { AuthControl } from "@/components/AuthControl";
@@ -36,7 +36,7 @@ async function ContactsContent() {
     );
   }
 
-  const [profile, contacts] = await Promise.all([
+  const [profile, contacts, draftGroups] = await Promise.all([
     prisma.userProfile.findUnique({
       where: { userId },
       select: { extractedTraits: true },
@@ -57,13 +57,40 @@ async function ContactsContent() {
         industry: true,
       },
     }),
+    prisma.emailDraft.groupBy({
+      by: ["status"],
+      where: {
+        userId,
+        status: { in: ["PENDING_REVIEW", "SCHEDULED", "SENT", "REPLIED", "MEETING_BOOKED"] },
+      },
+      _count: { _all: true },
+    }),
   ]);
+
+  const draftCount = (status: "PENDING_REVIEW" | "SCHEDULED" | "SENT" | "REPLIED" | "MEETING_BOOKED") =>
+    draftGroups.find((group) => group.status === status)?._count._all ?? 0;
+  const pendingReviewCount = draftCount("PENDING_REVIEW");
+  const scheduledCount = draftCount("SCHEDULED");
+  const sentCount = draftCount("SENT");
+  const repliedCount = draftCount("REPLIED");
+  const meetingBookedCount = draftCount("MEETING_BOOKED");
+  const overview = (
+    <OutreachOverview
+      hasProfile={Boolean(profile)}
+      warmMatches={0}
+      pendingReviewCount={pendingReviewCount}
+      reviewCount={pendingReviewCount + scheduledCount}
+      pipelineCount={sentCount + repliedCount + meetingBookedCount}
+      repliesAndMeetings={repliedCount + meetingBookedCount}
+    />
+  );
 
   if (!profile) {
     return (
       <div className="min-h-screen">
         <AppHeader isSignedIn />
         <main className="mx-auto max-w-4xl px-6 py-20 sm:px-10">
+          {overview}
           <section className="rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm sm:p-12">
             <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-emerald-50 text-emerald-900">
               <UsersRound size={25} />
@@ -83,11 +110,22 @@ async function ContactsContent() {
   const traits = parseProfileTraits(profile.extractedTraits);
   const rankedContacts = rankContacts(contacts, traits);
   const topMatches = rankedContacts.filter((contact) => contact.score > 0).length;
+  const dashboard = (
+    <OutreachOverview
+      hasProfile
+      warmMatches={topMatches}
+      pendingReviewCount={pendingReviewCount}
+      reviewCount={pendingReviewCount + scheduledCount}
+      pipelineCount={sentCount + repliedCount + meetingBookedCount}
+      repliesAndMeetings={repliedCount + meetingBookedCount}
+    />
+  );
 
   return (
     <div className="min-h-screen">
       <AppHeader isSignedIn />
       <main className="mx-auto max-w-7xl px-6 py-12 sm:px-10 lg:px-12 lg:py-16">
+        {dashboard}
         <div className="mb-10 flex flex-col justify-between gap-7 lg:flex-row lg:items-end">
           <div className="max-w-2xl">
             <p className="text-sm font-semibold uppercase tracking-[0.16em] text-emerald-800">Your connection map</p>
@@ -106,8 +144,73 @@ async function ContactsContent() {
           </div>
         </div>
 
-        <ContactList contacts={rankedContacts} />
+        <ContactList contacts={rankedContacts} pendingReviewCount={pendingReviewCount} />
       </main>
     </div>
+  );
+}
+
+function OutreachOverview({
+  hasProfile,
+  warmMatches,
+  pendingReviewCount,
+  reviewCount,
+  pipelineCount,
+  repliesAndMeetings,
+}: {
+  hasProfile: boolean;
+  warmMatches: number;
+  pendingReviewCount: number;
+  reviewCount: number;
+  pipelineCount: number;
+  repliesAndMeetings: number;
+}) {
+  const steps = [
+    { title: "Story Ready", href: hasProfile ? "/profile" : "/onboarding", detail: hasProfile ? "Profile saved" : "Set up profile", complete: hasProfile },
+    { title: "Pick Connections", href: "/contacts", detail: "Active step", active: true },
+    { title: `Review Drafts (${reviewCount})`, href: "/review", detail: "Review and schedule" },
+    { title: `Pipeline & Calls (${pipelineCount})`, href: "/pipeline", detail: "Track conversations" },
+  ];
+
+  return (
+    <section className="mb-8 space-y-4" aria-label="Outreach progress and summary">
+      <nav className="overflow-x-auto pb-1" aria-label="Outreach progress">
+        <ol className="flex min-w-[760px] gap-3 md:min-w-0">
+          {steps.map((step, index) => (
+            <li key={step.title} className="min-w-0 flex-1">
+              <Link
+                href={step.href}
+                aria-current={step.active ? "step" : undefined}
+                className={`flex h-full items-center gap-3 rounded-2xl border px-4 py-3 transition ${step.active ? "border-emerald-700 bg-emerald-50/70" : "border-slate-200 bg-white hover:border-emerald-700"}`}
+              >
+                <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-bold ${step.complete || step.active ? "bg-emerald-900 text-white" : "bg-slate-100 text-slate-600"}`}>
+                  {step.complete ? <Check size={16} aria-label="Complete" /> : index + 1}
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-semibold text-slate-900">{step.title}</span>
+                  <span className="mt-0.5 block truncate text-xs text-slate-500">{step.detail}</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      </nav>
+
+      <div className="grid gap-3 sm:grid-cols-3">
+        <KpiCard label="Warm Matches" value={warmMatches} detail="Contacts with a shared signal" />
+        <KpiCard label="Drafts Waiting Review" value={pendingReviewCount} detail="Ready for your approval" />
+        <KpiCard label="Replies & Meetings" value={repliesAndMeetings} detail="Conversations moving forward" />
+      </div>
+    </section>
+  );
+}
+
+function KpiCard({ label, value, detail }: { label: string; value: number; detail: string }) {
+  return (
+    <article className="rounded-2xl border border-slate-200 bg-white px-5 py-4">
+      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p>
+      <p className="mt-1 text-2xl font-semibold tracking-tight text-slate-950">{value}</p>
+      <p className="mt-1 text-xs text-slate-500">{detail}</p>
+    </article>
   );
 }
