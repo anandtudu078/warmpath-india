@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { ArrowLeft, FileText } from "lucide-react";
 import { getServerSession } from "next-auth";
@@ -17,6 +18,7 @@ export default function OnboardingPage() {
 }
 
 async function OnboardingContent() {
+  await connection();
   const session = await getServerSession(authOptions);
   const profile = session?.user?.id
     ? await prisma.userProfile.findUnique({

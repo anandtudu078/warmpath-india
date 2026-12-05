@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { ArrowRight, Compass, HeartHandshake, Sparkles } from "lucide-react";
 import { getServerSession } from "next-auth";
@@ -35,6 +36,7 @@ export default function Home() {
 }
 
 async function HomeContent() {
+  await connection();
   const session = await getServerSession(authOptions);
 
   return (

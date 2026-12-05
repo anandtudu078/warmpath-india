@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { ArrowRight, UsersRound } from "lucide-react";
 import { getServerSession } from "next-auth";
@@ -19,6 +20,7 @@ export default function ContactsPage() {
 }
 
 async function ContactsContent() {
+  await connection();
   const session = await getServerSession(authOptions);
   const userId = session?.user?.id;
   const profile = userId

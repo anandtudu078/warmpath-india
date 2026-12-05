@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { connection } from "next/server";
 import { ArrowLeft, MailCheck } from "lucide-react";
 import { getServerSession } from "next-auth";
 import { AppHeader } from "@/components/AppHeader";
@@ -19,6 +20,7 @@ export default function ReviewPage() {
 }
 
 async function ReviewContent() {
+  await connection();
   const session = await getServerSession(authOptions);
 
   if (!session?.user?.id) {
