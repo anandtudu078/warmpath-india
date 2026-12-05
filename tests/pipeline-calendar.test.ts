@@ -1,0 +1,40 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createGoogleCalendarUrl, createIcsCalendarEvent } from "../src/lib/calendar-links";
+
+const event = {
+  id: "draft-123",
+  title: "Coffee chat with Asha Rao",
+  details: "Discuss shared interests, including fintech & investing.",
+  startAt: "2026-12-10T09:00:00.000Z",
+};
+
+test("creates an encoded Google Calendar template link with a 30-minute event", () => {
+  const url = new URL(createGoogleCalendarUrl(event));
+
+  assert.equal(url.origin + url.pathname, "https://calendar.google.com/calendar/render");
+  assert.equal(url.searchParams.get("action"), "TEMPLATE");
+  assert.equal(url.searchParams.get("text"), event.title);
+  assert.equal(url.searchParams.get("details"), event.details);
+  assert.equal(url.searchParams.get("dates"), "20261210T090000Z/20261210T093000Z");
+});
+
+test("creates a valid ICS event and escapes text fields", () => {
+  const ics = createIcsCalendarEvent({
+    ...event,
+    title: "Coffee; chat, with Asha",
+    details: "Line one\nLine two\\final",
+  }, new Date("2026-12-06T00:00:00.000Z"));
+
+  assert.match(ics, /BEGIN:VCALENDAR\r\n/);
+  assert.match(ics, /DTSTART:20261210T090000Z\r\n/);
+  assert.match(ics, /DTEND:20261210T093000Z\r\n/);
+  assert.match(ics, /SUMMARY:Coffee\\; chat\\, with Asha\r\n/);
+  assert.match(ics, /DESCRIPTION:Line one\\nLine two\\\\final\r\n/);
+  assert.match(ics, /END:VCALENDAR\r\n$/);
+});
+
+test("rejects invalid event dates or durations", () => {
+  assert.throws(() => createGoogleCalendarUrl({ ...event, startAt: "not-a-date" }), RangeError);
+  assert.throws(() => createIcsCalendarEvent({ ...event, durationMinutes: 0 }), RangeError);
+});

@@ -1,0 +1,1 @@
+ALTER TYPE "EmailDraftStatus" ADD VALUE 'MEETING_BOOKED';

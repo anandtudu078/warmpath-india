@@ -24,6 +24,11 @@ export function AppHeader({ isSignedIn }: { isSignedIn: boolean }) {
               Review drafts
             </Link>
           )}
+          {isSignedIn && (
+            <Link href="/pipeline" className="hidden text-sm font-medium text-slate-600 transition hover:text-emerald-900 sm:inline">
+              Pipeline
+            </Link>
+          )}
           <AuthControl isSignedIn={isSignedIn} />
         </nav>
       </div>

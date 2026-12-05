@@ -15,7 +15,8 @@ export const EmailDraftStatus = {
   SCHEDULED: 'SCHEDULED',
   SENDING: 'SENDING',
   SENT: 'SENT',
-  REPLIED: 'REPLIED'
+  REPLIED: 'REPLIED',
+  MEETING_BOOKED: 'MEETING_BOOKED'
 } as const
 
 export type EmailDraftStatus = (typeof EmailDraftStatus)[keyof typeof EmailDraftStatus]
