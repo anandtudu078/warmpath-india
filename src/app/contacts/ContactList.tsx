@@ -4,6 +4,7 @@ import { useState, type FormEvent, type ChangeEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Check, MapPin, Plus, School, Sparkles, Upload, X } from "lucide-react";
 import type { RankedContact } from "@/lib/contact-matching";
+import { DEFAULT_EMAIL_TEMPLATE_SETTINGS, EMAIL_TEMPLATE_STORAGE_KEY, parseEmailTemplateSettings } from "@/lib/email-template";
 
 export function ContactList({ contacts }: { contacts: RankedContact[] }) {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
@@ -114,10 +115,21 @@ export function ContactList({ contacts }: { contacts: RankedContact[] }) {
     setIsBusy(true);
 
     try {
+      let emailTemplate = { ...DEFAULT_EMAIL_TEMPLATE_SETTINGS };
+
+      try {
+        const savedTemplate = window.localStorage.getItem(EMAIL_TEMPLATE_STORAGE_KEY);
+        if (savedTemplate) {
+          emailTemplate = parseEmailTemplateSettings(JSON.parse(savedTemplate));
+        }
+      } catch {
+        emailTemplate = { ...DEFAULT_EMAIL_TEMPLATE_SETTINGS };
+      }
+
       const response = await fetch("/api/drafts/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contactIds: [...selectedIds] }),
+        body: JSON.stringify({ contactIds: [...selectedIds], emailTemplate }),
       });
       const result = await response.json() as { error?: string };
 
