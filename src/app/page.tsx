@@ -143,6 +143,15 @@ async function HomeContent() {
           </div>
         </section>
       </main>
+      <footer className="mt-auto border-t border-slate-200/80 bg-white/40">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-6 py-5 text-xs text-slate-500 sm:px-10 lg:px-12">
+          <span>WarmPath India</span>
+          <nav aria-label="Legal" className="flex items-center gap-5">
+            <Link href="/privacy" className="transition hover:text-emerald-900">Privacy</Link>
+            <Link href="/terms" className="transition hover:text-emerald-900">Terms</Link>
+          </nav>
+        </div>
+      </footer>
     </div>
   );
 }
