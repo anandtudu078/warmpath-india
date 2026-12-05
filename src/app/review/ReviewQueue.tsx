@@ -30,17 +30,18 @@ type ReviewDraft = {
 const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const hours = Array.from({ length: 24 }, (_, hour) => hour);
 
-export function ReviewQueue({ drafts, hasResume, smtpEmail: initialSmtpEmail, hasSmtpPassword: initialHasSmtpPassword }: {
+export function ReviewQueue({ drafts, hasResume, smtpEmail: initialSmtpEmail, hasSmtpPassword: initialHasSmtpPassword, initialSendingSetupOpen }: {
   drafts: ReviewDraft[];
   hasResume: boolean;
   smtpEmail: string;
   hasSmtpPassword: boolean;
+  initialSendingSetupOpen: boolean;
 }) {
   const [allowedDays, setAllowedDays] = useState<number[]>([1, 2, 3, 4, 5]);
   const [startHour, setStartHour] = useState(9);
   const [endHour, setEndHour] = useState(17);
   const [dailyCap, setDailyCap] = useState(20);
-  const [setupOpen, setSetupOpen] = useState(false);
+  const [setupOpen, setSetupOpen] = useState(initialSendingSetupOpen);
   const [smtpEmail, setSmtpEmail] = useState(initialSmtpEmail);
   const [hasSmtpPassword, setHasSmtpPassword] = useState(initialHasSmtpPassword);
   const [setupAddress, setSetupAddress] = useState(initialSmtpEmail);

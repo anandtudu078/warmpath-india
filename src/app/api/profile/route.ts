@@ -1,0 +1,71 @@
+import { getServerSession } from "next-auth";
+import { NextResponse } from "next/server";
+import type { Prisma } from "@/generated/prisma/client";
+import { authOptions } from "@/lib/auth";
+import { parseEditableProfile } from "@/lib/profile-editor";
+import { parseProfileTraits } from "@/lib/profile-traits";
+import { prisma } from "@/lib/prisma";
+
+export async function GET() {
+  const session = await getServerSession(authOptions);
+
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Sign in to view your profile." }, { status: 401 });
+  }
+
+  const profile = await prisma.userProfile.findUnique({
+    where: { userId: session.user.id },
+    select: { bio: true, resumeFileName: true, resumeText: true, extractedTraits: true },
+  });
+
+  return NextResponse.json({
+    profile: profile
+      ? {
+          bio: profile.bio ?? "",
+          resumeFileName: profile.resumeFileName,
+          resumeText: profile.resumeText,
+          traits: parseProfileTraits(profile.extractedTraits),
+        }
+      : null,
+  });
+}
+
+export async function PATCH(request: Request) {
+  const session = await getServerSession(authOptions);
+
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Sign in to update your profile." }, { status: 401 });
+  }
+
+  let payload: unknown;
+  try {
+    payload = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Send a valid profile update." }, { status: 400 });
+  }
+
+  const parsed = parseEditableProfile(payload);
+  if (!parsed) {
+    return NextResponse.json({ error: "Check your bio and profile trait values." }, { status: 400 });
+  }
+
+  try {
+    await prisma.userProfile.upsert({
+      where: { userId: session.user.id },
+      create: {
+        userId: session.user.id,
+        bio: parsed.bio || null,
+        extractedTraits: parsed.traits as Prisma.InputJsonValue,
+      },
+      update: {
+        bio: parsed.bio || null,
+        extractedTraits: parsed.traits as Prisma.InputJsonValue,
+      },
+    });
+
+    return NextResponse.json({ saved: true, bio: parsed.bio, traits: parsed.traits });
+  } catch (error) {
+    console.error("Profile update failed.", error);
+    return NextResponse.json({ error: "Your profile could not be saved." }, { status: 500 });
+  }
+}

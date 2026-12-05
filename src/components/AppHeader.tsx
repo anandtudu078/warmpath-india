@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Sprout } from "lucide-react";
 import { AuthControl } from "@/components/AuthControl";
 import { HeaderActions } from "@/components/HeaderActions";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 export function AppHeader({ isSignedIn }: { isSignedIn: boolean }) {
   return (
@@ -14,7 +15,7 @@ export function AppHeader({ isSignedIn }: { isSignedIn: boolean }) {
           <span className="text-lg font-semibold tracking-tight text-slate-950">warmpath</span>
         </Link>
         <nav className="flex min-w-0 items-center justify-end gap-2 sm:gap-5" aria-label="Main navigation">
-          <Link href="/onboarding" className="hidden whitespace-nowrap text-sm font-medium text-slate-600 transition hover:text-emerald-900 lg:inline">
+          <Link href={isSignedIn ? "/profile" : "/onboarding"} className="hidden whitespace-nowrap text-sm font-medium text-slate-600 transition hover:text-emerald-900 lg:inline">
             Your story
           </Link>
           <Link href="/contacts" className="hidden whitespace-nowrap text-sm font-medium text-slate-600 transition hover:text-emerald-900 lg:inline">
@@ -30,7 +31,14 @@ export function AppHeader({ isSignedIn }: { isSignedIn: boolean }) {
               Pipeline
             </Link>
           )}
-          {isSignedIn ? <HeaderActions /> : <AuthControl isSignedIn={false} />}
+          {isSignedIn ? (
+            <HeaderActions />
+          ) : (
+            <div className="flex shrink-0 items-center gap-2">
+              <ThemeToggle />
+              <AuthControl isSignedIn={false} />
+            </div>
+          )}
         </nav>
       </div>
     </header>

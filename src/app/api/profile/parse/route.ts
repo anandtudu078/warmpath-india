@@ -91,6 +91,7 @@ export async function POST(request: Request) {
     }
 
     const traits = parseProfileTraits(JSON.parse(generated.text));
+    const resumeFileName = resume.name.replace(/[\\/\r\n"]/g, "_").slice(0, 255);
 
     await prisma.userProfile.upsert({
       where: { userId: session.user.id },
@@ -98,20 +99,20 @@ export async function POST(request: Request) {
         userId: session.user.id,
         resumeText,
         resumePdf: bytes,
-        resumeFileName: resume.name.replace(/[\\/\r\n"]/g, "_").slice(0, 255),
+        resumeFileName,
         bio: bio || null,
         extractedTraits: traits as Prisma.InputJsonValue,
       },
       update: {
         resumeText,
         resumePdf: bytes,
-        resumeFileName: resume.name.replace(/[\\/\r\n"]/g, "_").slice(0, 255),
+        resumeFileName,
         bio: bio || null,
         extractedTraits: traits as Prisma.InputJsonValue,
       },
     });
 
-    return NextResponse.json({ traits });
+    return NextResponse.json({ traits, resumeFileName, resumeText });
   } catch (error) {
     console.error("Profile parsing failed.", error);
     return NextResponse.json({ error: "Profile parsing failed. Please try again." }, { status: 502 });

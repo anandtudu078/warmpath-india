@@ -10,11 +10,13 @@ import { parseProfileTraits } from "@/lib/profile-traits";
 import { prisma } from "@/lib/prisma";
 import { ReviewQueue } from "@/app/review/ReviewQueue";
 
-export default function ReviewPage() {
-  return <ReviewContent />;
+export default async function ReviewPage({ searchParams }: { searchParams: Promise<{ setup?: string | string[] }> }) {
+  const query = await searchParams;
+  const openSendingSetup = query.setup === "1";
+  return <ReviewContent openSendingSetup={openSendingSetup} />;
 }
 
-async function ReviewContent() {
+async function ReviewContent({ openSendingSetup }: { openSendingSetup: boolean }) {
   await connection();
   const session = await getServerSession(authOptions);
 
@@ -109,6 +111,7 @@ async function ReviewContent() {
           hasResume={Boolean(profile?.resumeFileName)}
           smtpEmail={sendingSetup?.smtpEmail ?? ""}
           hasSmtpPassword={Boolean(sendingSetup?.smtpAppPasswordEncrypted)}
+          initialSendingSetupOpen={openSendingSetup}
         />
       </main>
     </div>
