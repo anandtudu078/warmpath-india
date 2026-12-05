@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { signOut } from "next-auth/react";
-import { HelpCircle, LogOut, Mail, Settings, X } from "lucide-react";
+import { ChevronRight, CircleHelp, LogOut, Mail, Settings, UserRound, X } from "lucide-react";
 import {
   DEFAULT_EMAIL_TEMPLATE_SETTINGS,
   EMAIL_TEMPLATE_STORAGE_KEY,
@@ -22,9 +22,50 @@ const styleNames: Record<EmailTemplateStyle, string> = {
 };
 
 export function HeaderActions() {
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [dialog, setDialog] = useState<"template" | "help" | null>(null);
   const [settings, setSettings] = useState<EmailTemplateSettings>(DEFAULT_EMAIL_TEMPLATE_SETTINGS);
   const [saveMessage, setSaveMessage] = useState("");
+  const settingsMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!settingsOpen && !dialog) {
+      return;
+    }
+
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        if (dialog) {
+          setDialog(null);
+        } else {
+          setSettingsOpen(false);
+        }
+      }
+    }
+
+    function closeOnOutsideClick(event: PointerEvent) {
+      if (settingsOpen && !settingsMenuRef.current?.contains(event.target as Node)) {
+        setSettingsOpen(false);
+      }
+    }
+
+    document.addEventListener("keydown", closeOnEscape);
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+
+    return () => {
+      document.removeEventListener("keydown", closeOnEscape);
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+    };
+  }, [dialog, settingsOpen]);
+
+  useEffect(() => {
+    if (!saveMessage) {
+      return;
+    }
+
+    const timeout = window.setTimeout(() => setSaveMessage(""), 4000);
+    return () => window.clearTimeout(timeout);
+  }, [saveMessage]);
 
   function openTemplate() {
     try {
@@ -35,7 +76,14 @@ export function HeaderActions() {
     }
 
     setSaveMessage("");
+    setSettingsOpen(false);
     setDialog("template");
+  }
+
+  function openHelp() {
+    setSettingsOpen(false);
+    setSaveMessage("");
+    setDialog("help");
   }
 
   function saveTemplate() {
@@ -60,18 +108,45 @@ export function HeaderActions() {
   return (
     <>
       <div className="flex shrink-0 items-center gap-1 sm:gap-2" aria-label="Account actions">
-        <button type="button" onClick={openTemplate} className={actionClassName} title="Email Template" aria-label="Email Template">
-          <Mail size={16} aria-hidden="true" />
-          <span className="hidden xl:inline">Email Template</span>
-        </button>
-        <Link href="/onboarding" className={actionClassName} title="Settings" aria-label="Settings">
-          <Settings size={16} aria-hidden="true" />
-          <span className="hidden xl:inline">Settings</span>
-        </Link>
-        <button type="button" onClick={() => setDialog("help")} className={actionClassName} title="Help" aria-label="Help">
-          <HelpCircle size={16} aria-hidden="true" />
-          <span className="hidden xl:inline">Help</span>
-        </button>
+        <div ref={settingsMenuRef} className="relative">
+          <button
+            type="button"
+            onClick={() => setSettingsOpen((open) => !open)}
+            className={actionClassName}
+            title="Settings"
+            aria-label="Settings"
+            aria-haspopup="menu"
+            aria-expanded={settingsOpen}
+            aria-controls="header-settings-menu"
+          >
+            <Settings size={16} aria-hidden="true" />
+            <span className="hidden xl:inline">Settings</span>
+          </button>
+          {settingsOpen && (
+            <div id="header-settings-menu" role="menu" aria-label="Settings" className="absolute right-0 top-full z-40 mt-2 w-64 overflow-hidden rounded-2xl border border-slate-200 bg-white p-2 shadow-xl">
+              <Link href="/onboarding" role="menuitem" onClick={() => setSettingsOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-emerald-50 hover:text-emerald-950">
+                <UserRound size={17} aria-hidden="true" />
+                <span className="flex-1">Edit Profile &amp; Resume</span>
+                <ChevronRight size={15} aria-hidden="true" />
+              </Link>
+              <button type="button" role="menuitem" onClick={openTemplate} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-slate-700 transition hover:bg-emerald-50 hover:text-emerald-950">
+                <Mail size={17} aria-hidden="true" />
+                <span className="flex-1">Email Template</span>
+                <ChevronRight size={15} aria-hidden="true" />
+              </button>
+              <Link href="/review#sending-setup" role="menuitem" onClick={() => setSettingsOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-emerald-50 hover:text-emerald-950">
+                <Settings size={17} aria-hidden="true" />
+                <span className="flex-1">Sending Setup</span>
+                <ChevronRight size={15} aria-hidden="true" />
+              </Link>
+              <button type="button" role="menuitem" onClick={openHelp} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-slate-700 transition hover:bg-emerald-50 hover:text-emerald-950">
+                <CircleHelp size={17} aria-hidden="true" />
+                <span className="flex-1">Help &amp; Guide</span>
+                <ChevronRight size={15} aria-hidden="true" />
+              </button>
+            </div>
+          )}
+        </div>
         <button type="button" onClick={() => void signOut({ callbackUrl: "/" })} className={actionClassName} title="Sign out" aria-label="Sign out">
           <LogOut size={16} aria-hidden="true" />
           <span className="hidden xl:inline">Sign out</span>
@@ -169,6 +244,11 @@ export function HeaderActions() {
             </section>
           )}
         </div>
+      )}
+      {saveMessage && !dialog && (
+        <p role="status" className="fixed bottom-5 right-5 z-50 max-w-sm rounded-2xl border border-emerald-200 bg-white px-4 py-3 text-sm text-emerald-950 shadow-lg">
+          {saveMessage}
+        </p>
       )}
     </>
   );

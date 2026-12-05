@@ -112,7 +112,7 @@ export function ReviewQueue({ drafts, hasResume, smtpEmail: initialSmtpEmail, ha
 
   return (
     <div className="mt-9 space-y-7">
-      <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-slate-200 bg-white p-5 sm:p-7">
+      <section id="sending-setup" className="scroll-mt-24 flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-slate-200 bg-white p-5 sm:p-7">
         <div className="flex items-start gap-3">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-900"><Settings2 size={20} /></span>
           <div>
