@@ -1,0 +1,296 @@
+"use client";
+
+import { useState, type FormEvent, type ChangeEvent } from "react";
+import { useRouter } from "next/navigation";
+import { Check, MapPin, Plus, School, Sparkles, Upload, X } from "lucide-react";
+import type { RankedContact } from "@/lib/contact-matching";
+
+export function ContactList({ contacts }: { contacts: RankedContact[] }) {
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [isAddOpen, setIsAddOpen] = useState(false);
+  const [isBusy, setIsBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const router = useRouter();
+
+  function toggleContact(contactId: string) {
+    setSelectedIds((current) => {
+      const next = new Set(current);
+
+      if (next.has(contactId)) {
+        next.delete(contactId);
+      } else {
+        next.add(contactId);
+      }
+
+      return next;
+    });
+  }
+
+  async function addContact(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setMessage("");
+    setIsBusy(true);
+    const form = event.currentTarget;
+    const values = new FormData(form);
+
+    try {
+      const response = await fetch("/api/contacts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: values.get("name"),
+          email: values.get("email"),
+          role: values.get("role"),
+          company: values.get("company"),
+          location: values.get("location"),
+          school: values.get("school"),
+          interests: values.get("interests"),
+          tags: values.get("tags"),
+        }),
+      });
+      const result = await response.json() as { error?: string };
+
+      if (!response.ok) {
+        setError(result.error ?? "The contact could not be saved.");
+        return;
+      }
+
+      setIsAddOpen(false);
+      setMessage("Contact added to your private connections.");
+      form.reset();
+      router.refresh();
+    } catch {
+      setError("A network issue interrupted saving this contact.");
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
+  async function importCsv(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+
+    if (!file) {
+      return;
+    }
+
+    setError("");
+    setMessage("");
+    setIsBusy(true);
+    const formData = new FormData();
+    formData.set("file", file);
+
+    try {
+      const response = await fetch("/api/contacts", { method: "POST", body: formData });
+      const result = await response.json() as {
+        created?: number;
+        duplicates?: number;
+        invalidRows?: number[];
+        error?: string;
+      };
+
+      if (!response.ok) {
+        setError(result.error ?? "The CSV could not be imported.");
+        return;
+      }
+
+      const skipped = (result.duplicates ?? 0) + (result.invalidRows?.length ?? 0);
+      setMessage(`Imported ${result.created ?? 0} contact${result.created === 1 ? "" : "s"}${skipped ? `; skipped ${skipped} duplicate or invalid row${skipped === 1 ? "" : "s"}` : ""}.`);
+      router.refresh();
+    } catch {
+      setError("A network issue interrupted the CSV import.");
+    } finally {
+      setIsBusy(false);
+      event.target.value = "";
+    }
+  }
+
+  async function generateDrafts() {
+    setError("");
+    setMessage("");
+    setIsBusy(true);
+
+    try {
+      const response = await fetch("/api/drafts/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contactIds: [...selectedIds] }),
+      });
+      const result = await response.json() as { error?: string };
+
+      if (!response.ok) {
+        setError(result.error ?? "Drafts could not be generated.");
+        return;
+      }
+
+      router.push("/review");
+    } catch {
+      setError("A network issue interrupted draft generation.");
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-slate-500">Ranked by shared background, location, and interests</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={() => setIsAddOpen(true)} className="inline-flex h-10 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:border-emerald-700 hover:text-emerald-900">
+            <Plus size={16} /> Add contact
+          </button>
+          <label className={`inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:border-emerald-700 hover:text-emerald-900 ${isBusy ? "pointer-events-none opacity-50" : ""}`}>
+            <Upload size={15} /> Import CSV
+            <input type="file" accept=".csv,text/csv" onChange={importCsv} disabled={isBusy} className="sr-only" aria-label="Import contacts from CSV" />
+          </label>
+          <button type="button" onClick={generateDrafts} disabled={selectedIds.size === 0 || isBusy} className="inline-flex h-10 items-center gap-2 rounded-full bg-emerald-900 px-4 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50">
+            <Sparkles size={15} /> {isBusy ? "Working…" : `Generate Drafts (${selectedIds.size})`}
+          </button>
+          <p aria-live="polite" className="sr-only">{selectedIds.size} selected for outreach</p>
+        </div>
+      </div>
+
+      {(message || error) && (
+        <p role={error ? "alert" : "status"} className={`mb-4 rounded-2xl px-4 py-3 text-sm ${error ? "bg-rose-50 text-rose-800" : "bg-emerald-50 text-emerald-900"}`}>
+          {error || message}
+        </p>
+      )}
+
+      {isAddOpen && (
+        <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-slate-950/40 p-4" role="presentation" onMouseDown={(event) => {
+          if (event.target === event.currentTarget) setIsAddOpen(false);
+        }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="add-contact-title" className="my-6 w-full max-w-2xl rounded-3xl bg-white p-6 shadow-2xl sm:p-8">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-800">Your connections</p>
+                <h2 id="add-contact-title" className="mt-2 text-2xl font-semibold tracking-tight text-slate-950">Add a contact</h2>
+                <p className="mt-2 text-sm text-slate-500">Contacts you add are private to your account.</p>
+              </div>
+              <button type="button" onClick={() => setIsAddOpen(false)} aria-label="Close add contact form" className="grid h-9 w-9 place-items-center rounded-full text-slate-500 hover:bg-slate-100"><X size={18} /></button>
+            </div>
+            <form onSubmit={addContact} className="mt-6 grid gap-4 sm:grid-cols-2">
+              <ContactField label="Name" name="name" required />
+              <ContactField label="Email" name="email" type="email" required />
+              <ContactField label="Role" name="role" />
+              <ContactField label="Company" name="company" />
+              <ContactField label="Location" name="location" />
+              <ContactField label="School" name="school" />
+              <ContactField label="Interests" name="interests" placeholder="fintech, climate" />
+              <ContactField label="Tags" name="tags" placeholder="alumni, founders" />
+              {error && <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-800 sm:col-span-2">{error}</p>}
+              <div className="flex justify-end gap-3 sm:col-span-2">
+                <button type="button" onClick={() => setIsAddOpen(false)} className="rounded-full border border-slate-200 px-5 py-2.5 text-sm font-semibold text-slate-700">Cancel</button>
+                <button type="submit" disabled={isBusy} className="rounded-full bg-emerald-900 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{isBusy ? "Saving…" : "Save contact"}</button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
+
+      {contacts.length === 0 ? (
+        <section className="rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center">
+          <p className="font-semibold text-slate-900">No contacts are available yet.</p>
+          <p className="mt-2 text-sm text-slate-500">Add a contact or import your CSV to start finding warm connections.</p>
+        </section>
+      ) : <div className="space-y-3">
+        {contacts.map((contact, index) => {
+          const isSelected = selectedIds.has(contact.id);
+
+          return (
+            <article
+              key={contact.id}
+              className={`rounded-3xl border bg-white p-5 transition sm:p-6 ${
+                isSelected ? "border-emerald-700 ring-2 ring-emerald-900/5" : "border-slate-200"
+              }`}
+            >
+              <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
+                <label className="flex cursor-pointer items-start gap-4 sm:flex-1">
+                  <input
+                    type="checkbox"
+                    checked={isSelected}
+                    onChange={() => toggleContact(contact.id)}
+                    aria-label={`Select ${contact.name} for outreach`}
+                    className="mt-1 h-5 w-5 shrink-0 accent-emerald-900"
+                  />
+                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#e8efe8] text-base font-semibold text-emerald-950">
+                    {contact.name.split(" ").map((part) => part[0]).slice(0, 2).join("")}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <span className="text-lg font-semibold tracking-tight text-slate-950">{contact.name}</span>
+                      {index === 0 && contact.score > 0 && (
+                        <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-amber-950">
+                          Best fit
+                        </span>
+                      )}
+                    </span>
+                    <span className="mt-1 block text-sm text-slate-600">{contact.role} <span className="text-slate-400">at</span> {contact.company}</span>
+                    <span className="mt-1 block truncate text-sm text-slate-400">{contact.email}</span>
+                  </span>
+                </label>
+
+                <div className="flex items-center gap-3 pl-9 sm:pl-0">
+                  <span className="grid h-11 w-11 place-items-center rounded-full border-[3px] border-emerald-100 text-sm font-bold text-emerald-950">
+                    {contact.score}
+                  </span>
+                  <span className="text-xs font-medium uppercase tracking-wide text-slate-400">match</span>
+                </div>
+              </div>
+
+              <div className="mt-5 flex flex-wrap gap-2 pl-9 sm:pl-[3.75rem]">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-50 px-3 py-1.5 text-xs text-slate-600">
+                  <MapPin size={13} /> {contact.location}
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-50 px-3 py-1.5 text-xs text-slate-600">
+                  <School size={13} /> {contact.school}
+                </span>
+              </div>
+
+              {contact.badges.length > 0 ? (
+                <div className="mt-3 flex flex-wrap gap-2 pl-9 sm:pl-[3.75rem]">
+                  {contact.badges.map((badge) => (
+                    <span key={badge} className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-900">
+                      <Check size={12} /> {badge}
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-3 pl-9 text-xs text-slate-400 sm:pl-[3.75rem]">No direct overlap found yet—still worth exploring.</p>
+              )}
+            </article>
+          );
+        })}
+      </div>}
+    </>
+  );
+}
+
+function ContactField({
+  label,
+  name,
+  required = false,
+  type = "text",
+  placeholder,
+}: {
+  label: string;
+  name: string;
+  required?: boolean;
+  type?: string;
+  placeholder?: string;
+}) {
+  return (
+    <label className="block text-sm font-medium text-slate-700">
+      {label}{required && <span className="text-rose-700"> *</span>}
+      <input
+        name={name}
+        type={type}
+        required={required}
+        maxLength={name === "email" ? 254 : name === "name" ? 160 : 200}
+        placeholder={placeholder}
+        className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-emerald-700 focus:ring-4 focus:ring-emerald-900/5"
+      />
+    </label>
+  );
+}

@@ -1,0 +1,246 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { CalendarClock, Check, Clock3, Send } from "lucide-react";
+
+type ReviewDraft = {
+  id: string;
+  recipientEmail: string;
+  subject: string;
+  body: string;
+  matchReason: string;
+  status: "PENDING_REVIEW" | "SCHEDULED";
+  scheduledAt: string | null;
+  attachResume: boolean;
+  contact: {
+    id: string;
+    name: string;
+    email: string;
+    role: string;
+    company: string;
+    location: string;
+    school: string;
+    interests: string[];
+    tags: string[];
+  };
+  badges: string[];
+};
+
+const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const hours = Array.from({ length: 24 }, (_, hour) => hour);
+
+export function ReviewQueue({ drafts, hasResume }: { drafts: ReviewDraft[]; hasResume: boolean }) {
+  const [allowedDays, setAllowedDays] = useState<number[]>([1, 2, 3, 4, 5]);
+  const [startHour, setStartHour] = useState(9);
+  const [endHour, setEndHour] = useState(17);
+  const [dailyCap, setDailyCap] = useState(20);
+  const router = useRouter();
+
+  function toggleDay(day: number) {
+    setAllowedDays((current) => current.includes(day)
+      ? current.filter((value) => value !== day)
+      : [...current, day].sort((left, right) => left - right));
+  }
+
+  if (drafts.length === 0) {
+    return (
+      <section className="mt-9 rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center">
+        <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-emerald-50 text-emerald-900"><Check size={25} /></span>
+        <h2 className="mt-5 text-xl font-semibold text-slate-950">Nothing needs your review.</h2>
+        <p className="mt-2 text-sm text-slate-500">Choose contacts and generate drafts to see them here.</p>
+      </section>
+    );
+  }
+
+  return (
+    <div className="mt-9 space-y-7">
+      <section className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-7">
+        <div className="flex items-start gap-3">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-900"><CalendarClock size={20} /></span>
+          <div>
+            <h2 className="font-semibold text-slate-950">Sending window</h2>
+            <p className="mt-1 text-sm leading-6 text-slate-500">Scheduled times use your browser’s local timezone; messages are spaced at least five minutes apart.</p>
+          </div>
+        </div>
+        <div className="mt-5 grid gap-5 md:grid-cols-[1.4fr_1fr_0.7fr]">
+          <fieldset>
+            <legend className="text-sm font-medium text-slate-700">Allowed days</legend>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {weekdays.map((day, index) => (
+                <label key={day} className={`grid h-10 min-w-10 cursor-pointer place-items-center rounded-full border px-3 text-xs font-semibold transition ${allowedDays.includes(index) ? "border-emerald-900 bg-emerald-900 text-white" : "border-slate-200 text-slate-600 hover:bg-slate-50"}`}>
+                  <input type="checkbox" checked={allowedDays.includes(index)} onChange={() => toggleDay(index)} className="sr-only" />
+                  {day}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="text-sm font-medium text-slate-700">Start hour
+              <select value={startHour} onChange={(event) => setStartHour(Number(event.target.value))} className="mt-2 h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm">
+                {hours.map((hour) => <option key={hour} value={hour}>{formatHour(hour)}</option>)}
+              </select>
+            </label>
+            <label className="text-sm font-medium text-slate-700">End hour
+              <select value={endHour} onChange={(event) => setEndHour(Number(event.target.value))} className="mt-2 h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm">
+                {Array.from({ length: 24 }, (_, index) => index + 1).map((hour) => <option key={hour} value={hour}>{formatHour(hour % 24, hour === 24)}</option>)}
+              </select>
+            </label>
+          </div>
+          <label className="text-sm font-medium text-slate-700">Daily send cap
+            <input type="number" min={1} max={50} value={dailyCap} onChange={(event) => setDailyCap(Number(event.target.value))} className="mt-2 h-10 w-full rounded-xl border border-slate-200 px-3 text-sm" />
+          </label>
+        </div>
+      </section>
+
+      <div className="space-y-5">
+        {drafts.map((draft) => (
+          <DraftCard key={draft.id} draft={draft} hasResume={hasResume} scheduleSettings={{ allowedDays, startHour, endHour, dailyCap }} onChanged={() => router.refresh()} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function formatHour(hour: number, nextDay = false) {
+  const displayHour = hour % 12 || 12;
+  const suffix = hour < 12 ? "AM" : "PM";
+  return `${displayHour}:00 ${suffix}${nextDay ? " (next day)" : ""}`;
+}
+
+function DraftCard({
+  draft,
+  hasResume,
+  scheduleSettings,
+  onChanged,
+}: {
+  draft: ReviewDraft;
+  hasResume: boolean;
+  scheduleSettings: { allowedDays: number[]; startHour: number; endHour: number; dailyCap: number };
+  onChanged: () => void;
+}) {
+  const [recipientEmail, setRecipientEmail] = useState(draft.recipientEmail);
+  const [subject, setSubject] = useState(draft.subject);
+  const [body, setBody] = useState(draft.body);
+  const [attachResume, setAttachResume] = useState(draft.attachResume);
+  const [busyAction, setBusyAction] = useState<"schedule" | "send" | null>(null);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  const editedDraft = { recipientEmail, subject, body, attachResume };
+
+  async function scheduleDraft() {
+    setBusyAction("schedule");
+    setError("");
+    setNotice("");
+
+    try {
+      const response = await fetch(`/api/drafts/${draft.id}/schedule`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...editedDraft,
+          ...scheduleSettings,
+          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+        }),
+      });
+      const result = await response.json() as { error?: string; scheduledAt?: string };
+
+      if (!response.ok || !result.scheduledAt) {
+        setError(result.error ?? "This draft could not be scheduled.");
+        return;
+      }
+
+      setNotice(`Scheduled for ${new Date(result.scheduledAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}.`);
+      onChanged();
+    } catch {
+      setError("A network issue interrupted scheduling.");
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function sendNow() {
+    if (!window.confirm(`Send this email to ${recipientEmail} now?`)) {
+      return;
+    }
+
+    setBusyAction("send");
+    setError("");
+    setNotice("");
+
+    try {
+      const response = await fetch(`/api/drafts/${draft.id}/send-now`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(editedDraft),
+      });
+      const result = await response.json() as { error?: string };
+
+      if (!response.ok) {
+        setError(result.error ?? "This email could not be sent.");
+        return;
+      }
+
+      setNotice("Sent from your Gmail account.");
+      onChanged();
+    } catch {
+      setError("A network issue interrupted sending.");
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  return (
+    <article className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-xl font-semibold tracking-tight text-slate-950">{draft.contact.name}</h2>
+            <span className={`rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-wide ${draft.status === "SCHEDULED" ? "bg-sky-50 text-sky-800" : "bg-amber-50 text-amber-900"}`}>
+              {draft.status === "SCHEDULED" ? "Scheduled" : "Needs review"}
+            </span>
+          </div>
+          <p className="mt-1 text-sm text-slate-600">{draft.contact.role} at {draft.contact.company}</p>
+          <p className="mt-1 text-xs text-slate-400">{draft.contact.location} · {draft.contact.school}</p>
+        </div>
+        {draft.scheduledAt && <p className="inline-flex items-center gap-1.5 text-xs font-medium text-sky-800"><Clock3 size={14} />{new Date(draft.scheduledAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</p>}
+      </div>
+
+      <p className="mt-4 rounded-2xl bg-emerald-50/80 px-4 py-3 text-sm leading-6 text-emerald-950">{draft.matchReason}</p>
+      {draft.badges.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {draft.badges.map((badge) => <span key={badge} className="inline-flex items-center gap-1 rounded-full bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700"><Check size={12} />{badge}</span>)}
+        </div>
+      )}
+
+      <div className="mt-5 grid gap-4">
+        <label className="text-sm font-medium text-slate-700">Recipient email
+          <input type="email" required maxLength={254} value={recipientEmail} onChange={(event) => setRecipientEmail(event.target.value)} className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-emerald-700 focus:ring-4 focus:ring-emerald-900/5" />
+        </label>
+        <label className="text-sm font-medium text-slate-700">Subject
+          <input type="text" required maxLength={200} value={subject} onChange={(event) => setSubject(event.target.value)} className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-emerald-700 focus:ring-4 focus:ring-emerald-900/5" />
+        </label>
+        <label className="text-sm font-medium text-slate-700">Message
+          <textarea required maxLength={20_000} rows={7} value={body} onChange={(event) => setBody(event.target.value)} className="mt-1.5 w-full resize-y rounded-xl border border-slate-200 px-3 py-3 text-sm leading-6 outline-none focus:border-emerald-700 focus:ring-4 focus:ring-emerald-900/5" />
+        </label>
+        <label className={`inline-flex w-fit items-center gap-2 text-sm font-medium ${hasResume ? "cursor-pointer text-slate-700" : "cursor-not-allowed text-slate-400"}`}>
+          <input type="checkbox" checked={attachResume} disabled={!hasResume} onChange={(event) => setAttachResume(event.target.checked)} className="h-4 w-4 accent-emerald-900" />
+          Attach resume PDF
+        </label>
+        {!hasResume && <p className="-mt-3 text-xs text-slate-400">Add a PDF in Your story before attaching your resume.</p>}
+      </div>
+
+      {(error || notice) && <p role={error ? "alert" : "status"} className={`mt-4 rounded-xl px-4 py-3 text-sm ${error ? "bg-rose-50 text-rose-800" : "bg-emerald-50 text-emerald-900"}`}>{error || notice}</p>}
+
+      <div className="mt-5 flex flex-wrap justify-end gap-3">
+        <button type="button" onClick={sendNow} disabled={busyAction !== null} className="inline-flex h-11 items-center gap-2 rounded-full border border-slate-200 px-5 text-sm font-semibold text-slate-700 transition hover:border-emerald-800 hover:text-emerald-900 disabled:opacity-50">
+          <Send size={15} />{busyAction === "send" ? "Sending…" : "Send Now"}
+        </button>
+        <button type="button" onClick={scheduleDraft} disabled={busyAction !== null} className="inline-flex h-11 items-center gap-2 rounded-full bg-emerald-900 px-5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-50">
+          <CalendarClock size={16} />{busyAction === "schedule" ? "Scheduling…" : "Approve & Schedule"}
+        </button>
+      </div>
+    </article>
+  );
+}

@@ -1,0 +1,234 @@
+import "server-only";
+import { randomBytes } from "node:crypto";
+import { google } from "googleapis";
+import type { Prisma } from "@/generated/prisma/client";
+import { prisma } from "@/lib/prisma";
+import { decryptToken, encryptToken } from "@/lib/token-encryption";
+
+type DraftEdits = {
+  recipientEmail: string;
+  subject: string;
+  body: string;
+  attachResume: boolean;
+};
+
+type DispatchOptions = {
+  draftId: string;
+  userId?: string;
+  edits?: DraftEdits;
+  dueOnly?: boolean;
+};
+
+export class DraftDispatchError extends Error {
+  constructor(message: string, public readonly status: number) {
+    super(message);
+  }
+}
+
+function wrapBase64(value: string) {
+  return value.match(/.{1,76}/g)?.join("\r\n") ?? "";
+}
+
+function buildRawMessage(from: string, to: string, subject: string, body: string, resume?: Uint8Array, filename?: string) {
+  const headers = [
+    `From: ${from}`,
+    `To: ${to}`,
+    `Subject: =?UTF-8?B?${Buffer.from(subject, "utf8").toString("base64")}?=`,
+    "MIME-Version: 1.0",
+  ];
+  const encodedBody = wrapBase64(Buffer.from(body, "utf8").toString("base64"));
+
+  if (!resume) {
+    return Buffer.from([
+      ...headers,
+      "Content-Type: text/plain; charset=UTF-8",
+      "Content-Transfer-Encoding: base64",
+      "",
+      encodedBody,
+    ].join("\r\n")).toString("base64url");
+  }
+
+  const boundary = `WarmPath-${randomBytes(18).toString("hex")}`;
+  const safeFilename = (filename || "Resume.pdf").replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 100) || "Resume.pdf";
+  const encodedResume = wrapBase64(Buffer.from(resume).toString("base64"));
+  const message = [
+    ...headers,
+    `Content-Type: multipart/mixed; boundary="${boundary}"`,
+    "",
+    `--${boundary}`,
+    "Content-Type: text/plain; charset=UTF-8",
+    "Content-Transfer-Encoding: base64",
+    "",
+    encodedBody,
+    `--${boundary}`,
+    `Content-Type: application/pdf; name="${safeFilename}"`,
+    `Content-Disposition: attachment; filename="${safeFilename}"`,
+    "Content-Transfer-Encoding: base64",
+    "",
+    encodedResume,
+    `--${boundary}--`,
+    "",
+  ].join("\r\n");
+
+  return Buffer.from(message).toString("base64url");
+}
+
+async function gmailClient(userId: string) {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      email: true,
+      accessTokenEncrypted: true,
+      refreshTokenEncrypted: true,
+      tokenExpiresAt: true,
+    },
+  });
+
+  if (!user || (!user.accessTokenEncrypted && !user.refreshTokenEncrypted)) {
+    throw new DraftDispatchError("Reconnect Google to send from your Gmail account.", 503);
+  }
+
+  const oauth2 = new google.auth.OAuth2(
+    process.env.GOOGLE_CLIENT_ID,
+    process.env.GOOGLE_CLIENT_SECRET,
+  );
+  const refreshToken = user.refreshTokenEncrypted ? decryptToken(user.refreshTokenEncrypted) : undefined;
+  let accessToken = user.accessTokenEncrypted ? decryptToken(user.accessTokenEncrypted) : undefined;
+  oauth2.setCredentials({
+    access_token: accessToken,
+    refresh_token: refreshToken,
+    expiry_date: user.tokenExpiresAt?.getTime(),
+  });
+
+  if (!accessToken || (refreshToken && (!user.tokenExpiresAt || user.tokenExpiresAt.getTime() <= Date.now() + 60_000))) {
+    if (!refreshToken) {
+      throw new DraftDispatchError("Reconnect Google to refresh your Gmail access.", 503);
+    }
+
+    const refreshed = await oauth2.refreshAccessToken();
+    accessToken = refreshed.credentials.access_token ?? undefined;
+
+    if (!accessToken) {
+      throw new DraftDispatchError("Google did not return a refreshed access token.", 502);
+    }
+
+    await prisma.user.update({
+      where: { id: userId },
+      data: {
+        accessTokenEncrypted: encryptToken(accessToken),
+        ...(refreshed.credentials.refresh_token
+          ? { refreshTokenEncrypted: encryptToken(refreshed.credentials.refresh_token) }
+          : {}),
+        tokenExpiresAt: refreshed.credentials.expiry_date
+          ? new Date(refreshed.credentials.expiry_date)
+          : null,
+      },
+    });
+    oauth2.setCredentials(refreshed.credentials);
+  }
+
+  return { client: google.gmail({ version: "v1", auth: oauth2 }), senderEmail: user.email };
+}
+
+export async function dispatchDraft({ draftId, userId, edits, dueOnly = false }: DispatchOptions) {
+  const now = new Date();
+  const where: Prisma.EmailDraftWhereInput = {
+    id: draftId,
+    ...(userId ? { userId } : {}),
+    status: dueOnly ? "SCHEDULED" : { in: ["PENDING_REVIEW", "SCHEDULED"] },
+    ...(dueOnly ? { scheduledAt: { lte: now } } : {}),
+  };
+  const draftBeforeClaim = await prisma.emailDraft.findFirst({ where });
+
+  if (!draftBeforeClaim) {
+    throw new DraftDispatchError("This draft is no longer ready to send.", 409);
+  }
+
+  const updateResult = await prisma.emailDraft.updateMany({
+    where: { id: draftId, userId: draftBeforeClaim.userId, status: draftBeforeClaim.status, ...(dueOnly ? { scheduledAt: { lte: now } } : {}) },
+    data: {
+      status: "SENDING",
+      ...(edits ? {
+        recipientEmail: edits.recipientEmail,
+        subject: edits.subject,
+        body: edits.body,
+        attachResume: edits.attachResume,
+      } : {}),
+    },
+  });
+
+  if (updateResult.count !== 1) {
+    throw new DraftDispatchError("This draft is already being sent or has changed.", 409);
+  }
+
+  const draft = await prisma.emailDraft.findUnique({
+    where: { id: draftId },
+    include: {
+      contact: { select: { email: true } },
+      user: {
+        select: {
+          id: true,
+          email: true,
+          profile: { select: { resumePdf: true, resumeFileName: true } },
+        },
+      },
+    },
+  });
+
+  if (!draft) {
+    throw new DraftDispatchError("The draft could not be loaded.", 404);
+  }
+
+  const recipientEmail = draft.recipientEmail || draft.contact.email;
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail) || !draft.subject.trim() || !draft.body.trim()) {
+    await prisma.emailDraft.updateMany({
+      where: { id: draft.id, status: "SENDING" },
+      data: { status: draftBeforeClaim.status },
+    });
+    throw new DraftDispatchError("Add a valid recipient, subject, and message before sending.", 400);
+  }
+
+  if (draft.attachResume && !draft.user.profile?.resumePdf) {
+    await prisma.emailDraft.updateMany({
+      where: { id: draft.id, status: "SENDING" },
+      data: { status: draftBeforeClaim.status },
+    });
+    throw new DraftDispatchError("Upload a PDF resume before attaching it.", 400);
+  }
+
+  let gmail: Awaited<ReturnType<typeof gmailClient>>;
+  let sentMessage;
+
+  try {
+    gmail = await gmailClient(draft.userId);
+    const raw = buildRawMessage(
+      gmail.senderEmail,
+      recipientEmail,
+      draft.subject,
+      draft.body,
+      draft.attachResume ? draft.user.profile?.resumePdf ?? undefined : undefined,
+      draft.user.profile?.resumeFileName ?? undefined,
+    );
+    sentMessage = await gmail.client.users.messages.send({ userId: "me", requestBody: { raw } });
+  } catch (error) {
+    await prisma.emailDraft.updateMany({
+      where: { id: draft.id, status: "SENDING" },
+      data: { status: draftBeforeClaim.status },
+    });
+    throw error instanceof DraftDispatchError
+      ? error
+      : new DraftDispatchError("Gmail could not send this message. Check your Google connection and try again.", 502);
+  }
+
+  await prisma.emailDraft.update({
+    where: { id: draft.id },
+    data: {
+      status: "SENT",
+      sentAt: new Date(),
+      gmailThreadId: sentMessage.data.threadId ?? null,
+    },
+  });
+
+  return { threadId: sentMessage.data.threadId ?? null };
+}

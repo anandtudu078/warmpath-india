@@ -1,0 +1,108 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum EmailDraftStatus {
+  GENERATING
+  PENDING_REVIEW
+  SCHEDULED
+  SENDING
+  SENT
+  REPLIED
+}
+
+model User {
+  id                    String        @id @default(cuid())
+  email                 String        @unique
+  name                  String?
+  googleSubject         String?       @unique
+  accessTokenEncrypted  String?       @db.Text
+  refreshTokenEncrypted String?       @db.Text
+  tokenExpiresAt        DateTime?
+  profile               UserProfile?
+  ownedContacts         Contact[]     @relation("ContactOwner")
+  emailDrafts           EmailDraft[]
+  meetingNotes          MeetingNote[]
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+}
+
+model UserProfile {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  resumeText      String?  @db.Text
+  resumePdf       Bytes?
+  resumeFileName  String?
+  bio             String?  @db.Text
+  extractedTraits Json?
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model Contact {
+  id           String        @id @default(cuid())
+  name         String
+  email        String
+  role         String
+  company      String
+  location     String
+  school       String
+  interests    String[]      @default([])
+  tags         String[]      @default([])
+  ownerUserId  String?
+  owner        User?         @relation("ContactOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  emailDrafts  EmailDraft[]
+  meetingNotes MeetingNote[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@unique([ownerUserId, email])
+  @@index([company])
+  @@index([location])
+  @@index([school])
+  @@index([ownerUserId])
+}
+
+model EmailDraft {
+  id             String           @id @default(cuid())
+  userId         String
+  contactId      String
+  recipientEmail String?
+  subject        String
+  body           String           @db.Text
+  matchReason    String           @db.Text
+  status         EmailDraftStatus @default(PENDING_REVIEW)
+  attachResume   Boolean          @default(false)
+  scheduledAt    DateTime?
+  sentAt         DateTime?
+  gmailThreadId  String?
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contact        Contact          @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  @@index([userId, status])
+  @@index([contactId])
+}
+
+model MeetingNote {
+  id        String   @id @default(cuid())
+  userId    String
+  contactId String
+  title     String?
+  notes     String   @db.Text
+  meetingAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contact   Contact  @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, meetingAt])
+  @@index([contactId, meetingAt])
+}

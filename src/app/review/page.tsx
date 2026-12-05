@@ -1,0 +1,100 @@
+import { Suspense } from "react";
+import Link from "next/link";
+import { ArrowLeft, MailCheck } from "lucide-react";
+import { getServerSession } from "next-auth";
+import { AppHeader } from "@/components/AppHeader";
+import { AuthControl } from "@/components/AuthControl";
+import { authOptions } from "@/lib/auth";
+import { rankContacts } from "@/lib/contact-matching";
+import { parseProfileTraits } from "@/lib/profile-traits";
+import { prisma } from "@/lib/prisma";
+import { ReviewQueue } from "@/app/review/ReviewQueue";
+
+export default function ReviewPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen animate-pulse bg-[#f7f8f6]" />}>
+      <ReviewContent />
+    </Suspense>
+  );
+}
+
+async function ReviewContent() {
+  const session = await getServerSession(authOptions);
+
+  if (!session?.user?.id) {
+    return (
+      <div className="min-h-screen">
+        <AppHeader isSignedIn={false} />
+        <main className="mx-auto max-w-3xl px-6 py-20 text-center sm:px-10">
+          <section className="rounded-3xl border border-slate-200 bg-white p-10 shadow-sm">
+            <h1 className="text-3xl font-semibold tracking-tight text-slate-950">Your drafts are waiting.</h1>
+            <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-slate-600">Sign in to review, edit, schedule, or send your outreach.</p>
+            <div className="mt-6"><AuthControl isSignedIn={false} /></div>
+          </section>
+        </main>
+      </div>
+    );
+  }
+
+  const [drafts, profile] = await Promise.all([
+    prisma.emailDraft.findMany({
+      where: { userId: session.user.id, status: { in: ["PENDING_REVIEW", "SCHEDULED"] } },
+      include: {
+        contact: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            role: true,
+            company: true,
+            location: true,
+            school: true,
+            interests: true,
+            tags: true,
+          },
+        },
+      },
+      orderBy: [{ status: "asc" }, { scheduledAt: "asc" }, { createdAt: "desc" }],
+    }),
+    prisma.userProfile.findUnique({
+      where: { userId: session.user.id },
+      select: { extractedTraits: true, resumeFileName: true },
+    }),
+  ]);
+  const traits = parseProfileTraits(profile?.extractedTraits);
+  const ranked = rankContacts(drafts.map(({ contact }) => contact), traits);
+  const badgesByContactId = new Map(ranked.map((contact) => [contact.id, contact.badges]));
+  const queueDrafts = drafts.map((draft) => ({
+    id: draft.id,
+    recipientEmail: draft.recipientEmail || draft.contact.email,
+    subject: draft.subject,
+    body: draft.body,
+    matchReason: draft.matchReason,
+    status: draft.status === "SCHEDULED" ? "SCHEDULED" as const : "PENDING_REVIEW" as const,
+    scheduledAt: draft.scheduledAt?.toISOString() ?? null,
+    attachResume: draft.attachResume,
+    contact: draft.contact,
+    badges: badgesByContactId.get(draft.contact.id) ?? [],
+  }));
+
+  return (
+    <div className="min-h-screen">
+      <AppHeader isSignedIn />
+      <main className="mx-auto max-w-5xl px-6 py-12 sm:px-10 lg:px-12 lg:py-16">
+        <Link href="/contacts" className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-emerald-900">
+          <ArrowLeft size={16} /> Back to connections
+        </Link>
+        <div className="mt-7 flex items-end justify-between gap-5">
+          <div>
+            <p className="text-sm font-semibold uppercase tracking-[0.16em] text-emerald-800">Your review queue</p>
+            <h1 className="mt-3 text-4xl font-semibold tracking-[-0.04em] text-slate-950 sm:text-5xl">Thoughtful, before it goes.</h1>
+            <p className="mt-4 max-w-2xl text-base leading-7 text-slate-600">Edit each note, choose when it can be sent, and approve only what feels right.</p>
+          </div>
+          <span className="hidden h-14 w-14 shrink-0 place-items-center rounded-2xl bg-emerald-100 text-emerald-900 sm:grid"><MailCheck size={26} /></span>
+        </div>
+
+        <ReviewQueue drafts={queueDrafts} hasResume={Boolean(profile?.resumeFileName)} />
+      </main>
+    </div>
+  );
+}
