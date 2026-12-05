@@ -7,10 +7,12 @@ import { ArrowRight, Building2, Check, MapPin, Plus, School, Sparkles, Upload, X
 import type { RankedContact } from "@/lib/contact-matching";
 import { getContactMonogram } from "@/lib/contact-preview";
 import { DEFAULT_EMAIL_TEMPLATE_SETTINGS, EMAIL_TEMPLATE_STORAGE_KEY, parseEmailTemplateSettings } from "@/lib/email-template";
+import { ContactProfileDrawer } from "@/app/contacts/ContactProfileDrawer";
 
 export function ContactList({ contacts, pendingReviewCount }: { contacts: RankedContact[]; pendingReviewCount: number }) {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [profileContact, setProfileContact] = useState<RankedContact | null>(null);
   const [isBusy, setIsBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -112,7 +114,7 @@ export function ContactList({ contacts, pendingReviewCount }: { contacts: Ranked
     }
   }
 
-  async function generateDrafts() {
+  async function generateDrafts(contactIds: string[] = [...selectedIds]) {
     setError("");
     setMessage("");
     setIsBusy(true);
@@ -132,7 +134,7 @@ export function ContactList({ contacts, pendingReviewCount }: { contacts: Ranked
       const response = await fetch("/api/drafts/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contactIds: [...selectedIds], emailTemplate }),
+        body: JSON.stringify({ contactIds, emailTemplate }),
       });
       const result = await response.json() as { error?: string };
 
@@ -151,6 +153,13 @@ export function ContactList({ contacts, pendingReviewCount }: { contacts: Ranked
 
   return (
     <>
+      <ContactProfileDrawer
+        contact={profileContact}
+        error={error}
+        isGenerating={isBusy}
+        onClose={() => setProfileContact(null)}
+        onGenerateDraft={(contact) => { void generateDrafts([contact.id]); }}
+      />
       <section className="mb-5 flex flex-col justify-between gap-4 rounded-3xl border border-emerald-100 bg-emerald-50/70 p-5 sm:flex-row sm:items-center sm:p-6">
         <div className="flex items-start gap-3">
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white text-emerald-900 shadow-sm"><Sparkles size={19} /></span>
@@ -173,7 +182,7 @@ export function ContactList({ contacts, pendingReviewCount }: { contacts: Ranked
           </div>
         </div>
         {selectedIds.size > 0 ? (
-          <button type="button" onClick={generateDrafts} disabled={isBusy} className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-emerald-900 px-5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50">
+          <button type="button" onClick={() => { void generateDrafts(); }} disabled={isBusy} className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-emerald-900 px-5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50">
             <Sparkles size={15} />{isBusy ? "Writing…" : `Generate ${selectedIds.size} draft${selectedIds.size === 1 ? "" : "s"}`}
           </button>
         ) : pendingReviewCount > 0 ? (
@@ -258,7 +267,7 @@ export function ContactList({ contacts, pendingReviewCount }: { contacts: Ranked
               }`}
             >
               <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
-                <label className="flex cursor-pointer items-start gap-4 sm:flex-1">
+                <div className="flex min-w-0 items-start gap-4 sm:flex-1">
                   <input
                     type="checkbox"
                     checked={isSelected}
@@ -269,9 +278,16 @@ export function ContactList({ contacts, pendingReviewCount }: { contacts: Ranked
                   <span className="contact-monogram" aria-hidden="true">
                     {getContactMonogram(contact.name)}
                   </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <span className="text-lg font-semibold tracking-tight text-slate-950">{contact.name}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <button
+                        aria-haspopup="dialog"
+                        className="text-left text-lg font-semibold tracking-tight text-slate-950 decoration-emerald-700 underline-offset-4 hover:text-emerald-900 hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-emerald-700 focus-visible:outline-offset-2"
+                        onClick={() => setProfileContact(contact)}
+                        type="button"
+                      >
+                        {contact.name}
+                      </button>
                       <span className="contact-company-pill" title={contact.company}>
                         <Building2 size={12} aria-hidden="true" /><span className="truncate">{contact.company}</span>
                       </span>
@@ -280,11 +296,19 @@ export function ContactList({ contacts, pendingReviewCount }: { contacts: Ranked
                           Best fit
                         </span>
                       )}
-                    </span>
-                    <span className="mt-1 block text-sm text-slate-600">{contact.role}</span>
-                    <span className="mt-1 block truncate text-sm text-slate-400">{contact.email}</span>
-                  </span>
-                </label>
+                    </div>
+                    <p className="mt-1 text-sm text-slate-600">{contact.role}</p>
+                    <p className="mt-1 truncate text-sm text-slate-400">{contact.email}</p>
+                    <button
+                      aria-haspopup="dialog"
+                      className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-emerald-800 underline-offset-4 hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-emerald-700 focus-visible:outline-offset-2"
+                      onClick={() => setProfileContact(contact)}
+                      type="button"
+                    >
+                      View Profile <ArrowRight size={13} aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
 
                 <div className="flex items-center gap-3 pl-9 sm:pl-0">
                   <WarmthRing score={contact.score} />
