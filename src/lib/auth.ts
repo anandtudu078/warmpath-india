@@ -4,13 +4,12 @@ import GoogleProvider from "next-auth/providers/google";
 import { prisma } from "@/lib/prisma";
 import { encryptToken } from "@/lib/token-encryption";
 
-const useSecureCookies = process.env.NODE_ENV === "production";
-
 export const authOptions: NextAuthOptions = {
   providers: [
     GoogleProvider({
       clientId: process.env.GOOGLE_CLIENT_ID ?? "",
       clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
+      checks: ["pkce"],
       authorization: {
         params: {
           scope: [
@@ -25,29 +24,7 @@ export const authOptions: NextAuthOptions = {
     }),
   ],
   secret: process.env.NEXTAUTH_SECRET,
-  useSecureCookies,
-  cookies: {
-    state: {
-      name: `${useSecureCookies ? "__Secure-" : ""}next-auth.state`,
-      options: {
-        httpOnly: true,
-        sameSite: "lax",
-        path: "/",
-        secure: useSecureCookies,
-        maxAge: 900,
-      },
-    },
-    pkceCodeVerifier: {
-      name: `${useSecureCookies ? "__Secure-" : ""}next-auth.pkce.code_verifier`,
-      options: {
-        httpOnly: true,
-        sameSite: "lax",
-        path: "/",
-        secure: useSecureCookies,
-        maxAge: 900,
-      },
-    },
-  },
+  useSecureCookies: process.env.NODE_ENV === "production",
   session: { strategy: "jwt" },
   callbacks: {
     async signIn({ user, account }) {

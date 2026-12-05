@@ -1,8 +1,25 @@
 "use client";
 
+import { useRef, useState } from "react";
 import { signIn, signOut } from "next-auth/react";
 
 export function AuthControl({ isSignedIn }: { isSignedIn: boolean }) {
+  const [isSigningIn, setIsSigningIn] = useState(false);
+  const signInStarted = useRef(false);
+
+  const handleGoogleSignIn = () => {
+    if (signInStarted.current) {
+      return;
+    }
+
+    signInStarted.current = true;
+    setIsSigningIn(true);
+    void signIn("google", { callbackUrl: "/onboarding" }).catch(() => {
+      signInStarted.current = false;
+      setIsSigningIn(false);
+    });
+  };
+
   return isSignedIn ? (
     <button
       type="button"
@@ -14,10 +31,12 @@ export function AuthControl({ isSignedIn }: { isSignedIn: boolean }) {
   ) : (
     <button
       type="button"
-      onClick={() => void signIn("google", { callbackUrl: "/onboarding" })}
-      className="rounded-full bg-emerald-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800"
+      onClick={handleGoogleSignIn}
+      disabled={isSigningIn}
+      aria-busy={isSigningIn}
+      className="rounded-full bg-emerald-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-70"
     >
-      Sign in
+      {isSigningIn ? "Signing in..." : "Sign in"}
     </button>
   );
 }
