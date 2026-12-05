@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { ArrowRight, Compass, HeartHandshake, Sparkles } from "lucide-react";
+import { ArrowDown, ArrowRight, Compass, HeartHandshake, Sparkles } from "lucide-react";
 import { getServerSession } from "next-auth";
 import { AppHeader } from "@/components/AppHeader";
 import { AuthControl } from "@/components/AuthControl";
-import { ColdWarmSimulator } from "@/app/ColdWarmSimulator";
+import { LandingValueFlow, OutreachMarquee } from "@/app/LandingValueFlow";
 import { authOptions } from "@/lib/auth";
 
 const steps = [
@@ -44,19 +44,28 @@ async function HomeContent() {
   return (
     <div className="min-h-screen">
       <AppHeader isSignedIn={Boolean(session?.user)} />
-      <main className="mx-auto max-w-7xl px-6 pb-20 pt-14 sm:px-10 lg:px-12 lg:pt-24">
-        <section className="grid items-center gap-14 lg:grid-cols-[1.05fr_0.95fr]">
+      <main className="mx-auto max-w-7xl px-6 pb-20 pt-12 sm:px-10 lg:px-12 lg:pt-20">
+        <section className="grid items-center gap-12 lg:grid-cols-[0.95fr_1.05fr] lg:gap-10">
           <div className="max-w-2xl">
             <p className="mb-6 inline-flex items-center gap-2 rounded-full border border-emerald-900/10 bg-white px-4 py-2 text-sm font-medium text-emerald-900 shadow-sm">
               <span className="h-2 w-2 rounded-full bg-emerald-600" />
-              Your next opportunity can start closer than you think
+              Better conversations start with what you already share
             </p>
-            <h1 className="text-5xl font-semibold leading-[1.08] tracking-[-0.055em] text-slate-950 sm:text-6xl lg:text-7xl">
-              Good work grows through <span className="text-emerald-800">good people.</span>
+            <h1 className="text-4xl font-semibold leading-[1.08] tracking-[-0.055em] text-slate-950 sm:text-5xl lg:text-[3.65rem]">
+              Turn your resume into warm conversations with{" "}
+              <span className="sr-only">Founders, Hiring Managers, Alumni, or CTOs</span>
+              <span className="role-window text-emerald-800" aria-hidden="true">
+                <span className="role-window-track">
+                  <span>Founders</span>
+                  <span>Hiring Managers</span>
+                  <span>Alumni</span>
+                  <span>CTOs</span>
+                  <span>Founders</span>
+                </span>
+              </span>.
             </h1>
             <p className="mt-7 max-w-xl text-lg leading-8 text-slate-600">
-              WarmPath finds the shared threads between your story and people in
-              business, finance, and investing—so reaching out feels a little less cold.
+              Stop sending ignored cold blasts. WarmPath matches your background to the right decision-makers, drafts grounded outreach you approve, and tracks replies to booked calls.
             </p>
             <div className="mt-9 flex flex-wrap items-center gap-4">
               {session?.user ? (
@@ -67,14 +76,19 @@ async function HomeContent() {
                   Continue your journey <ArrowRight size={17} />
                 </Link>
               ) : <AuthControl isSignedIn={false} prominent />}
-              <span className="text-sm text-slate-500">Private by design. Built for real connections.</span>
+              <a href="#how-it-works" className="inline-flex h-12 items-center gap-2 rounded-full border border-slate-300 px-5 text-sm font-semibold text-slate-700 transition hover:border-emerald-700 hover:text-emerald-900">
+                See how it works <ArrowDown size={16} aria-hidden="true" />
+              </a>
             </div>
+            <p className="mt-4 text-xs text-slate-500">Private by design · You review every draft before it goes out</p>
           </div>
 
-          <ColdWarmSimulator />
+          <LandingValueFlow />
         </section>
 
-        <section className="mt-24 border-t border-slate-200 pt-10">
+        <OutreachMarquee />
+
+        <section id="how-it-works" className="mt-24 scroll-mt-24 border-t border-slate-200 pt-10">
           <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="text-sm font-semibold uppercase tracking-[0.18em] text-emerald-800">A simpler way forward</p>
