@@ -1,5 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
-import { PDFParse } from "pdf-parse";
+import { extractText } from "unpdf";
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 import type { Prisma } from "@/generated/prisma/client";
@@ -63,15 +63,11 @@ export async function POST(request: Request) {
   }
 
   let resumeText = "";
-  const parser = new PDFParse({ data: bytes });
-
   try {
-    const extracted = await parser.getText();
+    const extracted = await extractText(new Uint8Array(bytes), { mergePages: true });
     resumeText = extracted.text.trim().slice(0, MAX_RESUME_TEXT_LENGTH);
   } catch {
     return NextResponse.json({ error: "We could not read this PDF. Try another copy." }, { status: 422 });
-  } finally {
-    await parser.destroy();
   }
 
   if (!resumeText) {
