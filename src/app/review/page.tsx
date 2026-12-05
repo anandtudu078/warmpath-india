@@ -53,6 +53,8 @@ async function ReviewContent() {
             school: true,
             interests: true,
             tags: true,
+            skills: true,
+            industry: true,
           },
         },
       },

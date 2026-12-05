@@ -870,6 +870,8 @@ export const ContactScalarFieldEnum = {
   school: 'school',
   interests: 'interests',
   tags: 'tags',
+  skills: 'skills',
+  industry: 'industry',
   ownerUserId: 'ownerUserId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'

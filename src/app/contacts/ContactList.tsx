@@ -48,6 +48,8 @@ export function ContactList({ contacts }: { contacts: RankedContact[] }) {
           school: values.get("school"),
           interests: values.get("interests"),
           tags: values.get("tags"),
+          skills: values.get("skills"),
+          industry: values.get("industry"),
         }),
       });
       const result = await response.json() as { error?: string };
@@ -178,6 +180,8 @@ export function ContactList({ contacts }: { contacts: RankedContact[] }) {
               <ContactField label="Location" name="location" />
               <ContactField label="School" name="school" />
               <ContactField label="Interests" name="interests" placeholder="fintech, climate" />
+              <ContactField label="Skills" name="skills" placeholder="Python, financial modeling" />
+              <ContactField label="Industry" name="industry" placeholder="Fintech" />
               <ContactField label="Tags" name="tags" placeholder="alumni, founders" />
               {error && <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-800 sm:col-span-2">{error}</p>}
               <div className="flex justify-end gap-3 sm:col-span-2">

@@ -7,6 +7,8 @@ export type ContactInput = {
   school: string;
   interests: string[];
   tags: string[];
+  skills: string[];
+  industry: string | null;
 };
 
 type CsvRow = { values: string[]; number: number };
@@ -64,7 +66,7 @@ function parseRows(csv: string): CsvRow[] {
 }
 
 function splitList(value: string) {
-  return [...new Set(value.split(/[;|]/).map((item) => item.trim()).filter(Boolean))].slice(0, 30);
+  return [...new Set(value.split(/[,;|]/).map((item) => item.trim().slice(0, 120)).filter(Boolean))].slice(0, 30);
 }
 
 function isValidEmail(email: string) {
@@ -106,9 +108,10 @@ export function parseContactsCsv(csv: string) {
     const company = field(row.values, "company");
     const location = field(row.values, "location");
     const school = field(row.values, "school");
+    const industry = field(row.values, "industry");
 
     if (!name || name.length > 160 || !isValidEmail(email) ||
-      [role, company, location, school].some((item) => item.length > 200)) {
+      [role, company, location, school, industry].some((item) => item.length > 200)) {
       invalidRows.push(row.number);
       continue;
     }
@@ -122,6 +125,8 @@ export function parseContactsCsv(csv: string) {
       school,
       interests: splitList(field(row.values, "interests")),
       tags: splitList(field(row.values, "tags")),
+      skills: splitList(field(row.values, "skills")),
+      industry: industry.trim() || null,
     });
   }
 

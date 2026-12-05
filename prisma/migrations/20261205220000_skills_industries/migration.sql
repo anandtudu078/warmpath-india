@@ -1,0 +1,3 @@
+ALTER TABLE "Contact"
+ADD COLUMN "skills" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+ADD COLUMN "industry" TEXT;

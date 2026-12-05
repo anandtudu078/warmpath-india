@@ -55,6 +55,8 @@ model Contact {
   school       String
   interests    String[]      @default([])
   tags         String[]      @default([])
+  skills       String[]      @default([])
+  industry     String?
   ownerUserId  String?
   owner        User?         @relation("ContactOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
   emailDrafts  EmailDraft[]

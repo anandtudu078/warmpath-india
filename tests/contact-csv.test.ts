@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { parseContactsCsv } from "../src/lib/contact-csv";
 
-test("parses quoted CSV fields and semicolon-separated interests and tags", () => {
+test("parses quoted CSV fields and delimited interests, skills, and tags", () => {
   const result = parseContactsCsv([
-    "\uFEFFname,email,role,company,location,school,interests,tags",
-    '"Rao, Anika",anika@example.com,Investor,"North, Star",Mumbai,INSEAD,"fintech; climate","alumni|founder"',
+    "\uFEFFname,email,role,company,location,school,interests,tags,skills,industry",
+    '"Rao, Anika",anika@example.com,Investor,"North, Star",Mumbai,INSEAD,"fintech; climate","alumni|founder","Python, financial modeling",Fintech',
   ].join("\r\n"));
 
   assert.deepEqual(result.invalidRows, []);
@@ -14,6 +14,8 @@ test("parses quoted CSV fields and semicolon-separated interests and tags", () =
   assert.equal(result.contacts[0].company, "North, Star");
   assert.deepEqual(result.contacts[0].interests, ["fintech", "climate"]);
   assert.deepEqual(result.contacts[0].tags, ["alumni", "founder"]);
+  assert.deepEqual(result.contacts[0].skills, ["Python", "financial modeling"]);
+  assert.equal(result.contacts[0].industry, "Fintech");
 });
 
 test("reports invalid rows and rejects malformed CSV headers or quotes", () => {

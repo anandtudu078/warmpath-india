@@ -10,11 +10,15 @@ export type MatchableContact = {
   school: string;
   interests: string[];
   tags: string[];
+  skills: string[];
+  industry: string | null;
 };
 
 export type RankedContact = MatchableContact & {
   score: number;
   badges: string[];
+  sharedSkills: string[];
+  sharedIndustries: string[];
 };
 
 function normalize(value: string) {
@@ -100,6 +104,8 @@ export function rankContacts(contacts: MatchableContact[], traits: ProfileTraits
       const sharedCompanies = findShared([contact.company], traits.companies);
       const sharedCommunities = findShared(contact.tags, traits.clubs);
       const sharedRoles = findShared([contact.role], traits.targetRoles);
+      const sharedSkills = findShared(contact.skills, traits.skills);
+      const sharedIndustries = findShared(contact.industry ? [contact.industry] : [], traits.industries);
       const badges = [
         ...(schoolMatch ? [`School · ${contact.school}`] : []),
         ...(cityMatch ? [`City · ${traits.city}`] : []),
@@ -107,18 +113,22 @@ export function rankContacts(contacts: MatchableContact[], traits: ProfileTraits
         ...sharedCompanies.map((company) => `Company · ${company}`),
         ...sharedCommunities.map((community) => `Community · ${community}`),
         ...sharedRoles.map((role) => `Role · ${role}`),
+        ...sharedSkills.map((skill) => `Skill · ${skill}`),
+        ...sharedIndustries.map((industry) => `Industry · ${industry}`),
       ];
       const score = Math.min(
         100,
         (schoolMatch ? 25 : 0) +
           (cityMatch ? 15 : 0) +
           Math.min(sharedInterests.length, 3) * 10 +
+          Math.min(sharedSkills.length, 3) * 8 +
+          (sharedIndustries.length ? 10 : 0) +
           (sharedCompanies.length ? 10 : 0) +
           (sharedCommunities.length ? 10 : 0) +
           (sharedRoles.length ? 10 : 0),
       );
 
-      return { ...contact, score, badges };
+      return { ...contact, score, badges, sharedSkills, sharedIndustries };
     })
     .sort((left, right) => right.score - left.score || left.name.localeCompare(right.name));
 }

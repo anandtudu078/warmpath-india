@@ -36,6 +36,8 @@ function parseContact(value: unknown): ContactInput | null {
     school: text("school", 200),
     interests: parseStringList(record.interests),
     tags: parseStringList(record.tags),
+    skills: parseStringList(record.skills),
+    industry: text("industry", 200) || null,
   };
 
   return contact.name && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.email) ? contact : null;

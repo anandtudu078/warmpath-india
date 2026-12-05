@@ -10,6 +10,9 @@ const profile: ProfileTraits = {
   city: "New York",
   interests: ["fintech", "impact investing", "payments"],
   targetRoles: ["Chief Financial Officer"],
+  skills: ["financial modeling", "Python"],
+  industries: ["fintech", "asset management"],
+  highlights: ["Built an analytics platform"],
 };
 
 const closeMatch: MatchableContact = {
@@ -22,6 +25,8 @@ const closeMatch: MatchableContact = {
   school: "Harvard Business School",
   interests: ["fintech", "impact investing", "payments"],
   tags: ["women in finance"],
+  skills: ["Python", "financial modeling"],
+  industry: "Fintech",
 };
 
 const distantMatch: MatchableContact = {
@@ -34,6 +39,8 @@ const distantMatch: MatchableContact = {
   interests: ["enterprise software"],
   tags: ["operator"],
   role: "Product Manager",
+  skills: [],
+  industry: null,
 };
 
 test("ranks the contacts with the strongest shared background first", () => {
@@ -50,6 +57,20 @@ test("returns badges for shared school, city, and interest signals", () => {
   assert.ok(ranked.badges.includes("School · Harvard Business School"));
   assert.ok(ranked.badges.includes("City · New York"));
   assert.ok(ranked.badges.includes("Interest · fintech"));
+  assert.ok(ranked.badges.includes("Skill · Python"));
+  assert.ok(ranked.badges.includes("Industry · Fintech"));
+});
+
+test("skills and industries raise the score when other background signals do not overlap", () => {
+  const [ranked] = rankContacts([{
+    ...distantMatch,
+    skills: ["financial modeling"],
+    industry: "asset management",
+  }], profile);
+
+  assert.equal(ranked.score, 18);
+  assert.deepEqual(ranked.sharedSkills, ["financial modeling"]);
+  assert.deepEqual(ranked.sharedIndustries, ["asset management"]);
 });
 
 test("matches school abbreviations, city aliases, countries, and overlapping keywords", () => {
@@ -60,6 +81,9 @@ test("matches school abbreviations, city aliases, countries, and overlapping key
     city: "New York, USA",
     interests: ["climate tech"],
     targetRoles: [],
+    skills: ["machine learning"],
+    industries: ["climate technology"],
+    highlights: [],
   };
   const fuzzyContact: MatchableContact = {
     ...distantMatch,
@@ -67,6 +91,8 @@ test("matches school abbreviations, city aliases, countries, and overlapping key
     school: "HBS",
     location: "NYC, United States",
     interests: ["climate investing"],
+    skills: ["machine learning operations"],
+    industry: "climate investing",
   };
   const [ranked] = rankContacts([fuzzyContact], fuzzyProfile);
 
@@ -74,6 +100,8 @@ test("matches school abbreviations, city aliases, countries, and overlapping key
   assert.ok(ranked.badges.includes("School · HBS"));
   assert.ok(ranked.badges.some((badge) => badge.startsWith("City ·")));
   assert.ok(ranked.badges.some((badge) => badge.startsWith("Interest ·")));
+  assert.ok(ranked.badges.some((badge) => badge.startsWith("Skill ·")));
+  assert.ok(ranked.badges.some((badge) => badge.startsWith("Industry ·")));
 });
 
 test("handles empty traits and contacts without producing matches", () => {
@@ -84,6 +112,9 @@ test("handles empty traits and contacts without producing matches", () => {
     city: null,
     interests: [],
     targetRoles: [],
+    skills: [],
+    industries: [],
+    highlights: [],
   };
 
   assert.deepEqual(rankContacts([], emptyTraits), []);

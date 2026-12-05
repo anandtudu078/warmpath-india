@@ -5,6 +5,9 @@ export type ProfileTraits = {
   city: string | null;
   interests: string[];
   targetRoles: string[];
+  skills: string[];
+  industries: string[];
+  highlights: string[];
 };
 
 function cleanList(value: unknown) {
@@ -32,5 +35,8 @@ export function parseProfileTraits(value: unknown): ProfileTraits {
     city,
     interests: cleanList(record.interests),
     targetRoles: cleanList(record.targetRoles),
+    skills: cleanList(record.skills),
+    industries: cleanList(record.industries),
+    highlights: cleanList(record.highlights),
   };
 }

@@ -44,6 +44,9 @@ export function ResumeProfileForm({ initialBio }: { initialBio: string }) {
         { label: "Communities", values: traits.clubs },
         { label: "Interests", values: traits.interests },
         { label: "Roles", values: traits.targetRoles },
+        { label: "Skills", values: traits.skills },
+        { label: "Industries", values: traits.industries },
+        { label: "Highlights", values: traits.highlights },
       ].filter(({ values }) => values.length > 0)
     : [];
 
@@ -129,7 +132,7 @@ export function ResumeProfileForm({ initialBio }: { initialBio: string }) {
             <div className="mt-7 rounded-2xl bg-white/80 p-5">
               <p className="text-sm font-semibold text-slate-800">What we look for</p>
               <div className="mt-4 flex flex-wrap gap-2">
-                {["Schools", "Companies", "Communities", "City", "Interests", "Roles"].map((item) => (
+                {["Schools", "Companies", "Communities", "City", "Interests", "Roles", "Skills", "Industries", "Highlights"].map((item) => (
                   <span key={item} className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-900">
                     {item}
                   </span>

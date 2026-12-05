@@ -18,8 +18,11 @@ const profileSchema = {
     city: { type: "string" },
     interests: { type: "array", items: { type: "string" } },
     targetRoles: { type: "array", items: { type: "string" } },
+    skills: { type: "array", items: { type: "string" } },
+    industries: { type: "array", items: { type: "string" } },
+    highlights: { type: "array", items: { type: "string" } },
   },
-  required: ["schools", "companies", "clubs", "city", "interests", "targetRoles"],
+  required: ["schools", "companies", "clubs", "city", "interests", "targetRoles", "skills", "industries", "highlights"],
   additionalProperties: false,
 };
 

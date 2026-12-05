@@ -82,6 +82,8 @@ async function ContactsContent() {
       school: true,
       interests: true,
       tags: true,
+      skills: true,
+      industry: true,
     },
   });
   const traits = parseProfileTraits(profile?.extractedTraits);
