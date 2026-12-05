@@ -1,6 +1,7 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
 import { google } from "googleapis";
+import { createTransport } from "nodemailer";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { decryptToken, encryptToken } from "@/lib/token-encryption";
@@ -169,6 +170,8 @@ export async function dispatchDraft({ draftId, userId, edits, dueOnly = false }:
         select: {
           id: true,
           email: true,
+          smtpEmail: true,
+          smtpAppPasswordEncrypted: true,
           profile: { select: { resumePdf: true, resumeFileName: true } },
         },
       },
@@ -197,20 +200,53 @@ export async function dispatchDraft({ draftId, userId, edits, dueOnly = false }:
     throw new DraftDispatchError("Upload a PDF resume before attaching it.", 400);
   }
 
-  let gmail: Awaited<ReturnType<typeof gmailClient>>;
-  let sentMessage;
+  let threadId: string | null = null;
 
   try {
-    gmail = await gmailClient(draft.userId);
-    const raw = buildRawMessage(
-      gmail.senderEmail,
-      recipientEmail,
-      draft.subject,
-      draft.body,
-      draft.attachResume ? draft.user.profile?.resumePdf ?? undefined : undefined,
-      draft.user.profile?.resumeFileName ?? undefined,
-    );
-    sentMessage = await gmail.client.users.messages.send({ userId: "me", requestBody: { raw } });
+    const resume = draft.attachResume ? draft.user.profile?.resumePdf ?? undefined : undefined;
+    const filename = draft.user.profile?.resumeFileName ?? undefined;
+
+    if (draft.user.smtpEmail && draft.user.smtpAppPasswordEncrypted) {
+      const transporter = createTransport({
+        host: "smtp.gmail.com",
+        port: 465,
+        secure: true,
+        auth: {
+          user: draft.user.smtpEmail,
+          pass: decryptToken(draft.user.smtpAppPasswordEncrypted),
+        },
+      });
+
+      try {
+        await transporter.sendMail({
+          from: draft.user.smtpEmail,
+          to: recipientEmail,
+          subject: draft.subject,
+          text: draft.body,
+          ...(resume ? {
+            attachments: [{
+              filename: filename || "Resume.pdf",
+              content: Buffer.from(resume),
+              contentType: "application/pdf",
+            }],
+          } : {}),
+        });
+      } finally {
+        transporter.close();
+      }
+    } else {
+      const gmail = await gmailClient(draft.userId);
+      const raw = buildRawMessage(
+        gmail.senderEmail,
+        recipientEmail,
+        draft.subject,
+        draft.body,
+        resume,
+        filename,
+      );
+      const sentMessage = await gmail.client.users.messages.send({ userId: "me", requestBody: { raw } });
+      threadId = sentMessage.data.threadId ?? null;
+    }
   } catch (error) {
     await prisma.emailDraft.updateMany({
       where: { id: draft.id, status: "SENDING" },
@@ -218,7 +254,7 @@ export async function dispatchDraft({ draftId, userId, edits, dueOnly = false }:
     });
     throw error instanceof DraftDispatchError
       ? error
-      : new DraftDispatchError("Gmail could not send this message. Check your Google connection and try again.", 502);
+      : new DraftDispatchError("Email could not be sent. Check your Sending Setup or Google connection and try again.", 502);
   }
 
   await prisma.emailDraft.update({
@@ -226,9 +262,9 @@ export async function dispatchDraft({ draftId, userId, edits, dueOnly = false }:
     data: {
       status: "SENT",
       sentAt: new Date(),
-      gmailThreadId: sentMessage.data.threadId ?? null,
+      gmailThreadId: threadId,
     },
   });
 
-  return { threadId: sentMessage.data.threadId ?? null };
+  return { threadId };
 }

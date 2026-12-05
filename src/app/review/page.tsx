@@ -38,7 +38,7 @@ async function ReviewContent() {
     );
   }
 
-  const [drafts, profile] = await Promise.all([
+  const [drafts, profile, sendingSetup] = await Promise.all([
     prisma.emailDraft.findMany({
       where: { userId: session.user.id, status: { in: ["PENDING_REVIEW", "SCHEDULED"] } },
       include: {
@@ -63,6 +63,10 @@ async function ReviewContent() {
     prisma.userProfile.findUnique({
       where: { userId: session.user.id },
       select: { extractedTraits: true, resumeFileName: true },
+    }),
+    prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { smtpEmail: true, smtpAppPasswordEncrypted: true },
     }),
   ]);
   const traits = parseProfileTraits(profile?.extractedTraits);
@@ -97,7 +101,12 @@ async function ReviewContent() {
           <span className="hidden h-14 w-14 shrink-0 place-items-center rounded-2xl bg-emerald-100 text-emerald-900 sm:grid"><MailCheck size={26} /></span>
         </div>
 
-        <ReviewQueue drafts={queueDrafts} hasResume={Boolean(profile?.resumeFileName)} />
+        <ReviewQueue
+          drafts={queueDrafts}
+          hasResume={Boolean(profile?.resumeFileName)}
+          smtpEmail={sendingSetup?.smtpEmail ?? ""}
+          hasSmtpPassword={Boolean(sendingSetup?.smtpAppPasswordEncrypted)}
+        />
       </main>
     </div>
   );

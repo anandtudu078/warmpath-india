@@ -11,7 +11,7 @@
     "db:migrate": "prisma migrate dev",
     "db:seed": "prisma db seed",
     "test:matching": "tsx --test tests/contact-matching.test.ts",
-    "test:unit": "tsx --test tests/contact-matching.test.ts tests/contact-csv.test.ts tests/profile-traits.test.ts tests/draft-scheduling.test.ts"
+    "test:unit": "tsx --test tests/contact-matching.test.ts tests/contact-csv.test.ts tests/profile-traits.test.ts tests/draft-scheduling.test.ts tests/sending-credentials.test.ts"
   },
   "dependencies": {
     "@google/genai": "^3.7.0",
@@ -21,6 +21,7 @@
     "lucide-react": "^1.88.0",
     "next": "16.5.0",
     "next-auth": "^4.24.15",
+    "nodemailer": "^10.6.3",
     "pg": "^8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -29,6 +30,7 @@
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
+    "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",

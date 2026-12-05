@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarClock, Check, Clock3, Send } from "lucide-react";
+import { CalendarClock, Check, Clock3, ExternalLink, Send, Settings2, X } from "lucide-react";
 
 type ReviewDraft = {
   id: string;
@@ -30,11 +30,23 @@ type ReviewDraft = {
 const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const hours = Array.from({ length: 24 }, (_, hour) => hour);
 
-export function ReviewQueue({ drafts, hasResume }: { drafts: ReviewDraft[]; hasResume: boolean }) {
+export function ReviewQueue({ drafts, hasResume, smtpEmail: initialSmtpEmail, hasSmtpPassword: initialHasSmtpPassword }: {
+  drafts: ReviewDraft[];
+  hasResume: boolean;
+  smtpEmail: string;
+  hasSmtpPassword: boolean;
+}) {
   const [allowedDays, setAllowedDays] = useState<number[]>([1, 2, 3, 4, 5]);
   const [startHour, setStartHour] = useState(9);
   const [endHour, setEndHour] = useState(17);
   const [dailyCap, setDailyCap] = useState(20);
+  const [setupOpen, setSetupOpen] = useState(false);
+  const [smtpEmail, setSmtpEmail] = useState(initialSmtpEmail);
+  const [hasSmtpPassword, setHasSmtpPassword] = useState(initialHasSmtpPassword);
+  const [setupAddress, setSetupAddress] = useState(initialSmtpEmail);
+  const [appPassword, setAppPassword] = useState("");
+  const [setupError, setSetupError] = useState("");
+  const [setupBusy, setSetupBusy] = useState(false);
   const router = useRouter();
 
   function toggleDay(day: number) {
@@ -43,18 +55,116 @@ export function ReviewQueue({ drafts, hasResume }: { drafts: ReviewDraft[]; hasR
       : [...current, day].sort((left, right) => left - right));
   }
 
-  if (drafts.length === 0) {
-    return (
-      <section className="mt-9 rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center">
-        <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-emerald-50 text-emerald-900"><Check size={25} /></span>
-        <h2 className="mt-5 text-xl font-semibold text-slate-950">Nothing needs your review.</h2>
-        <p className="mt-2 text-sm text-slate-500">Choose contacts and generate drafts to see them here.</p>
-      </section>
-    );
+  async function saveSendingSetup(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSetupBusy(true);
+    setSetupError("");
+
+    try {
+      const response = await fetch("/api/settings/sending", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: setupAddress, appPassword }),
+      });
+      const result = await response.json() as { error?: string; configured?: boolean; email?: string };
+
+      if (!response.ok || !result.configured || !result.email) {
+        setSetupError(result.error ?? "Sending setup could not be saved.");
+        return;
+      }
+
+      setSmtpEmail(result.email);
+      setSetupAddress(result.email);
+      setHasSmtpPassword(true);
+      setAppPassword("");
+      setSetupOpen(false);
+    } catch {
+      setSetupError("A network issue interrupted saving.");
+    } finally {
+      setSetupBusy(false);
+    }
+  }
+
+  async function disconnectSendingSetup() {
+    setSetupBusy(true);
+    setSetupError("");
+
+    try {
+      const response = await fetch("/api/settings/sending", { method: "DELETE" });
+      const result = await response.json() as { error?: string };
+
+      if (!response.ok) {
+        setSetupError(result.error ?? "Sending setup could not be removed.");
+        return;
+      }
+
+      setSmtpEmail("");
+      setSetupAddress("");
+      setHasSmtpPassword(false);
+      setAppPassword("");
+      setSetupOpen(false);
+    } catch {
+      setSetupError("A network issue interrupted disconnecting.");
+    } finally {
+      setSetupBusy(false);
+    }
   }
 
   return (
     <div className="mt-9 space-y-7">
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-slate-200 bg-white p-5 sm:p-7">
+        <div className="flex items-start gap-3">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-900"><Settings2 size={20} /></span>
+          <div>
+            <h2 className="font-semibold text-slate-950">Sending Setup</h2>
+            <p className="mt-1 text-sm leading-6 text-slate-500">
+              {hasSmtpPassword && smtpEmail ? `SMTP connected as ${smtpEmail}.` : "Connect a Gmail App Password; previously granted Gmail OAuth access can be used as a fallback."}
+            </p>
+          </div>
+        </div>
+        <button type="button" onClick={() => { setSetupError(""); setSetupOpen(true); }} className="inline-flex h-10 items-center gap-2 rounded-full border border-slate-200 px-4 text-sm font-semibold text-slate-700 transition hover:border-emerald-800 hover:text-emerald-900">
+          <Settings2 size={15} />{hasSmtpPassword ? "Manage setup" : "Connect Gmail"}
+        </button>
+      </section>
+
+      {setupOpen && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-slate-950/40 p-4" role="presentation">
+          <section role="dialog" aria-modal="true" aria-labelledby="sending-setup-title" className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl sm:p-8">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 id="sending-setup-title" className="text-xl font-semibold text-slate-950">Sending Setup</h2>
+                <p className="mt-2 text-sm leading-6 text-slate-600">Use a Gmail App Password to send securely over SMTP. Your password is encrypted before it is saved.</p>
+              </div>
+              <button type="button" aria-label="Close sending setup" onClick={() => setSetupOpen(false)} className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-slate-500 hover:bg-slate-100"><X size={18} /></button>
+            </div>
+            <form onSubmit={saveSendingSetup} className="mt-6 space-y-4">
+              <label className="block text-sm font-medium text-slate-700">Gmail address
+                <input type="email" required maxLength={254} value={setupAddress} onChange={(event) => setSetupAddress(event.target.value)} className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-emerald-700 focus:ring-4 focus:ring-emerald-900/5" />
+              </label>
+              <label className="block text-sm font-medium text-slate-700">16-character App Password
+                <input type="password" required={!hasSmtpPassword || setupAddress.trim().toLowerCase() !== smtpEmail.toLowerCase()} maxLength={31} autoComplete="new-password" value={appPassword} onChange={(event) => setAppPassword(event.target.value)} placeholder="xxxx xxxx xxxx xxxx" className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-emerald-700 focus:ring-4 focus:ring-emerald-900/5" />
+              </label>
+              {hasSmtpPassword && <p className="-mt-2 text-xs text-slate-500">The saved password is never shown. Leave this blank to keep it.</p>}
+              {setupError && <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-800">{setupError}</p>}
+              <div className="flex flex-wrap justify-between gap-3 pt-2">
+                {hasSmtpPassword && <button type="button" onClick={disconnectSendingSetup} disabled={setupBusy} className="h-10 rounded-full px-4 text-sm font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50">Disconnect</button>}
+                <div className="ml-auto flex gap-3">
+                  <button type="button" onClick={() => setSetupOpen(false)} className="h-10 rounded-full px-4 text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+                  <button type="submit" disabled={setupBusy} className="h-10 rounded-full bg-emerald-900 px-5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-50">{setupBusy ? "Saving…" : "Save setup"}</button>
+                </div>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
+
+      {drafts.length === 0 ? (
+        <section className="rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center">
+          <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-emerald-50 text-emerald-900"><Check size={25} /></span>
+          <h2 className="mt-5 text-xl font-semibold text-slate-950">Nothing needs your review.</h2>
+          <p className="mt-2 text-sm text-slate-500">Choose contacts and generate drafts to see them here.</p>
+        </section>
+      ) : <>
       <section className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-7">
         <div className="flex items-start gap-3">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-900"><CalendarClock size={20} /></span>
@@ -98,6 +208,7 @@ export function ReviewQueue({ drafts, hasResume }: { drafts: ReviewDraft[]; hasR
           <DraftCard key={draft.id} draft={draft} hasResume={hasResume} scheduleSettings={{ allowedDays, startHour, endHour, dailyCap }} onChanged={() => router.refresh()} />
         ))}
       </div>
+      </>}
     </div>
   );
 }
@@ -106,6 +217,11 @@ function formatHour(hour: number, nextDay = false) {
   const displayHour = hour % 12 || 12;
   const suffix = hour < 12 ? "AM" : "PM";
   return `${displayHour}:00 ${suffix}${nextDay ? " (next day)" : ""}`;
+}
+
+function gmailComposeUrl({ recipientEmail, subject, body }: { recipientEmail: string; subject: string; body: string }) {
+  const params = new URLSearchParams({ view: "cm", fs: "1", to: recipientEmail, su: subject, body });
+  return `https://mail.google.com/mail/?${params.toString()}`;
 }
 
 function DraftCard({
@@ -123,7 +239,7 @@ function DraftCard({
   const [subject, setSubject] = useState(draft.subject);
   const [body, setBody] = useState(draft.body);
   const [attachResume, setAttachResume] = useState(draft.attachResume);
-  const [busyAction, setBusyAction] = useState<"schedule" | "send" | null>(null);
+  const [busyAction, setBusyAction] = useState<"schedule" | "send" | "gmail" | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -191,6 +307,34 @@ function DraftCard({
     }
   }
 
+  async function openInGmail() {
+    window.open(gmailComposeUrl(editedDraft), "_blank", "noopener,noreferrer");
+    setBusyAction("gmail");
+    setError("");
+    setNotice("");
+
+    try {
+      const response = await fetch(`/api/drafts/${draft.id}/open-in-gmail`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(editedDraft),
+      });
+      const result = await response.json() as { error?: string; markedSent?: boolean };
+
+      if (!response.ok || !result.markedSent) {
+        setError(result.error ?? "This draft could not be marked as sent.");
+        return;
+      }
+
+      setNotice("Opened in Gmail and marked as sent.");
+      onChanged();
+    } catch {
+      setError("Gmail opened, but the draft status could not be updated.");
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
   return (
     <article className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -234,6 +378,9 @@ function DraftCard({
       {(error || notice) && <p role={error ? "alert" : "status"} className={`mt-4 rounded-xl px-4 py-3 text-sm ${error ? "bg-rose-50 text-rose-800" : "bg-emerald-50 text-emerald-900"}`}>{error || notice}</p>}
 
       <div className="mt-5 flex flex-wrap justify-end gap-3">
+        <button type="button" onClick={openInGmail} disabled={busyAction !== null} className="inline-flex h-11 items-center gap-2 rounded-full border border-slate-200 px-5 text-sm font-semibold text-slate-700 transition hover:border-emerald-800 hover:text-emerald-900 disabled:opacity-50">
+          <ExternalLink size={15} />{busyAction === "gmail" ? "Opening…" : "Open in Gmail"}
+        </button>
         <button type="button" onClick={sendNow} disabled={busyAction !== null} className="inline-flex h-11 items-center gap-2 rounded-full border border-slate-200 px-5 text-sm font-semibold text-slate-700 transition hover:border-emerald-800 hover:text-emerald-900 disabled:opacity-50">
           <Send size={15} />{busyAction === "send" ? "Sending…" : "Send Now"}
         </button>
@@ -241,6 +388,7 @@ function DraftCard({
           <CalendarClock size={16} />{busyAction === "schedule" ? "Scheduling…" : "Approve & Schedule"}
         </button>
       </div>
+      <p className="mt-3 text-right text-xs text-slate-400">Open in Gmail marks the draft sent in WarmPath; complete sending in Gmail.</p>
     </article>
   );
 }

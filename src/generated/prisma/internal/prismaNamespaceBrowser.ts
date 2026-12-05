@@ -81,6 +81,8 @@ export const UserScalarFieldEnum = {
   googleSubject: 'googleSubject',
   accessTokenEncrypted: 'accessTokenEncrypted',
   refreshTokenEncrypted: 'refreshTokenEncrypted',
+  smtpEmail: 'smtpEmail',
+  smtpAppPasswordEncrypted: 'smtpAppPasswordEncrypted',
   tokenExpiresAt: 'tokenExpiresAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'

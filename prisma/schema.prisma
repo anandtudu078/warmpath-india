@@ -17,19 +17,21 @@ enum EmailDraftStatus {
 }
 
 model User {
-  id                    String        @id @default(cuid())
-  email                 String        @unique
-  name                  String?
-  googleSubject         String?       @unique
-  accessTokenEncrypted  String?       @db.Text
-  refreshTokenEncrypted String?       @db.Text
-  tokenExpiresAt        DateTime?
-  profile               UserProfile?
-  ownedContacts         Contact[]     @relation("ContactOwner")
-  emailDrafts           EmailDraft[]
-  meetingNotes          MeetingNote[]
-  createdAt             DateTime      @default(now())
-  updatedAt             DateTime      @updatedAt
+  id                       String        @id @default(cuid())
+  email                    String        @unique
+  name                     String?
+  googleSubject            String?       @unique
+  accessTokenEncrypted     String?       @db.Text
+  refreshTokenEncrypted    String?       @db.Text
+  smtpEmail                String?
+  smtpAppPasswordEncrypted String?       @db.Text
+  tokenExpiresAt           DateTime?
+  profile                  UserProfile?
+  ownedContacts            Contact[]     @relation("ContactOwner")
+  emailDrafts              EmailDraft[]
+  meetingNotes             MeetingNote[]
+  createdAt                DateTime      @default(now())
+  updatedAt                DateTime      @updatedAt
 }
 
 model UserProfile {

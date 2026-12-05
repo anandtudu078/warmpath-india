@@ -7,7 +7,7 @@ function getEncryptionKey() {
   const encodedKey = process.env.TOKEN_ENCRYPTION_KEY;
 
   if (!encodedKey) {
-    throw new Error("TOKEN_ENCRYPTION_KEY must be configured before storing OAuth tokens.");
+    throw new Error("TOKEN_ENCRYPTION_KEY must be configured before storing credentials.");
   }
 
   const key = Buffer.from(encodedKey, "base64");

@@ -31,6 +31,8 @@ export type UserMinAggregateOutputType = {
   googleSubject: string | null
   accessTokenEncrypted: string | null
   refreshTokenEncrypted: string | null
+  smtpEmail: string | null
+  smtpAppPasswordEncrypted: string | null
   tokenExpiresAt: Date | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -43,6 +45,8 @@ export type UserMaxAggregateOutputType = {
   googleSubject: string | null
   accessTokenEncrypted: string | null
   refreshTokenEncrypted: string | null
+  smtpEmail: string | null
+  smtpAppPasswordEncrypted: string | null
   tokenExpiresAt: Date | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -55,6 +59,8 @@ export type UserCountAggregateOutputType = {
   googleSubject: number
   accessTokenEncrypted: number
   refreshTokenEncrypted: number
+  smtpEmail: number
+  smtpAppPasswordEncrypted: number
   tokenExpiresAt: number
   createdAt: number
   updatedAt: number
@@ -69,6 +75,8 @@ export type UserMinAggregateInputType = {
   googleSubject?: true
   accessTokenEncrypted?: true
   refreshTokenEncrypted?: true
+  smtpEmail?: true
+  smtpAppPasswordEncrypted?: true
   tokenExpiresAt?: true
   createdAt?: true
   updatedAt?: true
@@ -81,6 +89,8 @@ export type UserMaxAggregateInputType = {
   googleSubject?: true
   accessTokenEncrypted?: true
   refreshTokenEncrypted?: true
+  smtpEmail?: true
+  smtpAppPasswordEncrypted?: true
   tokenExpiresAt?: true
   createdAt?: true
   updatedAt?: true
@@ -93,6 +103,8 @@ export type UserCountAggregateInputType = {
   googleSubject?: true
   accessTokenEncrypted?: true
   refreshTokenEncrypted?: true
+  smtpEmail?: true
+  smtpAppPasswordEncrypted?: true
   tokenExpiresAt?: true
   createdAt?: true
   updatedAt?: true
@@ -178,6 +190,8 @@ export type UserGroupByOutputType = {
   googleSubject: string | null
   accessTokenEncrypted: string | null
   refreshTokenEncrypted: string | null
+  smtpEmail: string | null
+  smtpAppPasswordEncrypted: string | null
   tokenExpiresAt: Date | null
   createdAt: Date
   updatedAt: Date
@@ -211,6 +225,8 @@ export type UserWhereInput = {
   googleSubject?: Prisma.StringNullableFilter<"User"> | string | null
   accessTokenEncrypted?: Prisma.StringNullableFilter<"User"> | string | null
   refreshTokenEncrypted?: Prisma.StringNullableFilter<"User"> | string | null
+  smtpEmail?: Prisma.StringNullableFilter<"User"> | string | null
+  smtpAppPasswordEncrypted?: Prisma.StringNullableFilter<"User"> | string | null
   tokenExpiresAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"User"> | Date | string
@@ -227,6 +243,8 @@ export type UserOrderByWithRelationInput = {
   googleSubject?: Prisma.SortOrderInput | Prisma.SortOrder
   accessTokenEncrypted?: Prisma.SortOrderInput | Prisma.SortOrder
   refreshTokenEncrypted?: Prisma.SortOrderInput | Prisma.SortOrder
+  smtpEmail?: Prisma.SortOrderInput | Prisma.SortOrder
+  smtpAppPasswordEncrypted?: Prisma.SortOrderInput | Prisma.SortOrder
   tokenExpiresAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -246,6 +264,8 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   name?: Prisma.StringNullableFilter<"User"> | string | null
   accessTokenEncrypted?: Prisma.StringNullableFilter<"User"> | string | null
   refreshTokenEncrypted?: Prisma.StringNullableFilter<"User"> | string | null
+  smtpEmail?: Prisma.StringNullableFilter<"User"> | string | null
+  smtpAppPasswordEncrypted?: Prisma.StringNullableFilter<"User"> | string | null
   tokenExpiresAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"User"> | Date | string
@@ -262,6 +282,8 @@ export type UserOrderByWithAggregationInput = {
   googleSubject?: Prisma.SortOrderInput | Prisma.SortOrder
   accessTokenEncrypted?: Prisma.SortOrderInput | Prisma.SortOrder
   refreshTokenEncrypted?: Prisma.SortOrderInput | Prisma.SortOrder
+  smtpEmail?: Prisma.SortOrderInput | Prisma.SortOrder
+  smtpAppPasswordEncrypted?: Prisma.SortOrderInput | Prisma.SortOrder
   tokenExpiresAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -280,6 +302,8 @@ export type UserScalarWhereWithAggregatesInput = {
   googleSubject?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   accessTokenEncrypted?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   refreshTokenEncrypted?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
+  smtpEmail?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
+  smtpAppPasswordEncrypted?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   tokenExpiresAt?: Prisma.DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"User"> | Date | string
@@ -292,6 +316,8 @@ export type UserCreateInput = {
   googleSubject?: string | null
   accessTokenEncrypted?: string | null
   refreshTokenEncrypted?: string | null
+  smtpEmail?: string | null
+  smtpAppPasswordEncrypted?: string | null
   tokenExpiresAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -308,6 +334,8 @@ export type UserUncheckedCreateInput = {
   googleSubject?: string | null
   accessTokenEncrypted?: string | null
   refreshTokenEncrypted?: string | null
+  smtpEmail?: string | null
+  smtpAppPasswordEncrypted?: string | null
   tokenExpiresAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -324,6 +352,8 @@ export type UserUpdateInput = {
   googleSubject?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   refreshTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  smtpEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  smtpAppPasswordEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -340,6 +370,8 @@ export type UserUncheckedUpdateInput = {
   googleSubject?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   refreshTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  smtpEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  smtpAppPasswordEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -356,6 +388,8 @@ export type UserCreateManyInput = {
   googleSubject?: string | null
   accessTokenEncrypted?: string | null
   refreshTokenEncrypted?: string | null
+  smtpEmail?: string | null
+  smtpAppPasswordEncrypted?: string | null
   tokenExpiresAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -368,6 +402,8 @@ export type UserUpdateManyMutationInput = {
   googleSubject?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   refreshTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  smtpEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  smtpAppPasswordEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -380,6 +416,8 @@ export type UserUncheckedUpdateManyInput = {
   googleSubject?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   refreshTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  smtpEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  smtpAppPasswordEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -392,6 +430,8 @@ export type UserCountOrderByAggregateInput = {
   googleSubject?: Prisma.SortOrder
   accessTokenEncrypted?: Prisma.SortOrder
   refreshTokenEncrypted?: Prisma.SortOrder
+  smtpEmail?: Prisma.SortOrder
+  smtpAppPasswordEncrypted?: Prisma.SortOrder
   tokenExpiresAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -404,6 +444,8 @@ export type UserMaxOrderByAggregateInput = {
   googleSubject?: Prisma.SortOrder
   accessTokenEncrypted?: Prisma.SortOrder
   refreshTokenEncrypted?: Prisma.SortOrder
+  smtpEmail?: Prisma.SortOrder
+  smtpAppPasswordEncrypted?: Prisma.SortOrder
   tokenExpiresAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -416,6 +458,8 @@ export type UserMinOrderByAggregateInput = {
   googleSubject?: Prisma.SortOrder
   accessTokenEncrypted?: Prisma.SortOrder
   refreshTokenEncrypted?: Prisma.SortOrder
+  smtpEmail?: Prisma.SortOrder
+  smtpAppPasswordEncrypted?: Prisma.SortOrder
   tokenExpiresAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -512,6 +556,8 @@ export type UserCreateWithoutProfileInput = {
   googleSubject?: string | null
   accessTokenEncrypted?: string | null
   refreshTokenEncrypted?: string | null
+  smtpEmail?: string | null
+  smtpAppPasswordEncrypted?: string | null
   tokenExpiresAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -527,6 +573,8 @@ export type UserUncheckedCreateWithoutProfileInput = {
   googleSubject?: string | null
   accessTokenEncrypted?: string | null
   refreshTokenEncrypted?: string | null
+  smtpEmail?: string | null
+  smtpAppPasswordEncrypted?: string | null
   tokenExpiresAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -558,6 +606,8 @@ export type UserUpdateWithoutProfileInput = {
   googleSubject?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   refreshTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  smtpEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  smtpAppPasswordEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -573,6 +623,8 @@ export type UserUncheckedUpdateWithoutProfileInput = {
   googleSubject?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   refreshTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  smtpEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  smtpAppPasswordEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -588,6 +640,8 @@ export type UserCreateWithoutOwnedContactsInput = {
   googleSubject?: string | null
   accessTokenEncrypted?: string | null
   refreshTokenEncrypted?: string | null
+  smtpEmail?: string | null
+  smtpAppPasswordEncrypted?: string | null
   tokenExpiresAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -603,6 +657,8 @@ export type UserUncheckedCreateWithoutOwnedContactsInput = {
   googleSubject?: string | null
   accessTokenEncrypted?: string | null
   refreshTokenEncrypted?: string | null
+  smtpEmail?: string | null
+  smtpAppPasswordEncrypted?: string | null
   tokenExpiresAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -634,6 +690,8 @@ export type UserUpdateWithoutOwnedContactsInput = {
   googleSubject?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   refreshTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  smtpEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  smtpAppPasswordEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -649,6 +707,8 @@ export type UserUncheckedUpdateWithoutOwnedContactsInput = {
   googleSubject?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   refreshTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  smtpEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  smtpAppPasswordEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -664,6 +724,8 @@ export type UserCreateWithoutEmailDraftsInput = {
   googleSubject?: string | null
   accessTokenEncrypted?: string | null
   refreshTokenEncrypted?: string | null
+  smtpEmail?: string | null
+  smtpAppPasswordEncrypted?: string | null
   tokenExpiresAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -679,6 +741,8 @@ export type UserUncheckedCreateWithoutEmailDraftsInput = {
   googleSubject?: string | null
   accessTokenEncrypted?: string | null
   refreshTokenEncrypted?: string | null
+  smtpEmail?: string | null
+  smtpAppPasswordEncrypted?: string | null
   tokenExpiresAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -710,6 +774,8 @@ export type UserUpdateWithoutEmailDraftsInput = {
   googleSubject?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   refreshTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  smtpEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  smtpAppPasswordEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -725,6 +791,8 @@ export type UserUncheckedUpdateWithoutEmailDraftsInput = {
   googleSubject?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   refreshTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  smtpEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  smtpAppPasswordEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -740,6 +808,8 @@ export type UserCreateWithoutMeetingNotesInput = {
   googleSubject?: string | null
   accessTokenEncrypted?: string | null
   refreshTokenEncrypted?: string | null
+  smtpEmail?: string | null
+  smtpAppPasswordEncrypted?: string | null
   tokenExpiresAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -755,6 +825,8 @@ export type UserUncheckedCreateWithoutMeetingNotesInput = {
   googleSubject?: string | null
   accessTokenEncrypted?: string | null
   refreshTokenEncrypted?: string | null
+  smtpEmail?: string | null
+  smtpAppPasswordEncrypted?: string | null
   tokenExpiresAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -786,6 +858,8 @@ export type UserUpdateWithoutMeetingNotesInput = {
   googleSubject?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   refreshTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  smtpEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  smtpAppPasswordEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -801,6 +875,8 @@ export type UserUncheckedUpdateWithoutMeetingNotesInput = {
   googleSubject?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   refreshTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  smtpEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  smtpAppPasswordEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -865,6 +941,8 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   googleSubject?: boolean
   accessTokenEncrypted?: boolean
   refreshTokenEncrypted?: boolean
+  smtpEmail?: boolean
+  smtpAppPasswordEncrypted?: boolean
   tokenExpiresAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -882,6 +960,8 @@ export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   googleSubject?: boolean
   accessTokenEncrypted?: boolean
   refreshTokenEncrypted?: boolean
+  smtpEmail?: boolean
+  smtpAppPasswordEncrypted?: boolean
   tokenExpiresAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -894,6 +974,8 @@ export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   googleSubject?: boolean
   accessTokenEncrypted?: boolean
   refreshTokenEncrypted?: boolean
+  smtpEmail?: boolean
+  smtpAppPasswordEncrypted?: boolean
   tokenExpiresAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -906,12 +988,14 @@ export type UserSelectScalar = {
   googleSubject?: boolean
   accessTokenEncrypted?: boolean
   refreshTokenEncrypted?: boolean
+  smtpEmail?: boolean
+  smtpAppPasswordEncrypted?: boolean
   tokenExpiresAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "name" | "googleSubject" | "accessTokenEncrypted" | "refreshTokenEncrypted" | "tokenExpiresAt" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "name" | "googleSubject" | "accessTokenEncrypted" | "refreshTokenEncrypted" | "smtpEmail" | "smtpAppPasswordEncrypted" | "tokenExpiresAt" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   profile?: boolean | Prisma.User$profileArgs<ExtArgs>
   ownedContacts?: boolean | Prisma.User$ownedContactsArgs<ExtArgs>
@@ -937,6 +1021,8 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     googleSubject: string | null
     accessTokenEncrypted: string | null
     refreshTokenEncrypted: string | null
+    smtpEmail: string | null
+    smtpAppPasswordEncrypted: string | null
     tokenExpiresAt: Date | null
     createdAt: Date
     updatedAt: Date
@@ -1373,6 +1459,8 @@ export interface UserFieldRefs {
   readonly googleSubject: Prisma.FieldRef<"User", 'String'>
   readonly accessTokenEncrypted: Prisma.FieldRef<"User", 'String'>
   readonly refreshTokenEncrypted: Prisma.FieldRef<"User", 'String'>
+  readonly smtpEmail: Prisma.FieldRef<"User", 'String'>
+  readonly smtpAppPasswordEncrypted: Prisma.FieldRef<"User", 'String'>
   readonly tokenExpiresAt: Prisma.FieldRef<"User", 'DateTime'>
   readonly createdAt: Prisma.FieldRef<"User", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"User", 'DateTime'>
