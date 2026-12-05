@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { connection } from "next/server";
-import { Suspense } from "react";
 import { ArrowRight, UsersRound } from "lucide-react";
 import { getServerSession } from "next-auth";
 import { AppHeader } from "@/components/AppHeader";
@@ -12,25 +11,55 @@ import { prisma } from "@/lib/prisma";
 import { ContactList } from "@/app/contacts/ContactList";
 
 export default function ContactsPage() {
-  return (
-    <Suspense fallback={<div className="min-h-screen animate-pulse bg-[#f7f8f6]" />}>
-      <ContactsContent />
-    </Suspense>
-  );
+  return <ContactsContent />;
 }
 
 async function ContactsContent() {
   await connection();
   const session = await getServerSession(authOptions);
   const userId = session?.user?.id;
-  const profile = userId
-    ? await prisma.userProfile.findUnique({
-        where: { userId },
-        select: { extractedTraits: true },
-      })
-    : null;
+  if (!userId) {
+    return (
+      <div className="min-h-screen">
+        <AppHeader isSignedIn={false} />
+        <main className="mx-auto max-w-4xl px-6 py-20 sm:px-10">
+          <section className="rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm sm:p-12">
+            <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-emerald-50 text-emerald-900">
+              <UsersRound size={25} />
+            </span>
+            <h1 className="mt-5 text-3xl font-semibold tracking-tight text-slate-950">Meet people through what you share.</h1>
+            <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-slate-600">Sign in to build your profile and see which contacts have the strongest connection to your background.</p>
+            <div className="mt-6"><AuthControl isSignedIn={false} /></div>
+          </section>
+        </main>
+      </div>
+    );
+  }
 
-  if (userId && !profile) {
+  const [profile, contacts] = await Promise.all([
+    prisma.userProfile.findUnique({
+      where: { userId },
+      select: { extractedTraits: true },
+    }),
+    prisma.contact.findMany({
+      where: { OR: [{ ownerUserId: null }, { ownerUserId: userId }] },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        company: true,
+        location: true,
+        school: true,
+        interests: true,
+        tags: true,
+        skills: true,
+        industry: true,
+      },
+    }),
+  ]);
+
+  if (!profile) {
     return (
       <div className="min-h-screen">
         <AppHeader isSignedIn />
@@ -51,42 +80,7 @@ async function ContactsContent() {
       </div>
     );
   }
-
-  if (!userId) {
-    return (
-      <div className="min-h-screen">
-        <AppHeader isSignedIn={false} />
-        <main className="mx-auto max-w-4xl px-6 py-20 sm:px-10">
-          <section className="rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm sm:p-12">
-            <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-emerald-50 text-emerald-900">
-              <UsersRound size={25} />
-            </span>
-            <h1 className="mt-5 text-3xl font-semibold tracking-tight text-slate-950">Meet people through what you share.</h1>
-            <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-slate-600">Sign in to build your profile and see which contacts have the strongest connection to your background.</p>
-            <div className="mt-6"><AuthControl isSignedIn={false} /></div>
-          </section>
-        </main>
-      </div>
-    );
-  }
-
-  const contacts = await prisma.contact.findMany({
-    where: { OR: [{ ownerUserId: null }, { ownerUserId: userId }] },
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      role: true,
-      company: true,
-      location: true,
-      school: true,
-      interests: true,
-      tags: true,
-      skills: true,
-      industry: true,
-    },
-  });
-  const traits = parseProfileTraits(profile?.extractedTraits);
+  const traits = parseProfileTraits(profile.extractedTraits);
   const rankedContacts = rankContacts(contacts, traits);
   const topMatches = rankedContacts.filter((contact) => contact.score > 0).length;
 

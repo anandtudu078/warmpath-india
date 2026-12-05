@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { ArrowLeft, GitBranch } from "lucide-react";
@@ -10,11 +9,7 @@ import { prisma } from "@/lib/prisma";
 import { PipelineBoard } from "@/app/pipeline/PipelineBoard";
 
 export default function PipelinePage() {
-  return (
-    <Suspense fallback={<div className="min-h-screen animate-pulse bg-[#f7f8f6]" />}>
-      <PipelineContent />
-    </Suspense>
-  );
+  return <PipelineContent />;
 }
 
 async function PipelineContent() {
@@ -41,7 +36,13 @@ async function PipelineContent() {
       userId: session.user.id,
       status: { in: ["SCHEDULED", "SENT", "REPLIED", "MEETING_BOOKED"] },
     },
-    include: {
+    select: {
+      id: true,
+      subject: true,
+      matchReason: true,
+      status: true,
+      scheduledAt: true,
+      sentAt: true,
       contact: {
         select: {
           id: true,

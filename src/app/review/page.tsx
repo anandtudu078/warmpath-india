@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { ArrowLeft, MailCheck } from "lucide-react";
@@ -12,11 +11,7 @@ import { prisma } from "@/lib/prisma";
 import { ReviewQueue } from "@/app/review/ReviewQueue";
 
 export default function ReviewPage() {
-  return (
-    <Suspense fallback={<div className="min-h-screen animate-pulse bg-[#f7f8f6]" />}>
-      <ReviewContent />
-    </Suspense>
-  );
+  return <ReviewContent />;
 }
 
 async function ReviewContent() {
@@ -41,7 +36,15 @@ async function ReviewContent() {
   const [drafts, profile, sendingSetup] = await Promise.all([
     prisma.emailDraft.findMany({
       where: { userId: session.user.id, status: { in: ["PENDING_REVIEW", "SCHEDULED"] } },
-      include: {
+      select: {
+        id: true,
+        recipientEmail: true,
+        subject: true,
+        body: true,
+        matchReason: true,
+        status: true,
+        scheduledAt: true,
+        attachResume: true,
         contact: {
           select: {
             id: true,
