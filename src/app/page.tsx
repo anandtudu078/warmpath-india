@@ -4,6 +4,8 @@ import { Suspense } from "react";
 import { ArrowRight, Compass, HeartHandshake, Sparkles } from "lucide-react";
 import { getServerSession } from "next-auth";
 import { AppHeader } from "@/components/AppHeader";
+import { AuthControl } from "@/components/AuthControl";
+import { ColdWarmSimulator } from "@/app/ColdWarmSimulator";
 import { authOptions } from "@/lib/auth";
 
 const steps = [
@@ -57,66 +59,19 @@ async function HomeContent() {
               business, finance, and investing—so reaching out feels a little less cold.
             </p>
             <div className="mt-9 flex flex-wrap items-center gap-4">
-              <Link
-                href="/onboarding"
-                className="inline-flex h-12 items-center gap-2 rounded-full bg-emerald-900 px-6 text-sm font-semibold text-white shadow-lg shadow-emerald-950/10 transition hover:bg-emerald-800"
-              >
-                {session?.user ? "Continue your journey" : "Get started"}
-                <ArrowRight size={17} />
-              </Link>
+              {session?.user ? (
+                <Link
+                  href="/onboarding"
+                  className="inline-flex h-12 items-center gap-2 rounded-full bg-emerald-900 px-6 text-sm font-semibold text-white shadow-lg shadow-emerald-950/10 transition hover:bg-emerald-800"
+                >
+                  Continue your journey <ArrowRight size={17} />
+                </Link>
+              ) : <AuthControl isSignedIn={false} prominent />}
               <span className="text-sm text-slate-500">Private by design. Built for real connections.</span>
             </div>
           </div>
 
-          <div className="relative mx-auto w-full max-w-xl">
-            <div className="absolute -left-6 top-10 h-40 w-40 rounded-full bg-amber-200/50 blur-3xl" />
-            <div className="absolute -right-4 bottom-0 h-48 w-48 rounded-full bg-emerald-200/60 blur-3xl" />
-            <div className="relative overflow-hidden rounded-[2rem] border border-white bg-[#e7eee7] p-6 shadow-[0_30px_90px_-40px_rgba(27,54,41,0.35)] sm:p-9">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-900/60">A little more connected</p>
-                  <h2 className="mt-2 text-2xl font-semibold tracking-tight text-slate-900">Your circles, in common</h2>
-                </div>
-                <span className="grid h-12 w-12 place-items-center rounded-2xl bg-white text-emerald-800 shadow-sm">
-                  <Compass size={23} />
-                </span>
-              </div>
-              <div className="mt-8 space-y-3">
-                <div className="rounded-2xl bg-white/90 p-5 shadow-sm">
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
-                      <p className="text-lg font-semibold text-slate-900">A shared starting point</p>
-                      <p className="mt-1 text-sm text-slate-500">Alumni · Bengaluru · Fintech</p>
-                    </div>
-                    <span className="rounded-full bg-emerald-100 px-3 py-1 text-sm font-semibold text-emerald-900">92%</span>
-                  </div>
-                  <div className="mt-5 flex -space-x-2">
-                    {["A", "R", "M", "+"].map((letter, index) => (
-                      <span
-                        key={letter + index}
-                        className={`grid h-9 w-9 place-items-center rounded-full border-2 border-white text-xs font-semibold ${
-                          index === 3 ? "bg-amber-100 text-amber-900" : "bg-emerald-800 text-white"
-                        }`}
-                      >
-                        {letter}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="rounded-2xl bg-[#d8e5d9] p-5">
-                    <p className="text-3xl font-semibold tracking-tight text-emerald-950">30</p>
-                    <p className="mt-1 text-sm text-emerald-950/70">people to explore</p>
-                  </div>
-                  <div className="rounded-2xl bg-[#f7ead0] p-5">
-                    <p className="text-3xl font-semibold tracking-tight text-amber-950">1 story</p>
-                    <p className="mt-1 text-sm text-amber-950/70">that opens doors</p>
-                  </div>
-                </div>
-              </div>
-              <p className="mt-5 text-xs leading-5 text-slate-500">A thoughtful introduction starts with something you already share.</p>
-            </div>
-          </div>
+          <ColdWarmSimulator />
         </section>
 
         <section className="mt-24 border-t border-slate-200 pt-10">

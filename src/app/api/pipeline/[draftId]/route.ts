@@ -4,7 +4,8 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 type RouteContext = { params: Promise<{ draftId: string }> };
-type PipelineStatus = "REPLIED" | "MEETING_BOOKED";
+type PipelineStatus = "SCHEDULED" | "SENT" | "REPLIED" | "MEETING_BOOKED";
+const pipelineStatuses: PipelineStatus[] = ["SCHEDULED", "SENT", "REPLIED", "MEETING_BOOKED"];
 
 function parseMeetingNote(value: unknown) {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
@@ -44,7 +45,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     ? payload as Record<string, unknown>
     : {};
   const statusValue = record.status;
-  const status = statusValue === "REPLIED" || statusValue === "MEETING_BOOKED"
+  const status = typeof statusValue === "string" && pipelineStatuses.includes(statusValue as PipelineStatus)
     ? statusValue as PipelineStatus
     : undefined;
   const meetingNote = record.meetingNote === undefined ? undefined : parseMeetingNote(record.meetingNote);
@@ -60,17 +61,21 @@ export async function PATCH(request: Request, context: RouteContext) {
     const updated = await prisma.$transaction(async (transaction) => {
       const draft = await transaction.emailDraft.findFirst({
         where: { id: draftId, userId },
-        select: { id: true, contactId: true, status: true },
+        select: { id: true, contactId: true, status: true, scheduledAt: true, sentAt: true },
       });
 
-      if (!draft || !["SCHEDULED", "SENT", "REPLIED", "MEETING_BOOKED"].includes(draft.status)) {
+      if (!draft || !pipelineStatuses.includes(draft.status as PipelineStatus)) {
         return false;
       }
 
       if (status) {
         await transaction.emailDraft.update({
           where: { id: draft.id },
-          data: { status, scheduledAt: null },
+          data: {
+            status,
+            scheduledAt: status === "SCHEDULED" ? draft.scheduledAt : null,
+            sentAt: status === "SCHEDULED" ? null : draft.sentAt ?? new Date(),
+          },
         });
       }
 

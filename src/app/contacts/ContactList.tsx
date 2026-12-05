@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent, type ChangeEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Check, MapPin, Plus, School, Sparkles, Upload, X } from "lucide-react";
+import { ArrowRight, Check, MapPin, Plus, School, Sparkles, Upload, X } from "lucide-react";
 import type { RankedContact } from "@/lib/contact-matching";
 import { DEFAULT_EMAIL_TEMPLATE_SETTINGS, EMAIL_TEMPLATE_STORAGE_KEY, parseEmailTemplateSettings } from "@/lib/email-template";
 
@@ -13,6 +13,7 @@ export function ContactList({ contacts }: { contacts: RankedContact[] }) {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const router = useRouter();
+  const strongMatches = contacts.filter((contact) => contact.score >= 40).length;
 
   function toggleContact(contactId: string) {
     setSelectedIds((current) => {
@@ -148,7 +149,35 @@ export function ContactList({ contacts }: { contacts: RankedContact[] }) {
 
   return (
     <>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <section className="mb-5 flex flex-col justify-between gap-4 rounded-3xl border border-emerald-100 bg-emerald-50/70 p-5 sm:flex-row sm:items-center sm:p-6">
+        <div className="flex items-start gap-3">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white text-emerald-900 shadow-sm"><Sparkles size={19} /></span>
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-800">Next best step</p>
+            <h2 className="mt-1 text-lg font-semibold text-slate-950">
+              {selectedIds.size > 0
+                ? `${selectedIds.size} connection${selectedIds.size === 1 ? "" : "s"} selected — ready to make it personal.`
+                : `${strongMatches} strong match${strongMatches === 1 ? "" : "es"} ready to explore.`}
+            </h2>
+            <p className="mt-1 text-sm text-slate-600">
+              {selectedIds.size > 0
+                ? "Generate a first draft for each. You’ll be able to edit every word before sending."
+                : "Start with a shared thread, then choose who you’d like to reach out to."}
+            </p>
+          </div>
+        </div>
+        {selectedIds.size > 0 ? (
+          <button type="button" onClick={generateDrafts} disabled={isBusy} className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-emerald-900 px-5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50">
+            <Sparkles size={15} />{isBusy ? "Writing…" : `Generate ${selectedIds.size} draft${selectedIds.size === 1 ? "" : "s"}`}
+          </button>
+        ) : (
+          <button type="button" onClick={() => document.getElementById("contact-list")?.scrollIntoView({ behavior: "smooth", block: "start" })} className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full border border-emerald-800/20 bg-white px-5 text-sm font-semibold text-emerald-900 transition hover:border-emerald-800">
+            Explore matches <ArrowRight size={15} />
+          </button>
+        )}
+      </section>
+
+      <div id="contact-list" className="mb-5 flex flex-wrap items-center justify-between gap-3 scroll-mt-24">
         <p className="text-sm text-slate-500">Ranked by shared background, location, and interests</p>
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={() => setIsAddOpen(true)} className="inline-flex h-10 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:border-emerald-700 hover:text-emerald-900">
@@ -158,9 +187,6 @@ export function ContactList({ contacts }: { contacts: RankedContact[] }) {
             <Upload size={15} /> Import CSV
             <input type="file" accept=".csv,text/csv" onChange={importCsv} disabled={isBusy} className="sr-only" aria-label="Import contacts from CSV" />
           </label>
-          <button type="button" onClick={generateDrafts} disabled={selectedIds.size === 0 || isBusy} className="inline-flex h-10 items-center gap-2 rounded-full bg-emerald-900 px-4 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50">
-            <Sparkles size={15} /> {isBusy ? "Working…" : `Generate Drafts (${selectedIds.size})`}
-          </button>
           <p aria-live="polite" className="sr-only">{selectedIds.size} selected for outreach</p>
         </div>
       </div>
@@ -248,10 +274,10 @@ export function ContactList({ contacts }: { contacts: RankedContact[] }) {
                 </label>
 
                 <div className="flex items-center gap-3 pl-9 sm:pl-0">
-                  <span className="grid h-11 w-11 place-items-center rounded-full border-[3px] border-emerald-100 text-sm font-bold text-emerald-950">
-                    {contact.score}
+                  <WarmthRing score={contact.score} />
+                  <span className={`rounded-full px-3 py-1.5 text-[11px] font-semibold ${contact.email.toLowerCase().endsWith("@example.com") ? "bg-amber-100 text-amber-950" : "bg-emerald-50 text-emerald-900"}`}>
+                    {contact.email.toLowerCase().endsWith("@example.com") ? "Demo · @example.com" : "Ready to Send"}
                   </span>
-                  <span className="text-xs font-medium uppercase tracking-wide text-slate-400">match</span>
                 </div>
               </div>
 
@@ -261,6 +287,14 @@ export function ContactList({ contacts }: { contacts: RankedContact[] }) {
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-50 px-3 py-1.5 text-xs text-slate-600">
                   <School size={13} /> {contact.school}
+                </span>
+              </div>
+
+              <div className="mt-3 flex flex-wrap items-center gap-2 pl-9 sm:pl-[3.75rem]">
+                <span className="inline-flex items-center gap-2 rounded-full border border-emerald-100 bg-emerald-50/70 px-3 py-2 text-xs font-semibold text-emerald-900">
+                  <span>You</span><ArrowRight size={12} aria-hidden="true" />
+                  <span className="max-w-40 truncate">{contact.badges[0]?.split(" · ")[1] ?? "A shared thread"}</span>
+                  <ArrowRight size={12} aria-hidden="true" /><span>Contact</span>
                 </span>
               </div>
 
@@ -280,6 +314,21 @@ export function ContactList({ contacts }: { contacts: RankedContact[] }) {
         })}
       </div>}
     </>
+  );
+}
+
+function WarmthRing({ score }: { score: number }) {
+  const radius = 18;
+  const circumference = 2 * Math.PI * radius;
+
+  return (
+    <span className="relative grid h-12 w-12 shrink-0 place-items-center" title={`Warmth score: ${score} out of 100`}>
+      <svg viewBox="0 0 44 44" className="absolute inset-0 h-full w-full -rotate-90" role="img" aria-label={`Warmth score ${score} out of 100`}>
+        <circle cx="22" cy="22" r={radius} fill="none" stroke="currentColor" strokeWidth="3" className="text-emerald-100" />
+        <circle cx="22" cy="22" r={radius} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={circumference * (1 - score / 100)} className="text-emerald-800 transition-all" />
+      </svg>
+      <span className="text-xs font-bold text-emerald-950" aria-hidden="true">{score}</span>
+    </span>
   );
 }
 

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarDays, Check, Clock3, Download, Mail, MessageCircle, Save } from "lucide-react";
+import { CalendarDays, Check, Clock3, Download, MessageCircle, Save, X } from "lucide-react";
 import { createGoogleCalendarUrl, createIcsCalendarEvent } from "@/lib/calendar-links";
 
 type PipelineStatus = "SCHEDULED" | "SENT" | "REPLIED" | "MEETING_BOOKED";
@@ -49,6 +49,7 @@ function PipelineCard({ draft }: { draft: PipelineDraft }) {
   const [meetingAt, setMeetingAt] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [message, setMessage] = useState("");
 
   const calendarEvent = () => {
@@ -71,9 +72,9 @@ function PipelineCard({ draft }: { draft: PipelineDraft }) {
     };
   };
 
-  const updatePipeline = async (status?: "REPLIED" | "MEETING_BOOKED") => {
-    const event = calendarEvent();
-    if (!event) {
+  const updatePipeline = async (status?: PipelineStatus) => {
+    const event = status ? null : calendarEvent();
+    if (!status && !event) {
       setMessage("Choose a valid date and time for your coffee chat.");
       return;
     }
@@ -84,18 +85,17 @@ function PipelineCard({ draft }: { draft: PipelineDraft }) {
       const response = await fetch(`/api/pipeline/${draft.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          status,
+        body: JSON.stringify(status ? { status } : {
           meetingNote: {
             title,
             notes,
-            meetingAt: event.startAt,
+            meetingAt: event?.startAt,
           },
         }),
       });
       const result = await response.json() as { error?: string };
       if (!response.ok) throw new Error(result.error || "The pipeline update could not be saved.");
-      setMessage(status === "MEETING_BOOKED" ? "Meeting marked as booked." : status === "REPLIED" ? "Marked as replied." : "Meeting note saved.");
+      setMessage(status ? `Moved to ${stages.find((stage) => stage.status === status)?.title ?? "updated stage"}.` : "Meeting note saved.");
       router.refresh();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "The pipeline update could not be saved.");
@@ -136,61 +136,85 @@ function PipelineCard({ draft }: { draft: PipelineDraft }) {
     window.open(createGoogleCalendarUrl(event), "_blank", "noopener,noreferrer");
   };
   const activityDate = draft.status === "SCHEDULED" ? draft.scheduledAt : draft.sentAt;
+  const activeStage = stages.findIndex((stage) => stage.status === draft.status);
 
   return (
     <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="truncate text-lg font-semibold text-slate-950">{draft.contact.name}</h3>
-          <p className="mt-1 text-sm text-slate-600">{draft.contact.role} · {draft.contact.company}</p>
-          <p className="mt-1 truncate text-xs text-slate-500">{draft.contact.email} · {draft.contact.location}</p>
-        </div>
+        <button type="button" onClick={() => setDetailsOpen(true)} className="min-w-0 text-left">
+          <span className="block truncate text-lg font-semibold text-slate-950 transition hover:text-emerald-900">{draft.contact.name}</span>
+          <span className="mt-1 block text-sm text-slate-600">{draft.contact.role} · {draft.contact.company}</span>
+          <span className="mt-1 block truncate text-xs text-slate-500">{draft.contact.email} · {draft.contact.location}</span>
+        </button>
         {activityDate && <span className="inline-flex shrink-0 items-center gap-1 text-xs text-slate-500"><Clock3 size={13} />{formatDate(activityDate)}</span>}
       </div>
 
-      <div className="mt-4 rounded-xl bg-slate-50 p-4">
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{draft.subject}</p>
-        <p className="mt-2 text-sm leading-6 text-slate-700">{draft.matchReason}</p>
+      <div className="mt-5 grid grid-cols-4 gap-1" role="group" aria-label={`${draft.contact.name} relationship journey`}>
+        {stages.map((stage, index) => {
+          const current = index === activeStage;
+          const completed = index < activeStage;
+          return (
+            <button key={stage.status} type="button" onClick={() => void updatePipeline(stage.status)} disabled={isUpdating || isSaving} aria-current={current ? "step" : undefined} aria-label={`Move ${draft.contact.name} to ${stage.title}`} className="group flex min-w-0 flex-col items-center gap-2 rounded-xl px-1 py-2 text-center disabled:cursor-wait disabled:opacity-60">
+              <span className={`grid h-8 w-8 place-items-center rounded-full border-2 text-xs font-bold transition ${current ? "border-emerald-800 bg-emerald-900 text-white shadow-md shadow-emerald-900/15" : completed ? "border-emerald-800 bg-emerald-100 text-emerald-900" : "border-slate-200 bg-white text-slate-400 group-hover:border-emerald-700"}`}>
+                {completed ? <Check size={14} /> : index + 1}
+              </span>
+              <span className={`text-[10px] font-semibold leading-tight sm:text-xs ${current ? "text-emerald-900" : "text-slate-500"}`}>{stage.title}</span>
+            </button>
+          );
+        })}
       </div>
 
-      <div className="mt-5 border-t border-slate-100 pt-5">
-        <div className="flex items-center gap-2 text-sm font-semibold text-slate-900"><MessageCircle size={16} className="text-emerald-800" />Meeting notes</div>
-        <label className="mt-3 block text-xs font-medium text-slate-600">
-          Meeting title
-          <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={160} placeholder={`Coffee chat with ${draft.contact.name}`} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100" />
-        </label>
-        <label className="mt-3 block text-xs font-medium text-slate-600">
-          Date and time
-          <input type="datetime-local" value={meetingAt} onFocus={() => { if (!meetingAt) setMeetingAt(toLocalDateTimeValue(draft.meetingNote?.meetingAt ?? null)); }} onChange={(event) => setMeetingAt(event.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100" />
-        </label>
-        <label className="mt-3 block text-xs font-medium text-slate-600">
-          Notes for this contact
-          <textarea value={notes} onChange={(event) => setNotes(event.target.value)} maxLength={10_000} rows={3} placeholder="What would you like to discuss or remember?" className="mt-1.5 w-full resize-y rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm leading-6 text-slate-900 outline-none transition focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100" />
-        </label>
-        <button type="button" onClick={() => void saveMeetingNote()} disabled={isSaving || isUpdating} className="mt-3 inline-flex items-center gap-2 rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 transition hover:border-emerald-800 hover:text-emerald-900 disabled:cursor-not-allowed disabled:opacity-60">
-          {isSaving ? <Check size={14} /> : <Save size={14} />} {isSaving ? "Saving…" : "Save meeting notes"}
-        </button>
-      </div>
-
-      <div className="mt-5 flex flex-wrap gap-2 border-t border-slate-100 pt-5">
-        {draft.status !== "REPLIED" && (
-          <button type="button" onClick={() => void updatePipeline("REPLIED")} disabled={isUpdating || isSaving} className="inline-flex items-center gap-2 rounded-full bg-emerald-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60">
-            <Mail size={14} /> Mark Replied
-          </button>
-        )}
-        {draft.status !== "MEETING_BOOKED" && (
-          <button type="button" onClick={() => void updatePipeline("MEETING_BOOKED")} disabled={isUpdating || isSaving} className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-900 transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-60">
-            <CalendarDays size={14} /> Mark Meeting Booked
-          </button>
-        )}
-        <button type="button" onClick={openGoogleCalendar} className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-700 transition hover:border-emerald-800 hover:text-emerald-900">
-          <CalendarDays size={14} /> Add to Google Calendar
-        </button>
-        <button type="button" onClick={downloadCalendarEvent} className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-700 transition hover:border-emerald-800 hover:text-emerald-900">
-          <Download size={14} /> Download .ics
-        </button>
+      <div className="mt-3 flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
+        <p className="line-clamp-2 text-xs leading-5 text-slate-500">{draft.matchReason}</p>
+        <button type="button" onClick={() => setDetailsOpen(true)} className="shrink-0 rounded-full bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-emerald-50 hover:text-emerald-900">Details & notes</button>
       </div>
       {message && <p role="status" aria-live="polite" className="mt-3 text-xs text-slate-600">{message}</p>}
+
+      {detailsOpen && (
+        <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-slate-950/45 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setDetailsOpen(false); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby={`pipeline-details-${draft.id}`} className="my-6 w-full max-w-xl rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl sm:p-8">
+            <div className="flex items-start justify-between gap-4">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-800">Relationship notes</p>
+                <h3 id={`pipeline-details-${draft.id}`} className="mt-2 text-xl font-semibold text-slate-950">{draft.contact.name}</h3>
+                <p className="mt-1 text-sm text-slate-500">{draft.contact.role} · {draft.contact.company}</p>
+              </div>
+              <button type="button" onClick={() => setDetailsOpen(false)} aria-label="Close contact details" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-slate-500 transition hover:bg-slate-100"><X size={18} /></button>
+            </div>
+            <div className="mt-5 rounded-xl bg-slate-50 p-4">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Shared context · {draft.subject}</p>
+              <p className="mt-2 text-sm leading-6 text-slate-700">{draft.matchReason}</p>
+            </div>
+            <div className="mt-5 border-t border-slate-100 pt-5">
+              <div className="flex items-center gap-2 text-sm font-semibold text-slate-900"><MessageCircle size={16} className="text-emerald-800" />Meeting notes</div>
+              <label className="mt-3 block text-xs font-medium text-slate-600">
+                Meeting title
+                <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={160} placeholder={`Coffee chat with ${draft.contact.name}`} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100" />
+              </label>
+              <label className="mt-3 block text-xs font-medium text-slate-600">
+                Date and time
+                <input type="datetime-local" value={meetingAt} onFocus={() => { if (!meetingAt) setMeetingAt(toLocalDateTimeValue(draft.meetingNote?.meetingAt ?? null)); }} onChange={(event) => setMeetingAt(event.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100" />
+              </label>
+              <label className="mt-3 block text-xs font-medium text-slate-600">
+                Notes for this contact
+                <textarea value={notes} onChange={(event) => setNotes(event.target.value)} maxLength={10_000} rows={3} placeholder="What would you like to discuss or remember?" className="mt-1.5 w-full resize-y rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm leading-6 text-slate-900 outline-none transition focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100" />
+              </label>
+              <button type="button" onClick={() => void saveMeetingNote()} disabled={isSaving || isUpdating} className="mt-3 inline-flex items-center gap-2 rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 transition hover:border-emerald-800 hover:text-emerald-900 disabled:cursor-not-allowed disabled:opacity-60">
+                {isSaving ? <Check size={14} /> : <Save size={14} />} {isSaving ? "Saving…" : "Save meeting notes"}
+              </button>
+            </div>
+            <div className="mt-5 flex flex-wrap gap-2 border-t border-slate-100 pt-5">
+              <button type="button" onClick={openGoogleCalendar} className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-700 transition hover:border-emerald-800 hover:text-emerald-900">
+                <CalendarDays size={14} /> Add to Google Calendar
+              </button>
+              <button type="button" onClick={downloadCalendarEvent} className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-700 transition hover:border-emerald-800 hover:text-emerald-900">
+                <Download size={14} /> Download .ics
+              </button>
+            </div>
+            {message && <p role="status" aria-live="polite" className="mt-3 text-xs text-slate-600">{message}</p>}
+          </section>
+        </div>
+      )}
     </article>
   );
 }

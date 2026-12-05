@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { signIn, signOut } from "next-auth/react";
 
-export function AuthControl({ isSignedIn }: { isSignedIn: boolean }) {
+export function AuthControl({ isSignedIn, prominent = false }: { isSignedIn: boolean; prominent?: boolean }) {
   const [isSigningIn, setIsSigningIn] = useState(false);
   const signInStarted = useRef(false);
 
@@ -34,9 +34,9 @@ export function AuthControl({ isSignedIn }: { isSignedIn: boolean }) {
       onClick={handleGoogleSignIn}
       disabled={isSigningIn}
       aria-busy={isSigningIn}
-      className="rounded-full bg-emerald-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-70"
+      className={`rounded-full bg-emerald-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-70 ${prominent ? "h-12 px-6 text-base shadow-lg shadow-emerald-950/10" : ""}`}
     >
-      {isSigningIn ? "Signing in..." : "Sign in"}
+      {isSigningIn ? "Signing in..." : prominent ? "Sign in with Google" : "Sign in"}
     </button>
   );
 }

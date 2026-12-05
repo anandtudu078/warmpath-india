@@ -2,7 +2,8 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarClock, Check, Clock3, ExternalLink, Send, Settings2, X } from "lucide-react";
+import { CalendarClock, Check, Clock3, ExternalLink, Send, Settings2, Sparkles, X } from "lucide-react";
+import { assessOutreachConfidence } from "@/lib/outreach-confidence";
 
 type ReviewDraft = {
   id: string;
@@ -29,6 +30,11 @@ type ReviewDraft = {
 
 const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const hours = Array.from({ length: 24 }, (_, hour) => hour);
+const toneOptions = [
+  { tone: "warmer", label: "Warmer" },
+  { tone: "shorter", label: "Shorter" },
+  { tone: "builder", label: "Builder-to-Builder" },
+] as const;
 
 export function ReviewQueue({ drafts, hasResume, smtpEmail: initialSmtpEmail, hasSmtpPassword: initialHasSmtpPassword, initialSendingSetupOpen }: {
   drafts: ReviewDraft[];
@@ -220,6 +226,21 @@ function formatHour(hour: number, nextDay = false) {
   return `${displayHour}:00 ${suffix}${nextDay ? " (next day)" : ""}`;
 }
 
+function ConfidenceRing({ score }: { score: number }) {
+  const radius = 23;
+  const circumference = 2 * Math.PI * radius;
+
+  return (
+    <span className="relative grid h-16 w-16 shrink-0 place-items-center" role="img" aria-label={`Outreach confidence ${score} percent`}>
+      <svg viewBox="0 0 56 56" className="absolute inset-0 h-full w-full -rotate-90" aria-hidden="true">
+        <circle cx="28" cy="28" r={radius} fill="none" stroke="currentColor" strokeWidth="4" className="text-slate-200" />
+        <circle cx="28" cy="28" r={radius} fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={circumference * (1 - score / 100)} className="text-emerald-800 transition-all duration-300" />
+      </svg>
+      <span className="text-sm font-bold text-slate-900">{score}%</span>
+    </span>
+  );
+}
+
 function gmailComposeUrl({ recipientEmail, subject, body }: { recipientEmail: string; subject: string; body: string }) {
   const params = new URLSearchParams({ view: "cm", fs: "1", to: recipientEmail, su: subject, body });
   return `https://mail.google.com/mail/?${params.toString()}`;
@@ -241,10 +262,40 @@ function DraftCard({
   const [body, setBody] = useState(draft.body);
   const [attachResume, setAttachResume] = useState(draft.attachResume);
   const [busyAction, setBusyAction] = useState<"schedule" | "send" | "gmail" | null>(null);
+  const [toneBusy, setToneBusy] = useState<"warmer" | "shorter" | "builder" | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
   const editedDraft = { recipientEmail, subject, body, attachResume };
+  const confidence = assessOutreachConfidence({ subject, body, badges: draft.badges });
+
+  async function refineDraft(tone: "warmer" | "shorter" | "builder") {
+    setToneBusy(tone);
+    setError("");
+    setNotice("");
+
+    try {
+      const response = await fetch(`/api/drafts/${draft.id}/refine`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tone, subject, body }),
+      });
+      const result = await response.json() as { error?: string; subject?: string; body?: string };
+
+      if (!response.ok || !result.subject || !result.body) {
+        setError(result.error ?? "This tone refinement could not be completed.");
+        return;
+      }
+
+      setSubject(result.subject);
+      setBody(result.body);
+      setNotice("Draft refined. Review the wording before sending.");
+    } catch {
+      setError("A network issue interrupted the tone refinement.");
+    } finally {
+      setToneBusy(null);
+    }
+  }
 
   async function scheduleDraft() {
     setBusyAction("schedule");
@@ -359,37 +410,90 @@ function DraftCard({
         </div>
       )}
 
-      <div className="mt-5 grid gap-4">
-        <label className="text-sm font-medium text-slate-700">Recipient email
-          <input type="email" required maxLength={254} value={recipientEmail} onChange={(event) => setRecipientEmail(event.target.value)} className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-emerald-700 focus:ring-4 focus:ring-emerald-900/5" />
-        </label>
-        <label className="text-sm font-medium text-slate-700">Subject
-          <input type="text" required maxLength={200} value={subject} onChange={(event) => setSubject(event.target.value)} className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-emerald-700 focus:ring-4 focus:ring-emerald-900/5" />
-        </label>
-        <label className="text-sm font-medium text-slate-700">Message
-          <textarea required maxLength={20_000} rows={7} value={body} onChange={(event) => setBody(event.target.value)} className="mt-1.5 w-full resize-y rounded-xl border border-slate-200 px-3 py-3 text-sm leading-6 outline-none focus:border-emerald-700 focus:ring-4 focus:ring-emerald-900/5" />
-        </label>
-        <label className={`inline-flex w-fit items-center gap-2 text-sm font-medium ${hasResume ? "cursor-pointer text-slate-700" : "cursor-not-allowed text-slate-400"}`}>
-          <input type="checkbox" checked={attachResume} disabled={!hasResume} onChange={(event) => setAttachResume(event.target.checked)} className="h-4 w-4 accent-emerald-900" />
-          Attach resume PDF
-        </label>
-        {!hasResume && <p className="-mt-3 text-xs text-slate-400">Add a PDF in Your story before attaching your resume.</p>}
+      <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(260px,0.8fr)]">
+        <div className="grid gap-4">
+          <label className="text-sm font-medium text-slate-700">Recipient email
+            <input type="email" required maxLength={254} value={recipientEmail} onChange={(event) => setRecipientEmail(event.target.value)} className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-emerald-700 focus:ring-4 focus:ring-emerald-900/5" />
+          </label>
+          <label className="text-sm font-medium text-slate-700">Subject
+            <input type="text" required maxLength={200} value={subject} onChange={(event) => setSubject(event.target.value)} className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-emerald-700 focus:ring-4 focus:ring-emerald-900/5" />
+          </label>
+          <label className="text-sm font-medium text-slate-700">Message
+            <textarea required maxLength={20_000} rows={7} value={body} onChange={(event) => setBody(event.target.value)} className="mt-1.5 w-full resize-y rounded-xl border border-slate-200 px-3 py-3 text-sm leading-6 outline-none focus:border-emerald-700 focus:ring-4 focus:ring-emerald-900/5" />
+          </label>
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Quick tone</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {toneOptions.map(({ tone, label }) => (
+                <button key={tone} type="button" onClick={() => void refineDraft(tone)} disabled={toneBusy !== null || busyAction !== null} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 transition hover:border-emerald-800 hover:text-emerald-900 disabled:cursor-wait disabled:opacity-50">
+                  <Sparkles size={13} />{toneBusy === tone ? "Refining…" : label}
+                </button>
+              ))}
+            </div>
+            <p className="mt-2 text-xs text-slate-500">AI suggestions keep confirmed context and stay editable.</p>
+          </div>
+          <label className={`inline-flex w-fit items-center gap-2 text-sm font-medium ${hasResume ? "cursor-pointer text-slate-700" : "cursor-not-allowed text-slate-400"}`}>
+            <input type="checkbox" checked={attachResume} disabled={!hasResume} onChange={(event) => setAttachResume(event.target.checked)} className="h-4 w-4 accent-emerald-900" />
+            Attach resume PDF
+          </label>
+          {!hasResume && <p className="-mt-3 text-xs text-slate-400">Add a PDF in Your story before attaching your resume.</p>}
+        </div>
+
+        <div className="grid gap-4">
+          <section className="rounded-2xl border border-slate-200 bg-slate-50 p-4" aria-live="polite">
+            <div className="flex items-center gap-3">
+              <ConfidenceRing score={confidence.score} />
+              <div>
+                <h3 className="font-semibold text-slate-950">Outreach confidence</h3>
+                <p className="mt-1 text-xs leading-5 text-slate-500">A quick quality check, not a guarantee of delivery.</p>
+              </div>
+            </div>
+            <div className="mt-4 space-y-2 border-t border-slate-200 pt-3 text-xs">
+              <ConfidenceCheck passed={confidence.checks.concise} label={`Concise · ${confidence.wordCount}/95 words`} />
+              <ConfidenceCheck passed={confidence.checks.sharedHook} label="Includes a shared connection" />
+              <ConfidenceCheck passed={confidence.checks.cleanLanguage} label="No common spam-trigger words" />
+            </div>
+            {confidence.spamWords.length > 0 && <p className="mt-3 text-xs text-rose-700">Review: {confidence.spamWords.join(", ")}</p>}
+          </section>
+
+          <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white" aria-label="Live Gmail mobile preview">
+            <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+              <h3 className="text-sm font-semibold text-slate-900">Gmail <span className="font-normal text-slate-400">· Mobile preview</span></h3>
+              <span className="h-2 w-2 rounded-full bg-emerald-600" aria-label="Live preview" />
+            </div>
+            <div className="space-y-2 p-4">
+              <p className="truncate text-xs text-slate-500">To: {recipientEmail || "recipient@example.com"}</p>
+              <p className="line-clamp-2 text-sm font-semibold text-slate-900">{subject || "Your subject line"}</p>
+              <p className="line-clamp-5 whitespace-pre-line text-xs leading-5 text-slate-600">{body || "Your message will appear here as you write."}</p>
+              <p className="pt-1 text-[10px] text-slate-400">Preview updates as you edit</p>
+            </div>
+          </section>
+        </div>
       </div>
 
       {(error || notice) && <p role={error ? "alert" : "status"} className={`mt-4 rounded-xl px-4 py-3 text-sm ${error ? "bg-rose-50 text-rose-800" : "bg-emerald-50 text-emerald-900"}`}>{error || notice}</p>}
 
       <div className="mt-5 flex flex-wrap justify-end gap-3">
-        <button type="button" onClick={openInGmail} disabled={busyAction !== null} className="inline-flex h-11 items-center gap-2 rounded-full border border-slate-200 px-5 text-sm font-semibold text-slate-700 transition hover:border-emerald-800 hover:text-emerald-900 disabled:opacity-50">
+        <button type="button" onClick={openInGmail} disabled={busyAction !== null || toneBusy !== null} className="inline-flex h-11 items-center gap-2 rounded-full border border-slate-200 px-5 text-sm font-semibold text-slate-700 transition hover:border-emerald-800 hover:text-emerald-900 disabled:opacity-50">
           <ExternalLink size={15} />{busyAction === "gmail" ? "Opening…" : "Open in Gmail"}
         </button>
-        <button type="button" onClick={sendNow} disabled={busyAction !== null} className="inline-flex h-11 items-center gap-2 rounded-full border border-slate-200 px-5 text-sm font-semibold text-slate-700 transition hover:border-emerald-800 hover:text-emerald-900 disabled:opacity-50">
+        <button type="button" onClick={sendNow} disabled={busyAction !== null || toneBusy !== null} className="inline-flex h-11 items-center gap-2 rounded-full border border-slate-200 px-5 text-sm font-semibold text-slate-700 transition hover:border-emerald-800 hover:text-emerald-900 disabled:opacity-50">
           <Send size={15} />{busyAction === "send" ? "Sending…" : "Send Now"}
         </button>
-        <button type="button" onClick={scheduleDraft} disabled={busyAction !== null} className="inline-flex h-11 items-center gap-2 rounded-full bg-emerald-900 px-5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-50">
+        <button type="button" onClick={scheduleDraft} disabled={busyAction !== null || toneBusy !== null} className="inline-flex h-11 items-center gap-2 rounded-full bg-emerald-900 px-5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-50">
           <CalendarClock size={16} />{busyAction === "schedule" ? "Scheduling…" : "Approve & Schedule"}
         </button>
       </div>
       <p className="mt-3 text-right text-xs text-slate-400">Open in Gmail marks the draft sent in WarmPath; complete sending in Gmail.</p>
     </article>
+  );
+}
+
+function ConfidenceCheck({ passed, label }: { passed: boolean; label: string }) {
+  return (
+    <p className={`flex items-center gap-2 ${passed ? "text-emerald-900" : "text-slate-500"}`}>
+      <span className={`grid h-4 w-4 place-items-center rounded-full ${passed ? "bg-emerald-100" : "bg-slate-200"}`} aria-hidden="true">{passed ? <Check size={11} /> : <X size={10} />}</span>
+      {label}
+    </p>
   );
 }

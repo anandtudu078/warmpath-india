@@ -75,6 +75,7 @@ html[data-theme="dark"] [class~="bg-slate-200"] {
 }
 
 html[data-theme="dark"] [class~="bg-emerald-50"],
+html[data-theme="dark"] [class~="bg-emerald-50/70"],
 html[data-theme="dark"] [class~="bg-emerald-100"],
 html[data-theme="dark"] [class~="bg-emerald-200/60"] {
   background-color: #20382d;
@@ -103,7 +104,8 @@ html[data-theme="dark"] [class~="bg-[#f7f8f6]"] {
 
 html[data-theme="dark"] [class~="bg-[#e7eee7]"],
 html[data-theme="dark"] [class~="bg-[#d8e5d9]"],
-html[data-theme="dark"] [class~="bg-[#e8efe8]"] {
+html[data-theme="dark"] [class~="bg-[#e8efe8]"],
+html[data-theme="dark"] [class~="bg-[#f7faf7]"] {
   background-color: var(--surface-muted);
 }
 
