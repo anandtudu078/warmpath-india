@@ -7,6 +7,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { AuthControl } from "@/components/AuthControl";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { OnboardingStoryPreview } from "@/app/onboarding/OnboardingStoryPreview";
 import { ResumeProfileForm } from "@/app/onboarding/ResumeProfileForm";
 
 export default function OnboardingPage() {
@@ -30,29 +31,55 @@ async function OnboardingContent() {
   return (
     <div className="min-h-screen">
       <AppHeader isSignedIn={Boolean(session?.user)} />
-      <main className="mx-auto max-w-7xl px-6 py-12 sm:px-10 lg:px-12 lg:py-16">
+      <main className="mx-auto max-w-7xl px-6 py-10 sm:px-10 lg:px-12 lg:py-14">
         <Link href="/" className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-emerald-900">
           <ArrowLeft size={16} /> Back home
         </Link>
-        <div className="mb-9 mt-8 max-w-2xl">
-          <p className="inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.16em] text-emerald-800">
-            <FileText size={16} /> Your story, your way
-          </p>
-          <h1 className="mt-3 text-4xl font-semibold tracking-[-0.04em] text-slate-950 sm:text-5xl">
-            Let’s find the connections already in your corner.
-          </h1>
-          <p className="mt-4 text-base leading-7 text-slate-600">
-            Share a resume and a little context. We’ll turn it into the signals that make a good introduction feel natural.
-          </p>
-        </div>
 
         {session?.user ? (
-          <ResumeProfileForm initialBio={profile?.bio ?? ""} />
+          <>
+            <div className="mb-9 mt-8 max-w-2xl">
+              <p className="inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.16em] text-emerald-800">
+                <FileText size={16} /> Your story, your way
+              </p>
+              <h1 className="mt-3 text-4xl font-semibold tracking-[-0.04em] text-slate-950 sm:text-5xl">
+                Let’s find the connections already in your corner.
+              </h1>
+              <p className="mt-4 text-base leading-7 text-slate-600">
+                Share a resume and a little context. We’ll turn it into the signals that make a good introduction feel natural.
+              </p>
+            </div>
+            <ResumeProfileForm initialBio={profile?.bio ?? ""} />
+          </>
         ) : (
-          <section className="max-w-2xl rounded-3xl border border-slate-200 bg-white p-8 shadow-sm">
-            <h2 className="text-xl font-semibold text-slate-950">Sign in to create your private profile</h2>
-            <p className="mt-2 text-sm leading-6 text-slate-600">Your resume and extracted background are connected only to your account.</p>
-            <div className="mt-6"><AuthControl isSignedIn={false} /></div>
+          <section className="onboarding-public-layout mt-8">
+            <div className="onboarding-story-column">
+              <div>
+                <p className="inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.16em] text-emerald-800">
+                  <FileText size={16} /> Your story, your way
+                </p>
+                <h1 className="mt-3 text-4xl font-semibold tracking-[-0.04em] text-slate-950 sm:text-5xl">
+                  Let’s find the connections already in your corner.
+                </h1>
+                <p className="mt-4 text-base leading-7 text-slate-600">
+                  Share a resume and a little context. We’ll turn it into the signals that make a good introduction feel natural.
+                </p>
+              </div>
+
+              <section className="onboarding-signin-card rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-7">
+                <h2 className="text-xl font-semibold text-slate-950">Sign in to create your private profile</h2>
+                <p className="mt-2 text-sm leading-6 text-slate-600">Your resume and extracted background are connected only to your account.</p>
+                <div className="mt-6"><AuthControl isSignedIn={false} /></div>
+              </section>
+
+              <ul className="onboarding-trust-strip" aria-label="WarmPath privacy and outreach commitments">
+                <li><span aria-hidden="true">✓</span>Private to your account</li>
+                <li><span aria-hidden="true">✓</span>Edit or optimize anytime</li>
+                <li><span aria-hidden="true">✓</span>Zero spam blasts</li>
+              </ul>
+            </div>
+
+            <OnboardingStoryPreview />
           </section>
         )}
       </main>
