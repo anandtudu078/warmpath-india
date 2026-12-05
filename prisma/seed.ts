@@ -155,7 +155,7 @@ const contacts: Prisma.ContactCreateInput[] = [
   {
     name: "Kavya Srinivasan",
     email: "kavya.srinivasan@example.com",
-    role: "Chief Executive Officer",
+    role: "Founder & Chief Executive Officer",
     company: "CRED",
     location: "Bengaluru, India",
     school: "National Institute of Technology Tiruchirappalli",
@@ -235,7 +235,7 @@ const contacts: Prisma.ContactCreateInput[] = [
   {
     name: "Emily Carter",
     email: "emily.carter@example.com",
-    role: "Chief Operating Officer",
+    role: "Chief Technology Officer",
     company: "Stripe",
     location: "Dublin, Ireland",
     school: "University of Oxford",
@@ -265,7 +265,7 @@ const contacts: Prisma.ContactCreateInput[] = [
   {
     name: "Ethan Brooks",
     email: "ethan.brooks@example.com",
-    role: "Vice President, Corporate Development",
+    role: "Technical Recruiter",
     company: "Salesforce",
     location: "San Francisco, USA",
     school: "University of California, Berkeley",

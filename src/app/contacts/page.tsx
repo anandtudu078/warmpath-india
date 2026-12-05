@@ -8,7 +8,9 @@ import { authOptions } from "@/lib/auth";
 import { rankContacts } from "@/lib/contact-matching";
 import { parseProfileTraits } from "@/lib/profile-traits";
 import { prisma } from "@/lib/prisma";
+import { buildContactPreviewRows } from "@/lib/contact-preview";
 import { ContactList } from "@/app/contacts/ContactList";
+import { ContactPreviewMarquee } from "@/app/contacts/ContactPreviewMarquee";
 
 export default function ContactsPage() {
   return <ContactsContent />;
@@ -19,18 +21,37 @@ async function ContactsContent() {
   const session = await getServerSession(authOptions);
   const userId = session?.user?.id;
   if (!userId) {
+    const previewContacts = await prisma.contact.findMany({
+      where: { ownerUserId: null, email: { endsWith: "@example.com" } },
+      select: {
+        name: true,
+        email: true,
+        role: true,
+        company: true,
+        location: true,
+        school: true,
+        interests: true,
+        tags: true,
+      },
+    });
+
     return (
       <div className="min-h-screen">
         <AppHeader isSignedIn={false} />
-        <main className="mx-auto max-w-4xl px-6 py-20 sm:px-10">
-          <section className="rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm sm:p-12">
-            <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-emerald-50 text-emerald-900">
-              <UsersRound size={25} />
-            </span>
-            <h1 className="mt-5 text-3xl font-semibold tracking-tight text-slate-950">Meet people through what you share.</h1>
-            <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-slate-600">Sign in to build your profile and see which contacts have the strongest connection to your background.</p>
-            <div className="mt-6"><AuthControl isSignedIn={false} /></div>
+        <main className="mx-auto max-w-7xl px-6 py-10 sm:px-10 lg:px-12 lg:py-14">
+          <section className="flex flex-col items-center justify-between gap-5 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:flex-row sm:p-8">
+            <div className="flex items-center gap-4">
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-emerald-50 text-emerald-900">
+                <UsersRound size={25} />
+              </span>
+              <div>
+                <h1 className="text-xl font-semibold tracking-tight text-slate-950 sm:text-2xl">Meet people through what you share</h1>
+                <p className="mt-1 max-w-xl text-sm leading-6 text-slate-600">Sign in to match your background with the right people and draft a thoughtful introduction.</p>
+              </div>
+            </div>
+            <AuthControl isSignedIn={false} />
           </section>
+          <ContactPreviewMarquee rows={buildContactPreviewRows(previewContacts)} />
         </main>
       </div>
     );

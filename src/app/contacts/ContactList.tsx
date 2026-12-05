@@ -3,8 +3,9 @@
 import { useState, type FormEvent, type ChangeEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Check, MapPin, Plus, School, Sparkles, Upload, X } from "lucide-react";
+import { ArrowRight, Building2, Check, MapPin, Plus, School, Sparkles, Upload, X } from "lucide-react";
 import type { RankedContact } from "@/lib/contact-matching";
+import { getContactMonogram } from "@/lib/contact-preview";
 import { DEFAULT_EMAIL_TEMPLATE_SETTINGS, EMAIL_TEMPLATE_STORAGE_KEY, parseEmailTemplateSettings } from "@/lib/email-template";
 
 export function ContactList({ contacts, pendingReviewCount }: { contacts: RankedContact[]; pendingReviewCount: number }) {
@@ -265,19 +266,22 @@ export function ContactList({ contacts, pendingReviewCount }: { contacts: Ranked
                     aria-label={`Select ${contact.name} for outreach`}
                     className="mt-1 h-5 w-5 shrink-0 accent-emerald-900"
                   />
-                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#e8efe8] text-base font-semibold text-emerald-950">
-                    {contact.name.split(" ").map((part) => part[0]).slice(0, 2).join("")}
+                  <span className="contact-monogram" aria-hidden="true">
+                    {getContactMonogram(contact.name)}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
                       <span className="text-lg font-semibold tracking-tight text-slate-950">{contact.name}</span>
+                      <span className="contact-company-pill" title={contact.company}>
+                        <Building2 size={12} aria-hidden="true" /><span className="truncate">{contact.company}</span>
+                      </span>
                       {index === 0 && contact.score > 0 && (
                         <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-amber-950">
                           Best fit
                         </span>
                       )}
                     </span>
-                    <span className="mt-1 block text-sm text-slate-600">{contact.role} <span className="text-slate-400">at</span> {contact.company}</span>
+                    <span className="mt-1 block text-sm text-slate-600">{contact.role}</span>
                     <span className="mt-1 block truncate text-sm text-slate-400">{contact.email}</span>
                   </span>
                 </label>
@@ -285,7 +289,7 @@ export function ContactList({ contacts, pendingReviewCount }: { contacts: Ranked
                 <div className="flex items-center gap-3 pl-9 sm:pl-0">
                   <WarmthRing score={contact.score} />
                   <span className={`rounded-full px-3 py-1.5 text-[11px] font-semibold ${contact.email.toLowerCase().endsWith("@example.com") ? "bg-amber-100 text-amber-950" : "bg-emerald-50 text-emerald-900"}`}>
-                    {contact.email.toLowerCase().endsWith("@example.com") ? "Demo · @example.com" : "Ready to Send"}
+                    {contact.email.toLowerCase().endsWith("@example.com") ? "Demo Contact (@example.com)" : "Ready to Send"}
                   </span>
                 </div>
               </div>

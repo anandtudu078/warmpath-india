@@ -11,7 +11,7 @@
     "db:migrate": "prisma migrate dev",
     "db:seed": "prisma db seed",
     "test:matching": "tsx --test tests/contact-matching.test.ts",
-    "test:unit": "tsx --test tests/contact-matching.test.ts tests/contact-csv.test.ts tests/profile-traits.test.ts tests/draft-scheduling.test.ts tests/sending-credentials.test.ts tests/pipeline-calendar.test.ts tests/email-template.test.ts tests/outreach-confidence.test.ts"
+    "test:unit": "tsx --test tests/contact-matching.test.ts tests/contact-preview.test.ts tests/contact-csv.test.ts tests/profile-traits.test.ts tests/draft-scheduling.test.ts tests/sending-credentials.test.ts tests/pipeline-calendar.test.ts tests/email-template.test.ts tests/outreach-confidence.test.ts"
   },
   "dependencies": {
     "@google/genai": "^3.7.0",
