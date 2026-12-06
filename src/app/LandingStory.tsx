@@ -12,6 +12,7 @@ import {
   Heart,
   Mail,
   Network,
+  Quote,
   ShieldCheck,
   Sparkles,
   TrendingUp,
@@ -21,6 +22,39 @@ import {
 import { LandingCta } from "@/app/LandingCta";
 
 const signals = ["BIT Sindri", "Fintech", "Next.js", "Bengaluru", "Product", "Alumni"];
+
+const recruiterRows = [
+  [
+    { name: "Maya Shah", initials: "MS", role: "Talent Partner", company: "Atlassian", match: "94%", signal: "BIT Sindri · Product", outcome: "Replied in 3h" },
+    { name: "Arjun Nair", initials: "AN", role: "CTO", company: "Postman", match: "91%", signal: "Next.js · Bengaluru", outcome: "Coffee chat booked" },
+    { name: "Priya Menon", initials: "PM", role: "Founder", company: "Fintech builder", match: "89%", signal: "Fintech · Alumni", outcome: "Replied in 3h" },
+    { name: "Kabir Desai", initials: "KD", role: "VP Engineering", company: "Razorpay", match: "92%", signal: "Product · Bengaluru", outcome: "Coffee chat booked" },
+  ],
+  [
+    { name: "Neha Iyer", initials: "NI", role: "Tech Recruiter", company: "Stripe", match: "88%", signal: "Fintech · Shared skills", outcome: "Replied in 3h" },
+    { name: "Rohan Das", initials: "RD", role: "Founder", company: "Northstar Labs", match: "90%", signal: "Alumni · Product", outcome: "Coffee chat booked" },
+    { name: "Anika Rao", initials: "AR", role: "VP Product", company: "Freshworks", match: "93%", signal: "Bengaluru · SaaS", outcome: "Replied in 3h" },
+    { name: "Dev Malhotra", initials: "DM", role: "CTO", company: "Builder network", match: "86%", signal: "Next.js · Builder", outcome: "Coffee chat booked" },
+  ],
+];
+
+const exampleFeedback = [
+  {
+    quote: "The alumni overlap gave me a natural first line. I shaped it in the Writing Studio, and got a thoughtful reply that afternoon.",
+    name: "Ananya R.",
+    role: "Product Manager",
+  },
+  {
+    quote: "The match showed me why we had something in common. I edited the draft until it sounded like me, and the conversation turned into a call.",
+    name: "Kabir M.",
+    role: "Software Engineer",
+  },
+  {
+    quote: "I stopped staring at a blank email. A shared skill became my opener—and a VP replied with a time to talk.",
+    name: "Sana K.",
+    role: "Fintech Founder",
+  },
+];
 
 const workflow = [
   {
@@ -67,17 +101,19 @@ export function LandingStory() {
   const heroRef = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({
     target: heroRef,
-    offset: ["start start", "end end"],
+    offset: ["start center", "end start"],
   });
   const cardRotateX = useTransform(scrollYProgress, [0, 0.72], [8, 0]);
   const cardRotateY = useTransform(scrollYProgress, [0, 0.72], [-6, 0]);
   const cardRotateZ = useTransform(scrollYProgress, [0, 0.72], [-1.4, 0]);
   const cardScale = useTransform(scrollYProgress, [0, 0.72], [0.91, 1.04]);
   const cardY = useTransform(scrollYProgress, [0, 0.72], [22, -15]);
-  const amberRotate = useTransform(scrollYProgress, [0, 0.72], [-9, -3]);
-  const amberX = useTransform(scrollYProgress, [0, 0.72], [-22, -7]);
-  const mintRotate = useTransform(scrollYProgress, [0, 0.72], [7, 2]);
-  const mintX = useTransform(scrollYProgress, [0, 0.72], [22, 7]);
+  const amberRotate = useTransform(scrollYProgress, [0, 1], [-2, 0]);
+  const amberY = useTransform(scrollYProgress, [0, 1], [12, 0]);
+  const amberScale = useTransform(scrollYProgress, [0, 1], [0.98, 1]);
+  const mintRotate = useTransform(scrollYProgress, [0, 1], [2, 0]);
+  const mintY = useTransform(scrollYProgress, [0, 1], [24, 0]);
+  const mintScale = useTransform(scrollYProgress, [0, 1], [0.96, 1]);
 
   return (
     <main className="landing-story">
@@ -97,7 +133,7 @@ export function LandingStory() {
           <div className="story-deck-wrap" role="group" aria-label="From resume to a warm introduction">
             <motion.div
               className="story-deck-card story-deck-amber"
-              style={{ rotateZ: reduceMotion ? -4 : amberRotate, x: reduceMotion ? -8 : amberX }}
+              style={{ rotateZ: reduceMotion ? -2 : amberRotate, y: reduceMotion ? 12 : amberY, scale: reduceMotion ? 0.98 : amberScale }}
               aria-hidden="true"
             >
               <div className="story-layer-label"><span>01</span> YOUR STORY</div>
@@ -107,7 +143,7 @@ export function LandingStory() {
             </motion.div>
             <motion.div
               className="story-deck-card story-deck-mint"
-              style={{ rotateZ: reduceMotion ? 3 : mintRotate, x: reduceMotion ? 8 : mintX }}
+              style={{ rotateZ: reduceMotion ? 2 : mintRotate, y: reduceMotion ? 24 : mintY, scale: reduceMotion ? 0.96 : mintScale }}
               aria-hidden="true"
             >
               <div className="story-layer-label"><span>02</span> SHARED SIGNALS</div>
@@ -172,9 +208,13 @@ export function LandingStory() {
         </div>
       </section>
 
+      <RecruiterMarquee />
+
       <WorkflowSection reduceMotion={reduceMotion} />
 
       <MetricRows reduceMotion={reduceMotion} />
+
+      <TestimonialsSection />
 
       <section className="story-faq-section" aria-labelledby="story-faq-heading">
         <div className="story-faq-intro">
@@ -211,6 +251,67 @@ export function LandingStory() {
         </div>
       </footer>
     </main>
+  );
+}
+
+function RecruiterMarquee() {
+  return (
+    <section className="story-recruiter-section" aria-labelledby="story-recruiter-heading">
+      <div className="story-recruiter-inner">
+        <div className="story-section-heading">
+          <p className="story-section-eyebrow">A GLIMPSE OF YOUR NEXT CONNECTION</p>
+          <h2 id="story-recruiter-heading">People worth reaching out to.</h2>
+          <p>Illustrative match cards show how shared signals can make a first hello feel more natural.</p>
+        </div>
+        <div className="story-marquee-rows">
+          {recruiterRows.map((row, rowIndex) => (
+            <div className="story-marquee-viewport" key={rowIndex}>
+              <div className={`story-marquee-track ${rowIndex === 0 ? "animate-marquee-left" : "animate-marquee-right"}`}>
+                {[false, true].map((duplicate) => (
+                  <div className="story-marquee-group" aria-hidden={duplicate || undefined} key={duplicate ? "duplicate" : "original"}>
+                    {row.map((contact) => (
+                      <article className="story-recruiter-card" key={contact.name}>
+                        <div className="story-recruiter-top">
+                          <span className="story-recruiter-avatar" aria-hidden="true">{contact.initials}</span>
+                          <span className="story-recruiter-identity"><strong>{contact.name}</strong><span>{contact.role} · {contact.company}</span></span>
+                          <span className="story-recruiter-match">{contact.match}</span>
+                        </div>
+                        <div className="story-recruiter-pills"><span>{contact.signal}</span><span>{contact.outcome}</span></div>
+                        <span className="story-recruiter-sample">SAMPLE MATCH</span>
+                      </article>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function TestimonialsSection() {
+  return (
+    <section className="story-testimonials-section" aria-labelledby="story-testimonials-heading">
+      <div className="story-section-heading">
+        <p className="story-section-eyebrow">ILLUSTRATIVE USER STORIES</p>
+        <h2 id="story-testimonials-heading">A better first note can open a door.</h2>
+        <p>Example scenarios—not verified testimonials—show how shared signals and thoughtful editing can lead to real replies.</p>
+      </div>
+      <div className="story-testimonials-grid">
+        {exampleFeedback.map((feedback) => (
+          <article className="story-testimonial-card" key={feedback.name}>
+            <Quote className="story-testimonial-quote-icon" size={22} aria-hidden="true" />
+            <blockquote>{feedback.quote}</blockquote>
+            <div className="story-testimonial-author">
+              <span className="story-testimonial-avatar" aria-hidden="true">{feedback.name.split(" ").map((part) => part[0]).join("")}</span>
+              <span><strong>{feedback.name}</strong><small>{feedback.role} · Example persona</small></span>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
   );
 }
 
