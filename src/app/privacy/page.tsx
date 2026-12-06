@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { DirectoryProfileRequestForm } from "@/app/privacy/DirectoryProfileRequestForm";
 
 export const metadata: Metadata = {
   title: "Privacy Policy | WarmPath India",
@@ -35,7 +36,12 @@ export default function PrivacyPage() {
           </section>
           <section>
             <h2 className="text-xl font-semibold text-slate-900">Your choices and control</h2>
-            <p className="mt-3">You may request deletion of your WarmPath account and associated data at any time by contacting the WarmPath India service operator. You can also revoke WarmPath’s Google sign-in access at any time in your <a href="https://myaccount.google.com/connections" className="font-medium text-emerald-900 underline decoration-emerald-900/30 underline-offset-4 hover:decoration-emerald-900">Google Account connections</a>. Revoking Google access prevents future sign-in but does not itself delete information already stored by WarmPath, so submit a separate deletion request if you want that data removed.</p>
+            <p className="mt-3">You may request deletion of your WarmPath account and associated data at any time by contacting the WarmPath India service operator. If your request concerns a public directory listing, use the <a href="#directory-removal" className="font-medium text-emerald-900 underline decoration-emerald-900/30 underline-offset-4 hover:decoration-emerald-900">claim or removal form below</a>. You can also revoke WarmPath’s Google sign-in access at any time in your <a href="https://myaccount.google.com/connections" className="font-medium text-emerald-900 underline decoration-emerald-900/30 underline-offset-4 hover:decoration-emerald-900">Google Account connections</a>. Revoking Google access prevents future sign-in but does not itself delete information already stored by WarmPath, so submit a separate deletion request if you want that data removed.</p>
+          </section>
+          <section id="directory-removal" className="directory-request-section">
+            <h2 className="text-xl font-semibold text-slate-900">Claim or remove a public directory profile</h2>
+            <p className="mt-3">If a public directory entry is yours, submit a claim/correction or removal request here. Your name, reply email, profile link, and note are stored only so the service operator can review the request; listings are not changed automatically.</p>
+            <DirectoryProfileRequestForm />
           </section>
           <section>
             <h2 className="text-xl font-semibold text-slate-900">Policy updates</h2>

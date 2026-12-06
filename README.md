@@ -108,3 +108,5 @@ npm run build
 ## Privacy and responsible use
 
 Review every generated message and recipient before sending. Use the service for relevant, lawful professional outreach and honor recipients’ preferences and opt-out requests. Read the [Privacy Policy](https://warmpath-india.vercel.app/privacy) and [Terms of Service](https://warmpath-india.vercel.app/terms) for more information.
+
+People shown in the public directory can use the **Claim or Remove Profile** form at `/privacy#directory-removal`. Requests are stored for manual review and do not automatically change or remove a listing; apply pending Prisma migrations with `npm run db:migrate` before enabling the request form in a deployment.

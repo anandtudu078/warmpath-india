@@ -66,3 +66,8 @@ export type EmailDraft = Prisma.EmailDraftModel
  * 
  */
 export type MeetingNote = Prisma.MeetingNoteModel
+/**
+ * Model DirectoryProfileRequest
+ * 
+ */
+export type DirectoryProfileRequest = Prisma.DirectoryProfileRequestModel

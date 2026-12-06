@@ -1518,3 +1518,44 @@ html[data-theme="dark"] .story-workflow-badge { border-color: #315a46; backgroun
   .story-heading-envelope { transform: none; }
   .story-cycling-pill { transform: none; }
 }
+
+.story-recruiter-removal { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .35rem; margin: 1.1rem 1rem 0; color: var(--story-muted); font-size: .72rem; text-align: center; }
+.story-recruiter-removal a { display: inline-flex; align-items: center; gap: .28rem; color: var(--story-accent); font-weight: 750; text-decoration: underline; text-underline-offset: .2em; }
+.story-recruiter-removal a:focus-visible { border-radius: .2rem; outline: 2px solid #52b788; outline-offset: 3px; }
+.story-outreach-example { gap: .8rem; }
+.story-example-copy { padding: .8rem; border: 1px solid var(--story-border); border-radius: 1rem; background: var(--story-soft); }
+.story-example-copy > span { display: block; color: var(--story-muted); font-size: .55rem; font-weight: 850; letter-spacing: .09em; text-transform: uppercase; }
+.story-example-copy p { margin: .45rem 0 0; color: var(--story-ink); font-size: .76rem; line-height: 1.65; }
+.story-example-before { background: color-mix(in srgb, var(--story-soft) 80%, #d9d4c8); }
+.story-example-after { border-color: #cfe0d1; background: #f0f7f0; }
+.story-example-after > span { color: #2d6a4f; }
+.story-example-copy .story-example-subject { margin-top: .55rem; color: #52685a; font-size: .68rem; }
+.story-example-subject strong { color: #2d6a4f; }
+.story-footer-bottom nav { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .45rem 1rem; }
+.story-footer-bottom nav a:last-child { color: var(--story-accent); font-weight: 700; }
+.directory-request-section { scroll-margin-top: 6rem; padding: 1.25rem; border: 1px solid var(--border); border-radius: 1.25rem; background: var(--surface-muted); }
+.directory-request-form { display: grid; gap: .8rem; margin-top: 1.1rem; }
+.directory-request-form label { display: grid; gap: .35rem; color: var(--muted); font-size: .76rem; font-weight: 700; }
+.directory-request-form input,.directory-request-form select,.directory-request-form textarea { width: 100%; min-width: 0; padding: .65rem .75rem; border: 1px solid var(--border); border-radius: .75rem; background: var(--surface); color: var(--foreground); font-size: .85rem; }
+.directory-request-form input,.directory-request-form select { min-height: 2.75rem; }
+.directory-request-form textarea { resize: vertical; }
+.directory-request-form input:focus-visible,.directory-request-form select:focus-visible,.directory-request-form textarea:focus-visible { outline: 2px solid #52b788; outline-offset: 2px; }
+.directory-request-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.directory-request-form button { min-height: 2.8rem; justify-self: start; padding: .65rem 1.1rem; border: 0; border-radius: 999px; background: #1b4332; color: #fff; font-size: .82rem; font-weight: 750; cursor: pointer; }
+.directory-request-form button:disabled { cursor: wait; opacity: .7; }
+.directory-request-honeypot { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.directory-request-feedback { margin: 0; color: #285d43; font-size: .78rem; line-height: 1.5; }
+.directory-request-feedback.is-error { color: #a33b35; }
+html[data-theme="dark"] .story-example-before { background: #202725; }
+html[data-theme="dark"] .story-example-after { border-color: #315a46; background: #1c2921; }
+html[data-theme="dark"] .story-example-after > span,html[data-theme="dark"] .story-example-subject strong { color: #a5ddbd; }
+html[data-theme="dark"] .story-example-copy .story-example-subject { color: #c2ccc7; }
+html[data-theme="dark"] .directory-request-section { border-color: var(--border); background: var(--surface); }
+html[data-theme="dark"] .directory-request-form button { background: #2d6a4f; }
+html[data-theme="dark"] .directory-request-feedback { color: #a5ddbd; }
+html[data-theme="dark"] .directory-request-feedback.is-error { color: #f0a29b; }
+
+@media (max-width: 640px) {
+  .directory-request-fields { grid-template-columns: 1fr; }
+  .directory-request-section { padding: .9rem; }
+}

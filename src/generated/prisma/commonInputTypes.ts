@@ -300,6 +300,23 @@ export type BoolWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedBoolFilter<$PrismaModel>
 }
 
+export type EnumDirectoryProfileRequestTypeFilter<$PrismaModel = never> = {
+  equals?: $Enums.DirectoryProfileRequestType | Prisma.EnumDirectoryProfileRequestTypeFieldRefInput<$PrismaModel>
+  in?: $Enums.DirectoryProfileRequestType[] | Prisma.ListEnumDirectoryProfileRequestTypeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.DirectoryProfileRequestType[] | Prisma.ListEnumDirectoryProfileRequestTypeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumDirectoryProfileRequestTypeFilter<$PrismaModel> | $Enums.DirectoryProfileRequestType
+}
+
+export type EnumDirectoryProfileRequestTypeWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.DirectoryProfileRequestType | Prisma.EnumDirectoryProfileRequestTypeFieldRefInput<$PrismaModel>
+  in?: $Enums.DirectoryProfileRequestType[] | Prisma.ListEnumDirectoryProfileRequestTypeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.DirectoryProfileRequestType[] | Prisma.ListEnumDirectoryProfileRequestTypeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumDirectoryProfileRequestTypeWithAggregatesFilter<$PrismaModel> | $Enums.DirectoryProfileRequestType
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumDirectoryProfileRequestTypeFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumDirectoryProfileRequestTypeFilter<$PrismaModel>
+}
+
 export type NestedStringFilter<$PrismaModel = never> = {
   equals?: string | Prisma.StringFieldRefInput<$PrismaModel>
   in?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
@@ -570,6 +587,23 @@ export type NestedBoolWithAggregatesFilter<$PrismaModel = never> = {
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedBoolFilter<$PrismaModel>
   _max?: Prisma.NestedBoolFilter<$PrismaModel>
+}
+
+export type NestedEnumDirectoryProfileRequestTypeFilter<$PrismaModel = never> = {
+  equals?: $Enums.DirectoryProfileRequestType | Prisma.EnumDirectoryProfileRequestTypeFieldRefInput<$PrismaModel>
+  in?: $Enums.DirectoryProfileRequestType[] | Prisma.ListEnumDirectoryProfileRequestTypeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.DirectoryProfileRequestType[] | Prisma.ListEnumDirectoryProfileRequestTypeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumDirectoryProfileRequestTypeFilter<$PrismaModel> | $Enums.DirectoryProfileRequestType
+}
+
+export type NestedEnumDirectoryProfileRequestTypeWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.DirectoryProfileRequestType | Prisma.EnumDirectoryProfileRequestTypeFieldRefInput<$PrismaModel>
+  in?: $Enums.DirectoryProfileRequestType[] | Prisma.ListEnumDirectoryProfileRequestTypeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.DirectoryProfileRequestType[] | Prisma.ListEnumDirectoryProfileRequestTypeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumDirectoryProfileRequestTypeWithAggregatesFilter<$PrismaModel> | $Enums.DirectoryProfileRequestType
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumDirectoryProfileRequestTypeFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumDirectoryProfileRequestTypeFilter<$PrismaModel>
 }
 
 

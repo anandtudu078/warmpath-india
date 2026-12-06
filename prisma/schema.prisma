@@ -18,6 +18,11 @@ enum EmailDraftStatus {
   CANCELLED
 }
 
+enum DirectoryProfileRequestType {
+  CLAIM
+  REMOVE
+}
+
 model User {
   id                       String        @id @default(cuid())
   email                    String        @unique
@@ -120,4 +125,17 @@ model MeetingNote {
 
   @@index([userId, meetingAt])
   @@index([contactId, meetingAt])
+}
+
+model DirectoryProfileRequest {
+  id          String                     @id @default(cuid())
+  requestType DirectoryProfileRequestType
+  name        String
+  email       String
+  profileUrl  String?
+  message     String                     @db.Text
+  createdAt   DateTime                   @default(now())
+
+  @@index([createdAt])
+  @@index([email])
 }

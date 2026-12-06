@@ -28,34 +28,22 @@ const signals = ["BIT Sindri", "Fintech", "Next.js", "Bengaluru", "Product", "Al
 
 const exampleFeedback = [
   {
-    quote: "Scenario: An alumni overlap gives someone a natural first line to personalize in the Writing Studio.",
-    name: "Example persona 1",
-    role: "Product Manager",
+    context: "BIT Sindri · Fintech product",
+    before: "Hi, I’m looking for opportunities. Can you refer me?",
+    subject: "BIT Sindri · a fintech product question",
+    after: "Hi, I noticed our shared BIT Sindri connection. I’m exploring fintech product work and would value your perspective on building for Indian customers. Would you be open to a brief conversation?",
   },
   {
-    quote: "Scenario: A shared skill helps someone explain why they are reaching out and make a low-pressure ask.",
-    name: "Example persona 2",
-    role: "Software Engineer",
+    context: "Bengaluru · Next.js · Startup founder",
+    before: "Hello, I saw your profile and want to connect. Please let me know if you have any openings.",
+    subject: "A Bengaluru product-engineering question",
+    after: "Hi, I’m exploring product engineering with Next.js in Bengaluru. I saw your founder profile and would value your perspective on building early products locally. Would you be open to a short chat?",
   },
   {
-    quote: "Scenario: A fintech interest gives a founder a specific, relevant topic for a first conversation.",
-    name: "Example persona 3",
-    role: "Fintech Founder",
-  },
-  {
-    quote: "Scenario: A shared city can become a simple, genuine reason to introduce yourself.",
-    name: "Example persona 4",
-    role: "Data Analyst",
-  },
-  {
-    quote: "Scenario: Seeing the match signals first helps someone choose who to contact thoughtfully.",
-    name: "Example persona 5",
-    role: "MBA Candidate",
-  },
-  {
-    quote: "Scenario: A draft is a starting point; the user edits it in their own voice before sending.",
-    name: "Example persona 6",
-    role: "Product Designer",
+    context: "IIM Bangalore · B2B SaaS founder",
+    before: "Dear Sir/Madam, I am very impressed by your company and would like a referral. Please see my resume.",
+    subject: "IIM Bangalore · B2B SaaS go-to-market",
+    after: "Hi, I noticed our shared IIM Bangalore connection. I’m exploring B2B SaaS go-to-market and would value your perspective on early customer discovery at an Indian startup. Would you have time for a brief conversation?",
   },
 ];
 
@@ -290,7 +278,7 @@ export function LandingStory({ contacts }: { contacts: GlobalDirectoryContactPre
           <div className="story-footer-bottom">
             <Link href="/" className="story-footer-brand"><span>W</span> warmpath</Link>
             <p>Make the first hello feel less like a cold one.</p>
-            <nav aria-label="Legal links"><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link></nav>
+            <nav aria-label="Legal and directory links"><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/privacy#directory-removal">Claim or Remove Profile</Link></nav>
           </div>
         </footer>
       </section>
@@ -346,6 +334,7 @@ function RecruiterMarquee({ contacts }: { contacts: GlobalDirectoryContactPrevie
         ) : (
           <p className="story-marquee-empty">The public directory preview is temporarily unavailable. Please check back soon.</p>
         )}
+        <p className="story-recruiter-removal">Is this your profile? <Link href="/privacy#directory-removal">Claim or Remove Profile <ArrowRight size={14} aria-hidden="true" /></Link></p>
       </div>
     </div>
   );
@@ -355,18 +344,22 @@ function TestimonialsSection() {
   return (
     <section className="story-testimonials-section" aria-labelledby="story-testimonials-heading">
       <div className="story-section-heading">
-        <p className="story-section-eyebrow">SAMPLE OUTREACH SCENARIOS</p>
-        <h2 id="story-testimonials-heading">What a thoughtful first note might look like.</h2>
-        <p>These are editable illustrative placeholders, not tester feedback or endorsements. Replace them with real quotes only with the testers’ permission.</p>
+        <p className="story-section-eyebrow">BEFORE VS. AFTER</p>
+        <h2 id="story-testimonials-heading">Trade a cold ask for a reason to connect.</h2>
+        <p>Illustrative email copy based on the signals shown. Use only overlaps confirmed in your profile and the contact record.</p>
       </div>
       <div className="story-testimonials-grid">
-        {exampleFeedback.map((feedback) => (
-          <article className="story-testimonial-card" key={feedback.name}>
-            <span className="story-testimonial-label">ILLUSTRATIVE SCENARIO</span>
-            <p className="story-testimonial-scenario">{feedback.quote}</p>
-            <div className="story-testimonial-author">
-              <span className="story-testimonial-avatar" aria-hidden="true">{feedback.name.split(" ").map((part) => part[0]).join("")}</span>
-              <span><strong>{feedback.name}</strong><small>{feedback.role} · Hypothetical</small></span>
+        {exampleFeedback.map((example) => (
+          <article className="story-testimonial-card story-outreach-example" key={example.context}>
+            <span className="story-testimonial-label">EXAMPLE SETUP · {example.context}</span>
+            <div className="story-example-copy story-example-before">
+              <span>Before · Low context</span>
+              <p>{example.before}</p>
+            </div>
+            <div className="story-example-copy story-example-after">
+              <span>After · Signal grounded</span>
+              <p className="story-example-subject"><strong>Subject:</strong> {example.subject}</p>
+              <p>{example.after}</p>
             </div>
           </article>
         ))}

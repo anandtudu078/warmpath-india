@@ -21,3 +21,11 @@ export const EmailDraftStatus = {
 } as const
 
 export type EmailDraftStatus = (typeof EmailDraftStatus)[keyof typeof EmailDraftStatus]
+
+
+export const DirectoryProfileRequestType = {
+  CLAIM: 'CLAIM',
+  REMOVE: 'REMOVE'
+} as const
+
+export type DirectoryProfileRequestType = (typeof DirectoryProfileRequestType)[keyof typeof DirectoryProfileRequestType]

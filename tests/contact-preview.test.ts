@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildContactPreviewRows, buildGlobalDirectoryPreviews, getContactMonogram, maskContactEmail, type ContactPreviewSource, type GlobalDirectoryContactSource } from "../src/lib/contact-preview";
+import { buildContactPreviewRows, buildGlobalDirectoryPreviews, formatContactDisplayText, getContactMonogram, maskContactEmail, type ContactPreviewSource, type GlobalDirectoryContactSource } from "../src/lib/contact-preview";
 
 const demoContacts: ContactPreviewSource[] = [
   { name: "Alex Recruiter", email: "alex.recruiter@example.com", role: "Technical Recruiter", company: "Acme", location: "Bengaluru, India", school: "IIM Bangalore", interests: ["fintech"], tags: ["technology"] },
@@ -14,23 +14,61 @@ const demoContacts: ContactPreviewSource[] = [
 
 test("masks public preview addresses and creates circular-avatar monograms", () => {
   assert.equal(maskContactEmail("alex.recruiter@company.com"), "a***@company.com");
+  assert.equal(maskContactEmail("2someone@gmail.com"), "Email locked");
   assert.equal(maskContactEmail("not-an-email"), "***");
   assert.equal(getContactMonogram("Mina De Souza"), "MD");
+  assert.equal(formatContactDisplayText("MAYA SHAH · CTO @ RAZORPAY"), "Maya Shah · CTO @ Razorpay");
 });
 
 test("global directory previews expose only masked emails and omit example.com records", () => {
   const contacts: GlobalDirectoryContactSource[] = [
-    { id: "contact-1", name: "Asha Rao", role: "Founder", company: "Sample Labs", location: "Bengaluru, India", industry: "Fintech", skills: ["Payments"], email: "asha.rao@samplelabs.in", mxValid: true },
+    { id: "contact-1", name: "ASHA RAO", role: "FOUNDER", company: "SAMPLE LABS", location: "bengaluru, india", industry: "Fintech", skills: ["Payments"], email: "asha.rao@samplelabs.in", mxValid: true },
     { id: "contact-2", name: "Demo Contact", role: "Builder", company: "Example", location: "Global", industry: null, skills: [], email: "demo@example.com", mxValid: false },
+    { id: "contact-3", name: "Personal Email", role: "Founder", company: "Personal Startup", location: "Mumbai, India", industry: "Fintech", skills: [], email: "2person@gmail.com", mxValid: true },
   ];
 
   const previews = buildGlobalDirectoryPreviews(contacts);
   assert.equal(previews.length, 1);
   assert.equal(previews[0]?.maskedEmail, "a***@samplelabs.in");
   assert.equal(previews[0]?.initials, "AR");
+  assert.equal(previews[0]?.name, "Asha Rao");
+  assert.equal(previews[0]?.role, "Founder");
+  assert.equal(previews[0]?.company, "Sample Labs");
+  assert.equal(previews[0]?.location, "Bengaluru, India");
   assert.equal(previews[0]?.mxValid, true);
   assert.equal("email" in (previews[0] ?? {}), false);
   assert.ok(!JSON.stringify(previews).includes("asha.rao@samplelabs.in"));
+  assert.ok(!JSON.stringify(previews).includes("gmail.com"));
+});
+
+test("global directory previews deduplicate person identities and filter incomplete or low-signal entries", () => {
+  const contacts: GlobalDirectoryContactSource[] = [
+    { id: "first", name: "MAYA SHAH", role: "Founder", company: "Razorpay", location: "Bengaluru, India", industry: "Fintech", skills: ["Payments"], email: "maya@razorpay.com", mxValid: true },
+    { id: "duplicate", name: "Maya Shah", role: "CEO", company: "Another Company", location: "Mumbai, India", industry: "Technology", skills: ["SaaS"], email: "maya.shah@another.com", mxValid: true },
+    { id: "placeholder", name: "A builder", role: "GitHub Contributor", company: "Not listed", location: "Delhi, India", industry: null, skills: [], email: "builder@github.com", mxValid: true },
+    { id: "investor", name: "An Investor", role: "Investment Director", company: "Growth Capital", location: "Mumbai, India", industry: "Finance", skills: [], email: "investor@growthcapital.in", mxValid: true },
+    { id: "not-india", name: "Sam Builder", role: "Founder", company: "Global Startup", location: "London", industry: "Technology", skills: [], email: "sam@global.example", mxValid: true },
+  ];
+
+  const previews = buildGlobalDirectoryPreviews(contacts);
+  assert.equal(previews.length, 1);
+  assert.equal(previews[0]?.id, "first");
+  assert.equal(new Set(previews.map(({ name }) => name.toLowerCase())).size, previews.length);
+});
+
+test("global directory previews keep at most eight unique high-signal records", () => {
+  const contacts = Array.from({ length: 10 }, (_, index): GlobalDirectoryContactSource => ({
+    id: `contact-${index}`,
+    name: `Builder ${index}`,
+    role: "Founder",
+    company: `Startup ${index}`,
+    location: "Bengaluru, India",
+    industry: "Technology",
+    skills: ["Product"],
+    email: `builder${index}@startup${index}.in`,
+    mxValid: true,
+  }));
+  assert.equal(buildGlobalDirectoryPreviews(contacts).length, 8);
 });
 
 test("preview rows include unique India-based operators and exclude investors or global placeholders", () => {

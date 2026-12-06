@@ -55,7 +55,8 @@ export const ModelName = {
   UserProfile: 'UserProfile',
   Contact: 'Contact',
   EmailDraft: 'EmailDraft',
-  MeetingNote: 'MeetingNote'
+  MeetingNote: 'MeetingNote',
+  DirectoryProfileRequest: 'DirectoryProfileRequest'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -164,6 +165,19 @@ export const MeetingNoteScalarFieldEnum = {
 } as const
 
 export type MeetingNoteScalarFieldEnum = (typeof MeetingNoteScalarFieldEnum)[keyof typeof MeetingNoteScalarFieldEnum]
+
+
+export const DirectoryProfileRequestScalarFieldEnum = {
+  id: 'id',
+  requestType: 'requestType',
+  name: 'name',
+  email: 'email',
+  profileUrl: 'profileUrl',
+  message: 'message',
+  createdAt: 'createdAt'
+} as const
+
+export type DirectoryProfileRequestScalarFieldEnum = (typeof DirectoryProfileRequestScalarFieldEnum)[keyof typeof DirectoryProfileRequestScalarFieldEnum]
 
 
 export const SortOrder = {

@@ -401,7 +401,8 @@ export const ModelName = {
   UserProfile: 'UserProfile',
   Contact: 'Contact',
   EmailDraft: 'EmailDraft',
-  MeetingNote: 'MeetingNote'
+  MeetingNote: 'MeetingNote',
+  DirectoryProfileRequest: 'DirectoryProfileRequest'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -417,7 +418,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "userProfile" | "contact" | "emailDraft" | "meetingNote"
+    modelProps: "user" | "userProfile" | "contact" | "emailDraft" | "meetingNote" | "directoryProfileRequest"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -791,6 +792,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    DirectoryProfileRequest: {
+      payload: Prisma.$DirectoryProfileRequestPayload<ExtArgs>
+      fields: Prisma.DirectoryProfileRequestFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.DirectoryProfileRequestFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DirectoryProfileRequestPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.DirectoryProfileRequestFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DirectoryProfileRequestPayload>
+        }
+        findFirst: {
+          args: Prisma.DirectoryProfileRequestFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DirectoryProfileRequestPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.DirectoryProfileRequestFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DirectoryProfileRequestPayload>
+        }
+        findMany: {
+          args: Prisma.DirectoryProfileRequestFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DirectoryProfileRequestPayload>[]
+        }
+        create: {
+          args: Prisma.DirectoryProfileRequestCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DirectoryProfileRequestPayload>
+        }
+        createMany: {
+          args: Prisma.DirectoryProfileRequestCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.DirectoryProfileRequestCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DirectoryProfileRequestPayload>[]
+        }
+        delete: {
+          args: Prisma.DirectoryProfileRequestDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DirectoryProfileRequestPayload>
+        }
+        update: {
+          args: Prisma.DirectoryProfileRequestUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DirectoryProfileRequestPayload>
+        }
+        deleteMany: {
+          args: Prisma.DirectoryProfileRequestDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.DirectoryProfileRequestUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.DirectoryProfileRequestUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DirectoryProfileRequestPayload>[]
+        }
+        upsert: {
+          args: Prisma.DirectoryProfileRequestUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DirectoryProfileRequestPayload>
+        }
+        aggregate: {
+          args: Prisma.DirectoryProfileRequestAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateDirectoryProfileRequest>
+        }
+        groupBy: {
+          args: Prisma.DirectoryProfileRequestGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DirectoryProfileRequestGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.DirectoryProfileRequestCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DirectoryProfileRequestCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -920,6 +995,19 @@ export const MeetingNoteScalarFieldEnum = {
 } as const
 
 export type MeetingNoteScalarFieldEnum = (typeof MeetingNoteScalarFieldEnum)[keyof typeof MeetingNoteScalarFieldEnum]
+
+
+export const DirectoryProfileRequestScalarFieldEnum = {
+  id: 'id',
+  requestType: 'requestType',
+  name: 'name',
+  email: 'email',
+  profileUrl: 'profileUrl',
+  message: 'message',
+  createdAt: 'createdAt'
+} as const
+
+export type DirectoryProfileRequestScalarFieldEnum = (typeof DirectoryProfileRequestScalarFieldEnum)[keyof typeof DirectoryProfileRequestScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -1057,6 +1145,20 @@ export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'In
  * Reference to a field of type 'Int[]'
  */
 export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
+    
+
+
+/**
+ * Reference to a field of type 'DirectoryProfileRequestType'
+ */
+export type EnumDirectoryProfileRequestTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DirectoryProfileRequestType'>
+    
+
+
+/**
+ * Reference to a field of type 'DirectoryProfileRequestType[]'
+ */
+export type ListEnumDirectoryProfileRequestTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DirectoryProfileRequestType[]'>
     
 
 
@@ -1229,6 +1331,7 @@ export type GlobalOmitConfig = {
   contact?: Prisma.ContactOmit
   emailDraft?: Prisma.EmailDraftOmit
   meetingNote?: Prisma.MeetingNoteOmit
+  directoryProfileRequest?: Prisma.DirectoryProfileRequestOmit
 }
 
 /* Types for Logging */
