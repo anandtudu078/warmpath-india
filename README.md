@@ -14,6 +14,29 @@
 
 Google sign-in requests identity scopes only (`openid`, `email`, and `profile`). Calendar events are created with a Google Calendar template link or a local `.ics` download; WarmPath does not request restricted Google Calendar scopes.
 
+## Email Discovery, Verification, Limitations & Scaling Costs
+
+The **Find & verify email** panel in **Add contact** generates four common formats for a person and company domain: `first@domain`, `first.last@domain`, `f.last@domain`, and `firstlast@domain`. It ranks those candidates using these public signals:
+
+1. A DNS MX lookup confirms whether the domain advertises mail servers and labels familiar Google Workspace, Microsoft 365, and Zoho MX hosts; unrecognized valid MX hosts are labeled Custom SMTP.
+2. If the domain has a public IPv4 address, the service may fetch `https://domain/` and `https://domain/contact` to see whether the exact candidate is published. Requests use HTTPS, pin to a resolved public IPv4 address (private/reserved addresses are refused), do not follow redirects, send no cookies, allow only text content, cap the response at 128 KiB, and abort after 2.5 seconds.
+3. Each candidate gets a Gravatar lookup using its MD5 hash and `?d=404`, with a 2-second timeout. An avatar is only a weak profile signal, not proof the mailbox is active.
+
+The 0–100 confidence score combines the candidate-format prior with MX, exact public-page, and Gravatar signals. It is a ranking aid—not a deliverability guarantee, mailbox check, identity proof, or consent to contact. WarmPath does not send SMTP `VRFY`/`RCPT TO` probes, and discovery results are only persisted as a contact after the user chooses **Use this email**.
+
+**Catch-all and serverless limitation:** a catch-all domain accepts mail for both real and nonexistent recipients, so MX and public-page checks cannot distinguish them. Reliable catch-all detection usually needs controlled SMTP dialogue or a provider’s verification API. Serverless platforms commonly block outbound SMTP port 25, and this feature intentionally does not probe recipient mailboxes or attempt to bypass those restrictions. For large-scale verified lists, use a compliant provider API with permission, consent, rate-limit, retention, and opt-out controls; none is bundled here.
+
+**Scaling model (one discovery operation per person):** each operation performs one MX lookup, at most two company-page requests, at most four Gravatar checks, and one app-function invocation. Therefore 1,000 people mean 1,000 MX lookups, up to 2,000 page requests, up to 4,000 Gravatar requests, and 1,000 invocations; 100,000 people mean 100,000, 200,000, 400,000, and 100,000 respectively. External DNS, company websites, and Gravatar have no paid API charge in this implementation; they may rate-limit or change availability.
+
+For a reproducible **marginal compute estimate**, assume one 2 GB Vercel function instance per operation, 2.5 seconds of provisioned lifetime, 100 ms of active CPU, no retries, and Singapore (`sin1`) rates of `$0.160` per CPU-hour, `$0.0133` per GB-hour, and `$0.60` per million invocations. This gives approximately `$0.00002352` per operation: `2 × 2.5/3600 × $0.0133` memory + `0.1/3600 × $0.160` CPU + `$0.60/1,000,000` invocation.
+
+| Volume | Compute estimate | DNS MX | Company pages (max) | Gravatar (max) | Function invocations |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1,000 contacts | `$0.02352` (~`$0.024`) | 1,000 | 2,000 | 4,000 | 1,000 |
+| 100,000 contacts | `$2.35167` (~`$2.35`) | 100,000 | 200,000 | 400,000 | 100,000 |
+
+These are modeled marginal function charges, **not a guaranteed invoice**: Vercel Fluid Compute memory is shared across concurrent requests and billed over instance lifetime; actual region, concurrency, retries, function allocation, and timeouts change the result. The estimate excludes the hosting plan/base fee, other app usage, data transfer, and any paid verification vendor. Vercel plan allowances or monthly usage credits may offset metered charges. See the [official Fluid Compute pricing](https://vercel.com/docs/functions/usage-and-pricing) and monitor actual usage before scaling.
+
 ## System architecture
 
 - **Web app:** Next.js App Router with server-rendered pages for authenticated data access and client components for contact selection, review, and pipeline interactions.

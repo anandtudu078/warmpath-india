@@ -1,21 +1,33 @@
 "use client";
 
-import { useState, type FormEvent, type ChangeEvent } from "react";
+import { useRef, useState, type FormEvent, type ChangeEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Building2, Check, MapPin, Plus, School, Sparkles, Upload, X } from "lucide-react";
+import { ArrowRight, Building2, Check, MapPin, Plus, School, Search, ShieldCheck, Sparkles, Upload, X } from "lucide-react";
 import type { RankedContact } from "@/lib/contact-matching";
 import { getContactMonogram } from "@/lib/contact-preview";
 import { DEFAULT_EMAIL_TEMPLATE_SETTINGS, EMAIL_TEMPLATE_STORAGE_KEY, parseEmailTemplateSettings } from "@/lib/email-template";
 import { ContactProfileDrawer } from "@/app/contacts/ContactProfileDrawer";
 
+type DiscoveryCandidate = {
+  email: string;
+  pattern: string;
+  confidence: number;
+  mxValid: boolean;
+  provider: string;
+  signals: string[];
+};
+
 export function ContactList({ contacts, pendingReviewCount }: { contacts: RankedContact[]; pendingReviewCount: number }) {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [profileContact, setProfileContact] = useState<RankedContact | null>(null);
-  const [busyAction, setBusyAction] = useState<"contact" | "csv" | "drafts" | null>(null);
+  const [busyAction, setBusyAction] = useState<"contact" | "csv" | "discover" | "drafts" | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [discoveryCandidates, setDiscoveryCandidates] = useState<DiscoveryCandidate[]>([]);
+  const [discoveryNotice, setDiscoveryNotice] = useState("");
+  const addContactFormRef = useRef<HTMLFormElement>(null);
   const router = useRouter();
   const isBusy = busyAction !== null;
   const strongMatches = contacts.filter((contact) => contact.score >= 40).length;
@@ -34,13 +46,10 @@ export function ContactList({ contacts, pendingReviewCount }: { contacts: Ranked
     });
   }
 
-  async function addContact(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function saveContact(values: FormData) {
     setError("");
     setMessage("");
     setBusyAction("contact");
-    const form = event.currentTarget;
-    const values = new FormData(form);
 
     try {
       const response = await fetch("/api/contacts", {
@@ -68,13 +77,82 @@ export function ContactList({ contacts, pendingReviewCount }: { contacts: Ranked
 
       setIsAddOpen(false);
       setMessage("Contact added to your private connections.");
-      form.reset();
+      addContactFormRef.current?.reset();
+      setDiscoveryCandidates([]);
+      setDiscoveryNotice("");
       router.refresh();
     } catch {
       setError("A network issue interrupted saving this contact.");
     } finally {
       setBusyAction(null);
     }
+  }
+
+  async function addContact(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    await saveContact(new FormData(event.currentTarget));
+  }
+
+  async function discoverEmail() {
+    const form = addContactFormRef.current;
+    if (!form) return;
+
+    const values = new FormData(form);
+    setError("");
+    setDiscoveryCandidates([]);
+    setDiscoveryNotice("");
+    setBusyAction("discover");
+
+    try {
+      const response = await fetch("/api/contacts/discover", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          firstName: values.get("discoverFirstName"),
+          lastName: values.get("discoverLastName"),
+          domain: values.get("discoverDomain"),
+          role: values.get("role"),
+          company: values.get("company"),
+        }),
+      });
+      const result = await response.json() as {
+        candidates?: DiscoveryCandidate[];
+        notice?: string;
+        error?: string;
+      };
+
+      if (!response.ok) {
+        setError(result.error ?? "Email patterns could not be discovered.");
+        return;
+      }
+
+      setDiscoveryCandidates(result.candidates ?? []);
+      setDiscoveryNotice(result.notice ?? "");
+    } catch {
+      setError("A network issue interrupted email discovery.");
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleDiscoveredEmail(email: string) {
+    const form = addContactFormRef.current;
+    if (!form) return;
+
+    const values = new FormData(form);
+    const discoveredName = [values.get("discoverFirstName"), values.get("discoverLastName")]
+      .filter((value): value is string => typeof value === "string" && Boolean(value.trim()))
+      .join(" ");
+    const name = String(values.get("name") ?? "").trim() || discoveredName;
+    values.set("name", name);
+    values.set("email", email);
+
+    const nameField = form.elements.namedItem("name");
+    const emailField = form.elements.namedItem("email");
+    if (nameField instanceof HTMLInputElement) nameField.value = name;
+    if (emailField instanceof HTMLInputElement) emailField.value = email;
+
+    await saveContact(values);
   }
 
   async function importCsv(event: ChangeEvent<HTMLInputElement>) {
@@ -221,7 +299,7 @@ export function ContactList({ contacts, pendingReviewCount }: { contacts: Ranked
         <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-slate-950/40 p-4" role="presentation" onMouseDown={(event) => {
           if (event.target === event.currentTarget) setIsAddOpen(false);
         }}>
-          <section role="dialog" aria-modal="true" aria-labelledby="add-contact-title" className="my-6 w-full max-w-2xl rounded-3xl bg-white p-6 shadow-2xl sm:p-8">
+          <section role="dialog" aria-modal="true" aria-labelledby="add-contact-title" className="add-contact-dialog my-6 w-full max-w-2xl rounded-3xl p-6 shadow-2xl sm:p-8">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-800">Your connections</p>
@@ -230,7 +308,45 @@ export function ContactList({ contacts, pendingReviewCount }: { contacts: Ranked
               </div>
               <button type="button" onClick={() => setIsAddOpen(false)} aria-label="Close add contact form" className="grid h-9 w-9 place-items-center rounded-full text-slate-500 hover:bg-slate-100"><X size={18} /></button>
             </div>
-            <form onSubmit={addContact} className="mt-6 grid gap-4 sm:grid-cols-2">
+            <form ref={addContactFormRef} onSubmit={addContact} className="mt-6 grid gap-4 sm:grid-cols-2">
+              <section className="contact-discovery-panel sm:col-span-2" aria-labelledby="discover-email-title">
+                <div className="flex items-start gap-3">
+                  <span className="contact-discovery-icon" aria-hidden="true"><Search size={17} /></span>
+                  <div className="min-w-0 flex-1">
+                    <h3 id="discover-email-title" className="text-sm font-semibold">Find &amp; verify email</h3>
+                    <p className="mt-1 text-xs leading-relaxed">Check domain mail records, public company pages, and Gravatar profile signals. These signals do not guarantee delivery.</p>
+                  </div>
+                </div>
+                <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                  <DiscoveryField label="First name" name="discoverFirstName" placeholder="Priya" />
+                  <DiscoveryField label="Last name" name="discoverLastName" placeholder="Nair" />
+                  <DiscoveryField label="Company domain" name="discoverDomain" placeholder="company.com" />
+                </div>
+                <button type="button" onClick={() => { void discoverEmail(); }} disabled={isBusy} aria-busy={busyAction === "discover"} className="mt-3 inline-flex h-10 items-center gap-2 rounded-full bg-emerald-900 px-4 text-xs font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50">
+                  <Search size={14} /> {busyAction === "discover" ? "Checking public signals…" : "Discover email"}
+                </button>
+                {discoveryCandidates.length > 0 && (
+                  <div className="contact-discovery-results mt-4" aria-live="polite">
+                    {discoveryCandidates.map((candidate) => (
+                      <article key={candidate.email} className="contact-discovery-result">
+                        <div className="flex min-w-0 flex-wrap items-center gap-2">
+                          <strong className="min-w-0 break-all text-sm">{candidate.email}</strong>
+                          <span className="contact-discovery-badge">{candidate.confidence}% confidence</span>
+                          <span className={`contact-discovery-badge ${candidate.mxValid ? "is-positive" : "is-muted"}`}>
+                            {candidate.mxValid ? "MX valid" : "No MX"}
+                          </span>
+                          {candidate.provider !== "Unknown" && <span className="contact-discovery-badge">{candidate.provider}</span>}
+                        </div>
+                        <p className="mt-2 text-xs leading-relaxed">{candidate.signals.join(" · ")}</p>
+                        <button type="button" onClick={() => { void handleDiscoveredEmail(candidate.email); }} disabled={isBusy} className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-full border border-emerald-800/20 px-3 text-xs font-semibold text-emerald-900 transition hover:border-emerald-800 disabled:opacity-50">
+                          <ShieldCheck size={14} /> {busyAction === "contact" ? "Saving…" : "Use this email"}
+                        </button>
+                      </article>
+                    ))}
+                    {discoveryNotice && <p className="mt-3 text-[11px] leading-relaxed">{discoveryNotice}</p>}
+                  </div>
+                )}
+              </section>
               <ContactField label="Name" name="name" required />
               <ContactField label="Email" name="email" type="email" required />
               <ContactField label="Role" name="role" />
@@ -367,6 +483,21 @@ function WarmthRing({ score }: { score: number }) {
       </svg>
       <span className="tabular-nums text-xs font-bold text-emerald-950" aria-hidden="true">{score}</span>
     </span>
+  );
+}
+
+function DiscoveryField({ label, name, placeholder }: { label: string; name: string; placeholder: string }) {
+  return (
+    <label className="contact-discovery-field">
+      {label}
+      <input
+        name={name}
+        type="text"
+        maxLength={name === "discoverDomain" ? 253 : 100}
+        autoComplete="off"
+        placeholder={placeholder}
+      />
+    </label>
   );
 }
 
