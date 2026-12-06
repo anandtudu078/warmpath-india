@@ -1,11 +1,12 @@
 "use client";
 
-import { useRef, useState, type FormEvent, type ChangeEvent } from "react";
+import { useMemo, useRef, useState, type FormEvent, type ChangeEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Building2, Check, MapPin, Plus, Radar, School, Search, ShieldCheck, Sparkles, Upload, X } from "lucide-react";
 import type { RankedContact } from "@/lib/contact-matching";
 import { getContactMonogram } from "@/lib/contact-preview";
+import { DISCOVERY_FOCUSES, DISCOVERY_REGIONS, matchesContactRegion, matchesContactRole, type ContactRegionFilter, type DiscoveryFocus, type DiscoveryRegion } from "@/lib/contact-region";
 import { DEFAULT_EMAIL_TEMPLATE_SETTINGS, EMAIL_TEMPLATE_STORAGE_KEY, parseEmailTemplateSettings } from "@/lib/email-template";
 import { ContactProfileDrawer } from "@/app/contacts/ContactProfileDrawer";
 
@@ -18,8 +19,13 @@ type DiscoveryCandidate = {
   signals: string[];
 };
 
-export function ContactList({ contacts, pendingReviewCount }: { contacts: RankedContact[]; pendingReviewCount: number }) {
+export function ContactList({ contacts, pendingReviewCount, defaultRegion }: { contacts: RankedContact[]; pendingReviewCount: number; defaultRegion: DiscoveryRegion }) {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [discoveryRegion, setDiscoveryRegion] = useState<DiscoveryRegion>(defaultRegion);
+  const [discoveryFocus, setDiscoveryFocus] = useState<DiscoveryFocus>("All");
+  const [regionFilter, setRegionFilter] = useState<ContactRegionFilter>("All Regions");
+  const [roleFilter, setRoleFilter] = useState<DiscoveryFocus>("All");
+  const [searchQuery, setSearchQuery] = useState("");
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [profileContact, setProfileContact] = useState<RankedContact | null>(null);
   const [busyAction, setBusyAction] = useState<"contact" | "csv" | "discover" | "auto-discover" | "drafts" | null>(null);
@@ -31,6 +37,26 @@ export function ContactList({ contacts, pendingReviewCount }: { contacts: Ranked
   const router = useRouter();
   const isBusy = busyAction !== null;
   const strongMatches = contacts.filter((contact) => contact.score >= 40).length;
+  const filteredContacts = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    return contacts.filter((contact) => {
+      const searchableText = [
+        contact.name,
+        contact.company,
+        contact.role,
+        contact.location,
+        contact.school,
+        contact.industry ?? "",
+        contact.email,
+        ...contact.skills,
+        ...contact.interests,
+        ...contact.tags,
+      ].join(" ").toLowerCase();
+      return (!query || searchableText.includes(query))
+        && matchesContactRegion(contact.location, regionFilter)
+        && matchesContactRole(contact.role, roleFilter);
+    });
+  }, [contacts, regionFilter, roleFilter, searchQuery]);
 
   function toggleContact(contactId: string) {
     setSelectedIds((current) => {
@@ -141,7 +167,11 @@ export function ContactList({ contacts, pendingReviewCount }: { contacts: Ranked
     setBusyAction("auto-discover");
 
     try {
-      const response = await fetch("/api/contacts/auto-discover", { method: "POST" });
+      const response = await fetch("/api/contacts/auto-discover", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ region: discoveryRegion, focus: discoveryFocus }),
+      });
       const result = await response.json() as { count?: number; message?: string; error?: string };
 
       if (!response.ok) {
@@ -302,6 +332,18 @@ export function ContactList({ contacts, pendingReviewCount }: { contacts: Ranked
       <div id="contact-list" className="mb-5 flex flex-wrap items-center justify-between gap-3 scroll-mt-24">
         <p className="text-sm text-slate-500">Ranked by shared background, location, and interests</p>
         <div className="flex flex-wrap items-center gap-2">
+          <label className="flex h-10 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600">
+            Region
+            <select aria-label="Discovery region" value={discoveryRegion} onChange={(event) => setDiscoveryRegion(event.target.value as DiscoveryRegion)} disabled={isBusy} className="max-w-20 bg-transparent text-xs font-semibold text-slate-800 outline-none">
+              {DISCOVERY_REGIONS.map((region) => <option key={region} value={region}>{region}</option>)}
+            </select>
+          </label>
+          <label className="flex h-10 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600">
+            Focus
+            <select aria-label="Discovery focus" value={discoveryFocus} onChange={(event) => setDiscoveryFocus(event.target.value as DiscoveryFocus)} disabled={isBusy} className="max-w-36 bg-transparent text-xs font-semibold text-slate-800 outline-none">
+              {DISCOVERY_FOCUSES.map((focus) => <option key={focus} value={focus}>{focus}</option>)}
+            </select>
+          </label>
           <button type="button" onClick={() => setIsAddOpen(true)} disabled={isBusy} className="inline-flex h-10 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:border-emerald-700 hover:text-emerald-900 disabled:cursor-not-allowed disabled:opacity-50">
             <Plus size={16} /> Add contact
           </button>
@@ -327,6 +369,35 @@ export function ContactList({ contacts, pendingReviewCount }: { contacts: Ranked
           {error || message}
         </p>
       )}
+
+      <section className="mb-5 rounded-3xl border border-slate-200 bg-white p-4 sm:p-5" aria-label="Search and filter contacts">
+        <label className="relative block">
+          <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder="Search by name, company, startup, or skill..."
+            aria-label="Search contacts by name, company, startup, or skill"
+            className="h-12 w-full rounded-2xl border border-slate-200 bg-transparent pl-11 pr-4 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-700 focus:ring-4 focus:ring-emerald-900/5"
+          />
+        </label>
+        <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
+          <FilterPills
+            label="Region"
+            options={["All Regions", "India", "Global"]}
+            selected={regionFilter}
+            onSelect={(value) => setRegionFilter(value as ContactRegionFilter)}
+          />
+          <FilterPills
+            label="Role"
+            options={[...DISCOVERY_FOCUSES]}
+            selected={roleFilter}
+            onSelect={(value) => setRoleFilter(value as DiscoveryFocus)}
+          />
+          <p className="ml-auto text-xs text-slate-500" aria-live="polite">Showing {filteredContacts.length} of {contacts.length}</p>
+        </div>
+      </section>
 
       {isAddOpen && (
         <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-slate-950/40 p-4" role="presentation" onMouseDown={(event) => {
@@ -405,8 +476,13 @@ export function ContactList({ contacts, pendingReviewCount }: { contacts: Ranked
           <p className="font-semibold text-slate-900">No contacts are available yet.</p>
           <p className="mt-2 text-sm text-slate-500">Add a contact or import your CSV to start finding warm connections.</p>
         </section>
+      ) : filteredContacts.length === 0 ? (
+        <section className="rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center">
+          <p className="font-semibold text-slate-900">No connections match these filters.</p>
+          <p className="mt-2 text-sm text-slate-500">Try another region or role, or search for a different company or skill.</p>
+        </section>
       ) : <div className="space-y-3">
-        {contacts.map((contact, index) => {
+        {filteredContacts.map((contact, index) => {
           const isSelected = selectedIds.has(contact.id);
           const discoverySource = contact.source?.includes("AUTO_GITHUB")
             ? contact.source.includes("AUTO_COMPANY") ? "Company site + GitHub" : "GitHub public profile"
@@ -567,5 +643,34 @@ function ContactField({
         className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-emerald-700 focus:ring-4 focus:ring-emerald-900/5"
       />
     </label>
+  );
+}
+
+function FilterPills({
+  label,
+  options,
+  selected,
+  onSelect,
+}: {
+  label: string;
+  options: string[];
+  selected: string;
+  onSelect: (value: string) => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={`${label} filters`}>
+      <span className="mr-1 text-xs font-semibold text-slate-500">{label}</span>
+      {options.map((option) => (
+        <button
+          key={option}
+          type="button"
+          aria-pressed={selected === option}
+          onClick={() => onSelect(option)}
+          className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${selected === option ? "bg-emerald-900 text-white" : "border border-slate-200 bg-white text-slate-600 hover:border-emerald-700 hover:text-emerald-900"}`}
+        >
+          {option}
+        </button>
+      ))}
+    </div>
   );
 }

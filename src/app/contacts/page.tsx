@@ -9,6 +9,7 @@ import { rankContacts } from "@/lib/contact-matching";
 import { parseProfileTraits } from "@/lib/profile-traits";
 import { prisma } from "@/lib/prisma";
 import { buildContactPreviewRows } from "@/lib/contact-preview";
+import { defaultDiscoveryRegion } from "@/lib/contact-region";
 import { ContactList } from "@/app/contacts/ContactList";
 import { ContactPreviewMarquee } from "@/app/contacts/ContactPreviewMarquee";
 
@@ -167,7 +168,7 @@ async function ContactsContent() {
           </div>
         </div>
 
-        <ContactList contacts={rankedContacts} pendingReviewCount={pendingReviewCount} />
+        <ContactList contacts={rankedContacts} pendingReviewCount={pendingReviewCount} defaultRegion={defaultDiscoveryRegion(traits.city)} />
       </main>
     </div>
   );
