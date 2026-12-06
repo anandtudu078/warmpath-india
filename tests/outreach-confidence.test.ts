@@ -13,6 +13,34 @@ test("scores concise messages with a shared hook and clean language as fully con
   assert.deepEqual(result.checks, { concise: true, sharedHook: true, cleanLanguage: true });
 });
 
+test("recognizes individual shared-signal tokens from the match reason", () => {
+  const result = assessOutreachConfidence({
+    subject: "A quick introduction",
+    body: "I noticed Wharton brought us onto a similar path.",
+    badges: [],
+    matchReason: "Shared signals: School: Wharton School; Company: Temasek; City: Singapore.",
+  });
+
+  assert.equal(result.checks.sharedHook, true);
+  assert.equal(result.score, 100);
+});
+
+test("recognizes a single shared badge token without matching generic signal labels", () => {
+  const shared = assessOutreachConfidence({
+    subject: "Temasek and fintech",
+    body: "Would you be open to a short conversation?",
+    badges: ["Company · Temasek Holdings", "Industry · Fintech"],
+  });
+  const genericOnly = assessOutreachConfidence({
+    subject: "A school connection",
+    body: "I would love to connect about your company.",
+    badges: ["School · Wharton", "Company · Temasek"],
+  });
+
+  assert.equal(shared.checks.sharedHook, true);
+  assert.equal(genericOnly.checks.sharedHook, false);
+});
+
 test("flags long copy, missing shared context, and common spam-trigger phrases", () => {
   const result = assessOutreachConfidence({
     subject: "Urgent offer",

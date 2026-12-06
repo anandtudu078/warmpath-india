@@ -218,7 +218,7 @@ export function ReviewQueue({ drafts, hasResume, smtpEmail: initialSmtpEmail, ha
       </section>
 
       <section className="review-studio" aria-label="Draft writing studio">
-        <aside className="review-queue-column" aria-label="Draft queue">
+        <aside className="review-queue-column min-w-0 overflow-hidden lg:w-[320px] shrink-0" aria-label="Draft queue">
           <div className="review-queue-heading">
             <div>
               <p className="review-queue-kicker">Your letters</p>
@@ -237,12 +237,12 @@ export function ReviewQueue({ drafts, hasResume, smtpEmail: initialSmtpEmail, ha
               >
                 <span className="review-queue-avatar" aria-hidden="true">{getContactMonogram(draft.contact.name)}</span>
                 <span className="review-queue-copy">
-                  <span className="review-queue-person">{draft.contact.name}</span>
-                  <span className="review-queue-role">{draft.contact.role} · {draft.contact.company}</span>
+                  <span className="review-queue-person truncate max-w-full">{draft.contact.name}</span>
+                  <span className="review-queue-role truncate max-w-full">{draft.contact.role} · {draft.contact.company}</span>
                   <span className="review-queue-snippet">{draft.subject || draft.body}</span>
                   <span className="review-queue-meta">
                     <span className={`review-queue-status${draft.status === "SCHEDULED" ? " is-scheduled" : ""}`}>{draft.status === "SCHEDULED" ? "Scheduled" : "Needs review"}</span>
-                    {draft.badges[0] && <span className="review-queue-match">{draft.badges[0]}</span>}
+                    {draft.badges[0] && <span className="review-queue-match truncate max-w-full">{draft.badges[0]}</span>}
                   </span>
                 </span>
               </button>
@@ -314,7 +314,7 @@ function DraftCard({
   const [notice, setNotice] = useState("");
 
   const editedDraft = { recipientEmail, subject, body, attachResume };
-  const confidence = assessOutreachConfidence({ subject, body, badges: draft.badges });
+  const confidence = assessOutreachConfidence({ subject, body, badges: draft.badges, matchReason: draft.matchReason });
 
   async function refineDraft(tone: "warmer" | "shorter" | "builder") {
     setToneBusy(tone);
@@ -488,7 +488,7 @@ function DraftCard({
         </div>
       )}
 
-      <div className="review-editor-grid mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(260px,0.8fr)]">
+      <div className="review-editor-grid mt-5 grid items-start gap-5">
         <div className="grid gap-4">
           <label className="review-field-label text-sm font-medium text-slate-700">To
             <input type="email" required maxLength={254} value={recipientEmail} onChange={(event) => setRecipientEmail(event.target.value)} className="review-input mt-1.5 h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-emerald-700 focus:ring-4 focus:ring-emerald-900/5" />
@@ -499,6 +499,42 @@ function DraftCard({
           <label className="review-field-label text-sm font-medium text-slate-700">Message
             <textarea required maxLength={20_000} rows={12} value={body} onChange={(event) => setBody(event.target.value)} className="review-input review-body-input mt-1.5 w-full resize-y rounded-xl border border-slate-200 px-4 py-4 text-sm leading-7 outline-none focus:border-emerald-700 focus:ring-4 focus:ring-emerald-900/5" />
           </label>
+          <section className="review-confidence-strip" aria-live="polite">
+            <div className="review-confidence-overview">
+              <ConfidenceRing score={confidence.score} />
+              <div className="min-w-0">
+                <h3 className="font-semibold text-slate-950">Outreach confidence</h3>
+                <p className="mt-1 text-xs leading-5 text-slate-500">Quality check, not a guarantee of delivery.</p>
+              </div>
+            </div>
+            <div className="review-confidence-pills">
+              <span className={`review-metric-pill${confidence.checks.concise ? " is-good" : " is-warning"}`}><span className="tabular-nums">{confidence.wordCount}/95</span> words</span>
+              <span className={`review-metric-pill${confidence.checks.cleanLanguage ? " is-good" : " is-warning"}`}>{confidence.spamWords.length} spam triggers</span>
+              <span className={`review-metric-pill${confidence.checks.sharedHook ? " is-good" : " is-warning"}`}>{confidence.checks.sharedHook ? "Shared connection found" : "Add a shared connection"}</span>
+            </div>
+            <div className="review-confidence-checks">
+              <ConfidenceCheck passed={confidence.checks.concise} label="Concise email" />
+              <ConfidenceCheck passed={confidence.checks.sharedHook} label="Includes a shared connection" />
+              <ConfidenceCheck passed={confidence.checks.cleanLanguage} label="No common spam-trigger words" />
+            </div>
+            {confidence.spamWords.length > 0 && <p className="text-xs text-rose-700">Review: {confidence.spamWords.join(", ")}</p>}
+          </section>
+
+          <details className="review-preview-accordion">
+            <summary>
+              <span>Gmail · Mobile preview</span>
+              <span className="review-preview-live">Live preview</span>
+            </summary>
+            <section className="review-preview-card" aria-label="Live Gmail mobile preview">
+              <div className="space-y-2 p-4">
+                <p className="truncate text-xs text-slate-500">To: {recipientEmail || "recipient@example.com"}</p>
+                <p className="line-clamp-2 text-sm font-semibold text-slate-900">{subject || "Your subject line"}</p>
+                <p className="line-clamp-5 whitespace-pre-line text-xs leading-5 text-slate-600">{body || "Your message will appear here as you write."}</p>
+                <p className="pt-1 text-[10px] text-slate-400">Preview updates as you edit</p>
+              </div>
+            </section>
+          </details>
+
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Quick tone</p>
             <div className="mt-2 flex flex-wrap gap-2">
@@ -515,41 +551,6 @@ function DraftCard({
             Attach resume PDF
           </label>
           {!hasResume && <p className="-mt-3 text-xs text-slate-400">Add a PDF in Your story before attaching your resume.</p>}
-        </div>
-
-        <div className="grid gap-4">
-          <section className="review-side-card rounded-2xl border border-slate-200 bg-slate-50 p-4" aria-live="polite">
-            <div className="flex items-center gap-3">
-              <ConfidenceRing score={confidence.score} />
-              <div>
-                <h3 className="font-semibold text-slate-950">Outreach confidence</h3>
-                <p className="mt-1 text-xs leading-5 text-slate-500">A quick quality check, not a guarantee of delivery.</p>
-              </div>
-            </div>
-            <div className="review-confidence-pills mt-4 flex flex-wrap gap-2 border-t border-slate-200 pt-3 text-xs">
-              <span className={`review-metric-pill${confidence.checks.concise ? " is-good" : " is-warning"}`}><span className="tabular-nums">{confidence.wordCount}/95</span> words</span>
-              <span className={`review-metric-pill${confidence.checks.cleanLanguage ? " is-good" : " is-warning"}`}>{confidence.spamWords.length} spam triggers</span>
-            </div>
-            <div className="mt-3 space-y-2 text-xs">
-              <ConfidenceCheck passed={confidence.checks.concise} label="Concise email" />
-              <ConfidenceCheck passed={confidence.checks.sharedHook} label="Includes a shared connection" />
-              <ConfidenceCheck passed={confidence.checks.cleanLanguage} label="No common spam-trigger words" />
-            </div>
-            {confidence.spamWords.length > 0 && <p className="mt-3 text-xs text-rose-700">Review: {confidence.spamWords.join(", ")}</p>}
-          </section>
-
-          <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white" aria-label="Live Gmail mobile preview">
-            <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
-              <h3 className="text-sm font-semibold text-slate-900">Gmail <span className="font-normal text-slate-400">· Mobile preview</span></h3>
-              <span className="h-2 w-2 rounded-full bg-emerald-600" aria-label="Live preview" />
-            </div>
-            <div className="space-y-2 p-4">
-              <p className="truncate text-xs text-slate-500">To: {recipientEmail || "recipient@example.com"}</p>
-              <p className="line-clamp-2 text-sm font-semibold text-slate-900">{subject || "Your subject line"}</p>
-              <p className="line-clamp-5 whitespace-pre-line text-xs leading-5 text-slate-600">{body || "Your message will appear here as you write."}</p>
-              <p className="pt-1 text-[10px] text-slate-400">Preview updates as you edit</p>
-            </div>
-          </section>
         </div>
       </div>
 

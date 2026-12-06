@@ -2,6 +2,7 @@ export type OutreachConfidenceInput = {
   subject: string;
   body: string;
   badges: string[];
+  matchReason?: string;
 };
 
 const spamTriggers = [
@@ -15,6 +16,15 @@ const spamTriggers = [
   /\burgent\b/gi,
 ];
 
+const genericSignalWords = new Set([
+  "a", "about", "an", "and", "are", "as", "at", "be", "been", "but", "by",
+  "city", "club", "clubs", "company", "connection", "connections", "confirmed",
+  "direct", "for", "from", "in", "industry", "industries", "interest", "interests",
+  "introduction", "is", "it", "location", "neutral", "no", "of", "on", "or",
+  "overlap", "school", "schools", "shared", "signal", "signals", "skill", "skills",
+  "the", "this", "to", "trait", "traits", "with", "you", "your",
+]);
+
 function normalized(value: string) {
   return value
     .normalize("NFKD")
@@ -24,14 +34,15 @@ function normalized(value: string) {
     .trim();
 }
 
-export function assessOutreachConfidence({ subject, body, badges }: OutreachConfidenceInput) {
+export function assessOutreachConfidence({ subject, body, badges, matchReason = "" }: OutreachConfidenceInput) {
   const content = `${subject} ${body}`.trim();
   const wordCount = content.split(/\s+/).filter(Boolean).length;
   const normalizedContent = normalized(content);
-  const sharedHook = badges
-    .map((badge) => badge.split(" · ").slice(1).join(" "))
-    .filter(Boolean)
-    .some((signal) => normalizedContent.includes(normalized(signal)));
+  const contentTokens = new Set(normalizedContent.split(" "));
+  const signalTokens = [...badges.map((badge) => badge.split(" · ").slice(1).join(" ")), matchReason]
+    .flatMap((signal) => normalized(signal).split(" "))
+    .filter((token) => token && !genericSignalWords.has(token));
+  const sharedHook = signalTokens.some((token) => contentTokens.has(token));
   const spamWords = [...new Set(spamTriggers.flatMap((pattern) => [...content.matchAll(pattern)].map(([match]) => match.toLowerCase())))];
   const checks = {
     concise: wordCount <= 95,
