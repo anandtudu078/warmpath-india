@@ -7,7 +7,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { extractCompanyLeaders, extractCompanyContacts, isPublicProfessionalEmail } from "../src/lib/auto-discovery";
 import { detectMxProvider, generateEmailCandidates, isPublicIPv4, sanitizeEmailDomain } from "../src/lib/email-discovery";
-import { buildGitHubIndiaSearches, extractGitHubIngestionEmails, extractYcFounderNames, interleaveIngestionContacts, isIngestionPublicEmail, mergeStartupTargets, normalizeGitHubProfileContact, normalizeIngestionEmail, normalizeYcCompanies, parseIngestLimit, resolveMxWithFallback, sanitizeStartupDomain, type IndianStartupTarget, type StartupPerson } from "../src/lib/startup-ingestion";
+import { buildGitHubIndiaSearches, deduplicateGitHubLogins, extractGitHubIngestionEmails, extractYcFounderNames, interleaveIngestionContacts, isIngestionPublicEmail, mergeStartupTargets, normalizeGitHubProfileContact, normalizeIngestionEmail, normalizeYcCompanies, parseIngestLimit, resolveMxWithFallback, sanitizeStartupDomain, type IndianStartupTarget, type StartupPerson } from "../src/lib/startup-ingestion";
 
 setServers(["8.8.8.8", "1.1.1.1"]);
 
@@ -26,8 +26,7 @@ const RETRY_DELAY_MS = 250;
 const MAX_COMPANY_PAGE_BYTES = 256 * 1024;
 const MAX_API_RESPONSE_BYTES = 24 * 1024 * 1024;
 const MAX_GITHUB_BODY_BYTES = 512 * 1024;
-const MAX_GITHUB_USERS_WITH_TOKEN = 900;
-const MAX_GITHUB_USERS_WITHOUT_TOKEN = 20;
+const MAX_GITHUB_USERS_PER_RUN = 2_400;
 const COMPANY_PATHS = ["/", "/about", "/team", "/contact"];
 const REQUEST_HEADERS = {
   Accept: "text/html,application/xhtml+xml,text/plain;q=0.8",
@@ -521,6 +520,7 @@ async function mapWithConcurrency<T, R>(values: readonly T[], concurrency: numbe
 
 async function discoverGitHubContacts(limit: number): Promise<ContactCandidate[]> {
   const token = process.env.GITHUB_TOKEN?.trim();
+  if (!token) console.warn("GITHUB_TOKEN is not configured; unauthenticated API quotas may prevent reaching the requested contact limit.");
   const stats: GitHubDiscoveryStats = { usersFetched: 0, publicEmails: new Set<string>(), rateLimited: false };
   try {
     const pages = await mapWithConcurrency(buildGitHubIndiaSearches(), 5, async ({ query, page, perPage }) => {
@@ -532,65 +532,74 @@ async function discoverGitHubContacts(limit: number): Promise<ContactCandidate[]
       const record = payload && typeof payload === "object" ? payload as { items?: unknown } : {};
       return Array.isArray(record.items) ? record.items : [];
     });
-    const logins = [...new Set(pages.flat()
-      .map((item) => (item as GitHubSearchUser)?.login)
-      .filter((login): login is string => typeof login === "string" && /^[a-z\d-]{1,39}$/i.test(login)))];
-    const maxUsers = Math.min(limit, token ? MAX_GITHUB_USERS_WITH_TOKEN : MAX_GITHUB_USERS_WITHOUT_TOKEN);
+    const logins = deduplicateGitHubLogins(pages.flat().map((item) => (item as GitHubSearchUser)?.login));
+    const searchWasRateLimited = stats.rateLimited;
+    stats.rateLimited = false;
+    const maxUsers = Math.min(limit * 3, MAX_GITHUB_USERS_PER_RUN);
     const selectedLogins = logins.slice(0, maxUsers);
     const mxCache = new Map<string, Promise<{ valid: boolean; provider: string }>>();
+    const verifiedContacts = new Map<string, ContactCandidate>();
+    let nextLoginIndex = 0;
+    const worker = async () => {
+      while (verifiedContacts.size < limit && !stats.rateLimited) {
+        const login = selectedLogins[nextLoginIndex++];
+        if (!login) return;
 
-    const groups = await mapWithConcurrency(selectedLogins, 8, async (login) => {
-      const encodedLogin = encodeURIComponent(login);
-      const [profileValue, eventsValue] = await Promise.all([
-        fetchGitHubJson(`${GITHUB_API}/users/${encodedLogin}`, stats),
-        fetchGitHubJson(`${GITHUB_API}/users/${encodedLogin}/events/public?per_page=20`, stats),
-      ]);
-      if (!profileValue || typeof profileValue !== "object") return [];
-      stats.usersFetched++;
-      const profile = profileValue as { email?: unknown; name?: string | null; login?: string };
-      const publicEmails = new Set(extractGitHubIngestionEmails(profileValue, eventsValue, profile.login ?? login));
-      for (const email of publicEmails) stats.publicEmails.add(email);
+        const encodedLogin = encodeURIComponent(login);
+        const [profileValue, eventsValue] = await Promise.all([
+          fetchGitHubJson(`${GITHUB_API}/users/${encodedLogin}`, stats),
+          fetchGitHubJson(`${GITHUB_API}/users/${encodedLogin}/events/public?per_page=20`, stats),
+        ]);
+        if (!profileValue || typeof profileValue !== "object") continue;
+        stats.usersFetched++;
+        const profile = profileValue as { email?: unknown; name?: string | null; login?: string };
+        const publicEmails = new Set(extractGitHubIngestionEmails(profileValue, eventsValue, profile.login ?? login));
+        for (const email of publicEmails) stats.publicEmails.add(email);
 
-      const validEmails = (await Promise.all([...publicEmails].map(async (email) => {
-        const emailDomain = sanitizeEmailDomain(email.split("@")[1]);
-        if (!emailDomain) return null;
-        let lookup = mxCache.get(emailDomain);
-        if (!lookup) {
-          lookup = resolveMxWithFallback(emailDomain, () => withTimeout(resolveMx(emailDomain), WEBSITE_TIMEOUT_MS, [])).then((records) => {
-            const validRecords = records.filter(({ exchange }) => exchange && exchange !== ".");
-            return validRecords.length > 0 ? [{ valid: true, provider: detectMxProvider(validRecords.map(({ exchange }) => exchange)) }] : [];
-          }).then((records) => records[0] ?? { valid: false, provider: "Unknown" });
-          mxCache.set(emailDomain, lookup);
+        const validEmails = (await Promise.all([...publicEmails].map(async (email) => {
+          const emailDomain = sanitizeEmailDomain(email.split("@")[1]);
+          if (!emailDomain) return null;
+          let lookup = mxCache.get(emailDomain);
+          if (!lookup) {
+            lookup = resolveMxWithFallback(emailDomain, () => withTimeout(resolveMx(emailDomain), WEBSITE_TIMEOUT_MS, [])).then((records) => {
+              const validRecords = records.filter(({ exchange }) => exchange && exchange !== ".");
+              return validRecords.length > 0 ? [{ valid: true, provider: detectMxProvider(validRecords.map(({ exchange }) => exchange)) }] : [];
+            }).then((records) => records[0] ?? { valid: false, provider: "Unknown" });
+            mxCache.set(emailDomain, lookup);
+          }
+          const mx = await lookup;
+          return mx.valid ? { email, provider: mx.provider } : null;
+        }))).filter((candidate): candidate is { email: string; provider: string } => candidate !== null);
+
+        for (const candidate of validEmails) {
+          if (verifiedContacts.size >= limit) break;
+          const contact = normalizeGitHubProfileContact(profileValue, candidate.email);
+          if (!contact) continue;
+          const normalizedEmail = normalizeIngestionEmail(contact.email);
+          if (verifiedContacts.has(normalizedEmail)) continue;
+          verifiedContacts.set(normalizedEmail, {
+            name: contact.name,
+            email: normalizedEmail,
+            bio: contact.bio,
+            role: contact.role,
+            company: contact.company,
+            location: contact.location,
+            school: "",
+            interests: contact.skills,
+            tags: ["India", "GitHub public profile", "MX domain checked"],
+            skills: contact.skills,
+            industry: "Technology",
+            source: "GitHub (Public Email)",
+            mxValid: true,
+            domain: normalizedEmail.split("@")[1] ?? "",
+            provider: candidate.provider,
+          });
         }
-        const mx = await lookup;
-        return mx.valid ? { email, provider: mx.provider } : null;
-      }))).filter((candidate): candidate is { email: string; provider: string } => candidate !== null);
-
-      const contacts: ContactCandidate[] = [];
-      for (const candidate of validEmails) {
-        const contact = normalizeGitHubProfileContact(profileValue, candidate.email);
-        if (!contact) continue;
-        contacts.push({
-          name: contact.name,
-          email: contact.email,
-          bio: contact.bio,
-          role: contact.role,
-          company: contact.company,
-          location: contact.location,
-          school: "",
-          interests: contact.skills,
-          tags: ["India", "GitHub public profile", "MX domain checked"],
-          skills: contact.skills,
-          industry: "Technology",
-          source: "GitHub (Public Email)",
-          mxValid: true,
-          domain: candidate.email.split("@")[1] ?? "",
-          provider: candidate.provider,
-        } satisfies ContactCandidate);
       }
-      return contacts;
-    });
-    return groups.flat();
+    };
+    await Promise.all(Array.from({ length: Math.min(8, selectedLogins.length) }, worker));
+    stats.rateLimited ||= searchWasRateLimited;
+    return [...verifiedContacts.values()];
   } finally {
     console.log(`GitHub India: fetched ${stats.usersFetched} users, found ${stats.publicEmails.size} public emails (rate-limited: ${stats.rateLimited})`);
   }

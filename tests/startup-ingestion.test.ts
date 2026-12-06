@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   buildGitHubIndiaSearches,
+  deduplicateGitHubLogins,
   extractGitHubIngestionEmails,
   extractYcFounderNames,
   interleaveIngestionContacts,
@@ -66,14 +67,26 @@ test("uses the first valid comma-separated startup website domain", () => {
   assert.equal(sanitizeStartupDomain("http://localhost, malformed"), null);
 });
 
-test("builds paginated GitHub searches for each requested India location", () => {
+test("builds paginated GitHub searches for Indian tech hubs and stacks", () => {
   const searches = buildGitHubIndiaSearches();
-  assert.equal(searches.length, 15);
-  assert.deepEqual([...new Set(searches.map(({ location }) => location))], [
-    "Bengaluru", "Mumbai", "Delhi", "Hyderabad", "India",
-  ]);
-  assert.ok(searches.every(({ page, perPage }) => page >= 1 && page <= 3 && perPage === 30));
-  assert.ok(searches.every(({ query, location }) => query === `location:${location}`));
+  const expectedQueries = [
+    "location:Bengaluru followers:>15",
+    "location:Mumbai followers:>15",
+    "location:Delhi followers:>15",
+    "location:Hyderabad followers:>15",
+    "location:Pune followers:>15",
+    "location:Gurgaon followers:>10",
+    "location:India language:TypeScript followers:>20",
+    "location:India language:Python followers:>20",
+  ];
+  assert.equal(searches.length, 24);
+  assert.deepEqual([...new Set(searches.map(({ query }) => query))], expectedQueries);
+  assert.ok(searches.every(({ page, perPage }) => page >= 1 && page <= 3 && perPage === 100));
+  assert.ok(expectedQueries.every((query) => searches.filter((search) => search.query === query).length === 3));
+});
+
+test("deduplicates GitHub logins case-insensitively before profile lookups", () => {
+  assert.deepEqual(deduplicateGitHubLogins(["AshaRao", "asharao", "builder-1", "bad/login", null]), ["AshaRao", "builder-1"]);
 });
 
 test("keeps valid Indian YC directory companies and deduplicates sanitized domains", () => {

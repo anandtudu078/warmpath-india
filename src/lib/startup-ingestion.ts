@@ -36,16 +36,35 @@ export function sanitizeStartupDomain(value: unknown): string | null {
   return null;
 }
 
-export type GitHubIndiaSearch = { location: string; page: number; perPage: 30; query: string };
+export type GitHubIndiaSearch = { location: string; page: number; perPage: 100; query: string };
 
 export function buildGitHubIndiaSearches(): GitHubIndiaSearch[] {
-  const locations = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "India"];
-  return locations.flatMap((location) => [1, 2, 3].map((page) => ({
+  const searches = [
+    { location: "Bengaluru", query: "location:Bengaluru followers:>15" },
+    { location: "Mumbai", query: "location:Mumbai followers:>15" },
+    { location: "Delhi", query: "location:Delhi followers:>15" },
+    { location: "Hyderabad", query: "location:Hyderabad followers:>15" },
+    { location: "Pune", query: "location:Pune followers:>15" },
+    { location: "Gurgaon", query: "location:Gurgaon followers:>10" },
+    { location: "India", query: "location:India language:TypeScript followers:>20" },
+    { location: "India", query: "location:India language:Python followers:>20" },
+  ];
+  return searches.flatMap(({ location, query }) => [1, 2, 3].map((page) => ({
     location,
     page,
-    perPage: 30 as const,
-    query: `location:${location}`,
+    perPage: 100 as const,
+    query,
   })));
+}
+
+export function deduplicateGitHubLogins(logins: readonly unknown[]): string[] {
+  const unique = new Map<string, string>();
+  for (const value of logins) {
+    if (typeof value !== "string" || !/^[a-z\d-]{1,39}$/i.test(value)) continue;
+    const key = value.toLowerCase();
+    if (!unique.has(key)) unique.set(key, value);
+  }
+  return [...unique.values()];
 }
 
 export function normalizeIngestionEmail(value: string): string {
