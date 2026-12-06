@@ -1,14 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { motion, useInView, useReducedMotion, useScroll, useTransform } from "framer-motion";
-import { useId, useRef } from "react";
+import { animate, motion, useInView, useMotionValue, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowRight,
   BadgeCheck,
+  BriefcaseBusiness,
+  CalendarDays,
   Check,
   ChevronDown,
+  Clock3,
   Heart,
   Mail,
   Network,
@@ -25,16 +28,16 @@ const signals = ["BIT Sindri", "Fintech", "Next.js", "Bengaluru", "Product", "Al
 
 const recruiterRows = [
   [
-    { name: "Maya Shah", initials: "MS", role: "Talent Partner", company: "Atlassian", match: "94%", signal: "BIT Sindri · Product", outcome: "Replied in 3h" },
-    { name: "Arjun Nair", initials: "AN", role: "CTO", company: "Postman", match: "91%", signal: "Next.js · Bengaluru", outcome: "Coffee chat booked" },
-    { name: "Priya Menon", initials: "PM", role: "Founder", company: "Fintech builder", match: "89%", signal: "Fintech · Alumni", outcome: "Replied in 3h" },
-    { name: "Kabir Desai", initials: "KD", role: "VP Engineering", company: "Razorpay", match: "92%", signal: "Product · Bengaluru", outcome: "Coffee chat booked" },
+    { name: "Maya Shah", initials: "MS", role: "Talent Partner", company: "Atlassian", email: "maya.shah@atlassian.com", match: "94%", signal: "BIT Sindri · Product", outcome: "Replied in 3h" },
+    { name: "Arjun Nair", initials: "AN", role: "CTO", company: "Postman", email: "arjun.nair@postman.com", match: "91%", signal: "Next.js · Bengaluru", outcome: "Coffee chat booked" },
+    { name: "Priya Menon", initials: "PM", role: "Founder", company: "Fintech builder", email: "priya.menon@founder.example", match: "89%", signal: "Fintech · Alumni", outcome: "Replied in 3h" },
+    { name: "Kabir Desai", initials: "KD", role: "VP Engineering", company: "Razorpay", email: "kabir.desai@razorpay.com", match: "92%", signal: "Product · Bengaluru", outcome: "Coffee chat booked" },
   ],
   [
-    { name: "Neha Iyer", initials: "NI", role: "Tech Recruiter", company: "Stripe", match: "88%", signal: "Fintech · Shared skills", outcome: "Replied in 3h" },
-    { name: "Rohan Das", initials: "RD", role: "Founder", company: "Northstar Labs", match: "90%", signal: "Alumni · Product", outcome: "Coffee chat booked" },
-    { name: "Anika Rao", initials: "AR", role: "VP Product", company: "Freshworks", match: "93%", signal: "Bengaluru · SaaS", outcome: "Replied in 3h" },
-    { name: "Dev Malhotra", initials: "DM", role: "CTO", company: "Builder network", match: "86%", signal: "Next.js · Builder", outcome: "Coffee chat booked" },
+    { name: "Neha Iyer", initials: "NI", role: "Tech Recruiter", company: "Stripe", email: "neha.iyer@stripe.com", match: "88%", signal: "Fintech · Shared skills", outcome: "Replied in 3h" },
+    { name: "Rohan Das", initials: "RD", role: "Founder", company: "Northstar Labs", email: "rohan.das@northstar.example", match: "90%", signal: "Alumni · Product", outcome: "Coffee chat booked" },
+    { name: "Anika Rao", initials: "AR", role: "VP Product", company: "Freshworks", email: "anika.rao@freshworks.com", match: "93%", signal: "Bengaluru · SaaS", outcome: "Replied in 3h" },
+    { name: "Dev Malhotra", initials: "DM", role: "CTO", company: "Builder network", email: "dev.malhotra@builders.example", match: "86%", signal: "Next.js · Builder", outcome: "Coffee chat booked" },
   ],
 ];
 
@@ -54,6 +57,21 @@ const exampleFeedback = [
     name: "Sana K.",
     role: "Fintech Founder",
   },
+  {
+    quote: "The profile editor helped me spot a shared city and turn it into a simple, genuine reason to connect.",
+    name: "Dev P.",
+    role: "Data Analyst",
+  },
+  {
+    quote: "I could see exactly why each person matched before choosing who to contact. That made outreach feel considered.",
+    name: "Meera S.",
+    role: "MBA Candidate",
+  },
+  {
+    quote: "Drafts were a starting point, not an auto-send. I edited the note in my own voice and kept the conversation human.",
+    name: "Ravi N.",
+    role: "Product Designer",
+  },
 ];
 
 const workflow = [
@@ -61,18 +79,21 @@ const workflow = [
     number: "01",
     title: "Upload Your Story",
     description: "Share a resume and a little context. WarmPath turns your experience into an editable map of the things that make you, you.",
+    badge: "Resume Parsing",
     icon: "resume",
   },
   {
     number: "02",
     title: "Match Shared Signals",
     description: "Find people connected by real overlap—schools, cities, skills, communities, and the industries you care about.",
+    badge: "Warmth Ranking",
     icon: "signals",
   },
   {
     number: "03",
     title: "Review, Send & Track",
     description: "Approve every personal note, send from your own Gmail, then keep the relationship moving from reply to coffee chat.",
+    badge: "Gmail & Pipeline",
     icon: "conversation",
   },
 ] as const;
@@ -98,42 +119,42 @@ const faqs = [
 
 export function LandingStory() {
   const reduceMotion = useReducedMotion() ?? false;
-  const heroRef = useRef<HTMLElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({
-    target: heroRef,
-    offset: ["start center", "end start"],
+    target: trackRef,
+    offset: ["start start", "end end"],
   });
-  const cardRotateX = useTransform(scrollYProgress, [0, 0.72], [8, 0]);
-  const cardRotateY = useTransform(scrollYProgress, [0, 0.72], [-6, 0]);
-  const cardRotateZ = useTransform(scrollYProgress, [0, 0.72], [-1.4, 0]);
-  const cardScale = useTransform(scrollYProgress, [0, 0.72], [0.91, 1.04]);
-  const cardY = useTransform(scrollYProgress, [0, 0.72], [22, -15]);
-  const amberRotate = useTransform(scrollYProgress, [0, 1], [-2, 0]);
-  const amberY = useTransform(scrollYProgress, [0, 1], [12, 0]);
-  const amberScale = useTransform(scrollYProgress, [0, 1], [0.98, 1]);
+  const cardRotate = useTransform(scrollYProgress, [0, 1], [-1.5, 0]);
+  const cardScale = useTransform(scrollYProgress, [0, 1], [0.94, 1]);
+  const amberRotate = useTransform(scrollYProgress, [0, 1], [-3, 0]);
+  const amberY = useTransform(scrollYProgress, [0, 1], [-16, 0]);
+  const amberOpacity = useTransform(scrollYProgress, [0, 1], [1, 0]);
   const mintRotate = useTransform(scrollYProgress, [0, 1], [2, 0]);
-  const mintY = useTransform(scrollYProgress, [0, 1], [24, 0]);
-  const mintScale = useTransform(scrollYProgress, [0, 1], [0.96, 1]);
+  const mintY = useTransform(scrollYProgress, [0, 1], [-8, 0]);
+  const mintOpacity = useTransform(scrollYProgress, [0, 1], [1, 0]);
 
   return (
     <main className="landing-story">
-      <section ref={heroRef} className="story-hero" aria-labelledby="story-hero-heading">
-        <div className="story-hero-sticky">
-          <div className="story-hero-copy">
-            <p className="story-eyebrow"><span /> A little less cold. A lot more human.</p>
-            <h1 id="story-hero-heading">Turn your resume into <span>warm conversations.</span></h1>
-            <p className="story-hero-subtitle">Find the people who share your world, write a note that sounds like you, and turn a first hello into a real conversation.</p>
-            <div className="story-hero-actions">
-              <LandingCta placement="hero" />
-              <a href="#how-it-works" className="story-secondary-cta">See how it works <ArrowDown size={16} aria-hidden="true" /></a>
-            </div>
-            <p className="story-privacy-note"><ShieldCheck size={14} aria-hidden="true" /> Private to your account · You approve every draft</p>
+      <section className="story-hero-composition" id="your-story" aria-labelledby="story-hero-heading">
+      <div className="story-hero">
+        <div className="story-hero-copy">
+          <p className="story-eyebrow"><span /> A little less cold. A lot more human.</p>
+          <h1 id="story-hero-heading">Turn Your Resume Into <span>Warm Conversations</span></h1>
+          <p className="story-hero-subtitle">Find the people who share your world, write a note that sounds like you, and turn a first hello into a real conversation.</p>
+          <div className="story-hero-actions">
+            <LandingCta placement="hero" />
+            <a href="#how-it-works" className="story-secondary-cta">See How It Works <ArrowDown size={16} aria-hidden="true" /></a>
           </div>
+          <p className="story-privacy-note"><ShieldCheck size={14} aria-hidden="true" /> Private to your account · You approve every draft</p>
+        </div>
+      </div>
 
+      <div ref={trackRef} className="story-deck-track">
+        <div className="story-deck-sticky">
           <div className="story-deck-wrap" role="group" aria-label="From resume to a warm introduction">
             <motion.div
               className="story-deck-card story-deck-amber"
-              style={{ rotateZ: reduceMotion ? -2 : amberRotate, y: reduceMotion ? 12 : amberY, scale: reduceMotion ? 0.98 : amberScale }}
+              style={{ rotateZ: reduceMotion ? -3 : amberRotate, y: reduceMotion ? -16 : amberY, opacity: reduceMotion ? 1 : amberOpacity }}
               aria-hidden="true"
             >
               <div className="story-layer-label"><span>01</span> YOUR STORY</div>
@@ -143,7 +164,7 @@ export function LandingStory() {
             </motion.div>
             <motion.div
               className="story-deck-card story-deck-mint"
-              style={{ rotateZ: reduceMotion ? 2 : mintRotate, y: reduceMotion ? 24 : mintY, scale: reduceMotion ? 0.96 : mintScale }}
+              style={{ rotateZ: reduceMotion ? 2 : mintRotate, y: reduceMotion ? -8 : mintY, opacity: reduceMotion ? 1 : mintOpacity }}
               aria-hidden="true"
             >
               <div className="story-layer-label"><span>02</span> SHARED SIGNALS</div>
@@ -153,11 +174,8 @@ export function LandingStory() {
             <motion.article
               className="story-deck-card story-deck-forest"
               style={{
-                rotateX: reduceMotion ? 0 : cardRotateX,
-                rotateY: reduceMotion ? 0 : cardRotateY,
-                rotateZ: reduceMotion ? 0 : cardRotateZ,
+                rotateZ: reduceMotion ? 0 : cardRotate,
                 scale: reduceMotion ? 1 : cardScale,
-                y: reduceMotion ? 0 : cardY,
               }}
               aria-label="WarmPath turns shared experience into a thoughtful introduction"
             >
@@ -194,9 +212,10 @@ export function LandingStory() {
           </div>
           <span className="story-scroll-cue"><span /> Scroll to unfold the story</span>
         </div>
+      </div>
       </section>
 
-      <section className="story-insights-section" aria-labelledby="story-insights-heading">
+      <section className="story-insights-section" id="insights" aria-labelledby="story-insights-heading">
         <div className="story-section-heading">
           <p className="story-section-eyebrow">BETTER SIGNAL. BETTER FIRST HELLO.</p>
           <h2 id="story-insights-heading">A shared detail can change<br className="hidden sm:block" /> the whole conversation.</h2>
@@ -208,55 +227,51 @@ export function LandingStory() {
         </div>
       </section>
 
-      <RecruiterMarquee />
-
       <WorkflowSection reduceMotion={reduceMotion} />
 
-      <MetricRows reduceMotion={reduceMotion} />
+      <section className="story-impact-section" aria-labelledby="story-impact-heading">
+        <div className="story-statement-banner">
+          <p id="story-impact-heading">WarmPath’s matching engine analyzes your background <span className="story-statement-icon"><Network size={24} aria-hidden="true" /></span> in real time, surfacing shared threads <span className="story-statement-icon story-statement-icon-amber"><Mail size={24} aria-hidden="true" /></span> that get replies.</p>
+        </div>
+        <MetricRows reduceMotion={reduceMotion} />
+        <RecruiterMarquee />
+      </section>
 
       <TestimonialsSection />
 
-      <section className="story-faq-section" aria-labelledby="story-faq-heading">
+      <section className="story-faq-section story-closing-section" id="faq" aria-labelledby="story-faq-heading">
         <div className="story-faq-intro">
           <p className="story-section-eyebrow">GOOD QUESTIONS, CLEAR ANSWERS</p>
           <h2 id="story-faq-heading">Before you say hello.</h2>
           <p>A few details about your story, your inbox, and what WarmPath does with both.</p>
         </div>
-        <div className="story-faq-list">
-          {faqs.map((faq, index) => (
-            <details className="story-faq-item" key={faq.question} open={index === 0}>
-              <summary>{faq.question}<ChevronDown size={18} aria-hidden="true" /></summary>
-              <p>{faq.answer}</p>
-            </details>
-          ))}
-        </div>
-      </section>
-
-      <footer className="story-footer">
-        <div className="story-final-cta">
-          <div className="story-final-orb story-final-orb-one" aria-hidden="true" />
-          <div className="story-final-orb story-final-orb-two" aria-hidden="true" />
-          <div className="story-final-copy">
-            <span className="story-final-kicker"><Sparkles size={14} /> YOUR NEXT CONVERSATION STARTS HERE</span>
-            <h2>Start Your Warm Outreach Today</h2>
-            <p>Your story is already opening doors. Find the right one to knock on.</p>
+        <FaqAccordion reduceMotion={reduceMotion} />
+        <footer className="story-footer">
+          <div className="story-final-cta">
+            <div className="story-final-orb story-final-orb-one" aria-hidden="true" />
+            <div className="story-final-orb story-final-orb-two" aria-hidden="true" />
+            <div className="story-final-copy">
+              <span className="story-final-kicker"><Sparkles size={14} /> YOUR NEXT CONVERSATION STARTS HERE</span>
+              <h2>Start Your Warm Outreach Today</h2>
+              <p>Your story is already opening doors. Find the right one to knock on.</p>
+            </div>
+            <LandingCta placement="footer" />
+            <span className="story-final-deco" aria-hidden="true"><Mail size={86} /></span>
           </div>
-          <LandingCta placement="footer" />
-          <span className="story-final-deco" aria-hidden="true"><Mail size={86} /></span>
-        </div>
-        <div className="story-footer-bottom">
-          <Link href="/" className="story-footer-brand"><span>W</span> warmpath</Link>
-          <p>Make the first hello feel less like a cold one.</p>
-          <nav aria-label="Legal links"><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link></nav>
-        </div>
-      </footer>
+          <div className="story-footer-bottom">
+            <Link href="/" className="story-footer-brand"><span>W</span> warmpath</Link>
+            <p>Make the first hello feel less like a cold one.</p>
+            <nav aria-label="Legal links"><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link></nav>
+          </div>
+        </footer>
+      </section>
     </main>
   );
 }
 
 function RecruiterMarquee() {
   return (
-    <section className="story-recruiter-section" aria-labelledby="story-recruiter-heading">
+    <div className="story-recruiter-section" aria-labelledby="story-recruiter-heading">
       <div className="story-recruiter-inner">
         <div className="story-section-heading">
           <p className="story-section-eyebrow">A GLIMPSE OF YOUR NEXT CONNECTION</p>
@@ -273,10 +288,12 @@ function RecruiterMarquee() {
                       <article className="story-recruiter-card" key={contact.name}>
                         <div className="story-recruiter-top">
                           <span className="story-recruiter-avatar" aria-hidden="true">{contact.initials}</span>
-                          <span className="story-recruiter-identity"><strong>{contact.name}</strong><span>{contact.role} · {contact.company}</span></span>
+                          <span className="story-recruiter-identity"><strong>{contact.name}</strong><span>{contact.role}</span></span>
                           <span className="story-recruiter-match">{contact.match}</span>
                         </div>
+                        <div className="story-recruiter-company"><BriefcaseBusiness size={12} aria-hidden="true" />{contact.company}</div>
                         <div className="story-recruiter-pills"><span>{contact.signal}</span><span>{contact.outcome}</span></div>
+                        <span className="story-recruiter-email">{maskEmail(contact.email)}</span>
                         <span className="story-recruiter-sample">SAMPLE MATCH</span>
                       </article>
                     ))}
@@ -287,8 +304,13 @@ function RecruiterMarquee() {
           ))}
         </div>
       </div>
-    </section>
+    </div>
   );
+}
+
+function maskEmail(email: string) {
+  const [name, domain] = email.split("@");
+  return `${name.slice(0, 1)}***@${domain}`;
 }
 
 function TestimonialsSection() {
@@ -318,27 +340,56 @@ function TestimonialsSection() {
 function SignalCloud({ reduceMotion }: { reduceMotion: boolean }) {
   const ref = useRef<HTMLElement>(null);
   const inView = useInView(ref, { once: true, amount: 0.35 });
+  const [activeTab, setActiveTab] = useState(0);
+  const tabs = ["Shared Signals", "Match Breakdown", "Reply Speed"];
 
   return (
     <motion.article ref={ref} className="story-bento-card story-signal-card" initial={{ opacity: 0, y: reduceMotion ? 0 : 24 }} animate={inView ? { opacity: 1, y: 0 } : undefined} transition={{ duration: reduceMotion ? 0 : 0.55 }}>
       <div className="story-card-heading"><span className="story-icon-tile"><Network size={20} /></span><span className="story-card-overline">THE SHARED THREAD</span></div>
-      <h3>Shared Signal Matching</h3>
+      <h3>Smart Matching & Outreach Insights</h3>
       <p>Little points of overlap. A much more natural place to begin.</p>
-      <div className="story-signal-cloud" aria-label="Example shared signals">
-        {signals.map((signal, index) => (
-          <motion.span
-            className={`story-signal-pill story-signal-pill-${index % 3}`}
-            key={signal}
-            initial={{ opacity: 0, y: reduceMotion ? 0 : 16 }}
-            animate={inView ? { opacity: 1, y: reduceMotion ? 0 : [0, -5, 0] } : undefined}
-            transition={reduceMotion ? { duration: 0 } : { opacity: { delay: index * 0.08, duration: 0.35 }, y: { delay: index * 0.08, duration: 3.2 + (index % 3) * 0.5, repeat: Infinity, ease: "easeInOut" } }}
-          >
-            {signal === "BIT Sindri" && <span className="story-pill-hash">#</span>}{signal}
-          </motion.span>
-        ))}
-        <span className="story-cloud-connector story-cloud-connector-one" aria-hidden="true" />
-        <span className="story-cloud-connector story-cloud-connector-two" aria-hidden="true" />
+      <div className="story-insight-tabs" role="tablist" aria-label="Matching insights">
+        {tabs.map((tab, index) => <button type="button" role="tab" aria-selected={activeTab === index} className={activeTab === index ? "is-active" : ""} key={tab} onClick={() => setActiveTab(index)}>{tab}</button>)}
       </div>
+      <motion.div className="story-insight-panel" key={activeTab} initial={{ opacity: 0, y: reduceMotion ? 0 : 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduceMotion ? 0 : .25 }}>
+        {activeTab === 0 ? (
+          <div className="story-signal-cloud" aria-label="Example shared signals">
+            {signals.map((signal, index) => (
+              <motion.span
+                className={`story-signal-pill story-signal-pill-${index % 3}`}
+                key={signal}
+                initial={{ opacity: 0, y: reduceMotion ? 0 : 16 }}
+                animate={inView ? { opacity: 1, y: reduceMotion ? 0 : [0, -5, 0] } : undefined}
+                transition={reduceMotion ? { duration: 0 } : { opacity: { delay: index * 0.08, duration: 0.35 }, y: { delay: index * 0.08, duration: 3.2 + (index % 3) * 0.5, repeat: Infinity, ease: "easeInOut" } }}
+              >
+                {signal === "BIT Sindri" && <span className="story-pill-hash">#</span>}{signal}
+              </motion.span>
+            ))}
+            <span className="story-cloud-connector story-cloud-connector-one" aria-hidden="true" />
+            <span className="story-cloud-connector story-cloud-connector-two" aria-hidden="true" />
+          </div>
+        ) : activeTab === 1 ? (
+          <div className="story-match-breakdown" role="list" aria-label="Illustrative match signals">
+            {([ ["Alumni", 92], ["Industry", 78], ["Same City", 64] ] as const).map(([label, score]) => (
+              <div className="story-breakdown-row" key={label} role="listitem">
+                <span>{label}</span><div className="story-breakdown-track"><motion.span initial={{ scaleX: 0 }} animate={{ scaleX: inView ? score / 100 : 0 }} style={{ width: "100%", transformOrigin: "left" }} transition={{ duration: reduceMotion ? 0 : .75, delay: reduceMotion ? 0 : .1 }} /></div><strong>{score}%</strong>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="story-reply-speed-panel">
+            <div className="story-reply-speed-label"><Clock3 size={15} /> Example reply timing</div>
+            <div className="story-reply-speed-chart">
+              <svg viewBox="0 0 300 130" role="img" aria-label="Illustrative reply speed wave">
+                <path d="M4 98 C34 95 35 43 68 49 S98 113 128 83 S158 28 190 44 S221 102 250 62 S276 26 296 22" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" pathLength="1" />
+                <circle cx="296" cy="22" r="5" fill="currentColor" />
+              </svg>
+              <span className="story-speed-tooltip">3.2h avg</span>
+            </div>
+            <p>Illustrative timing—thoughtful notes make it easier to start a conversation.</p>
+          </div>
+        )}
+      </motion.div>
       <div className="story-signal-foot"><UsersRound size={15} /><span>Context that makes your first line feel personal.</span><ArrowRight size={15} /></div>
     </motion.article>
   );
@@ -347,15 +398,21 @@ function SignalCloud({ reduceMotion }: { reduceMotion: boolean }) {
 function ReplyMomentum({ reduceMotion }: { reduceMotion: boolean }) {
   const ref = useRef<HTMLElement>(null);
   const inView = useInView(ref, { once: true, amount: 0.45 });
+  const [timeframe, setTimeframe] = useState(0);
+  const periods = ["1 week", "1 month", "3 months", "1 year"];
+  const replyTargets = [34, 46, 58, 69];
 
   return (
     <motion.article ref={ref} className="story-bento-card story-momentum-card" initial={{ opacity: 0, y: reduceMotion ? 0 : 24 }} animate={inView ? { opacity: 1, y: 0 } : undefined} transition={{ duration: reduceMotion ? 0 : 0.55, delay: reduceMotion ? 0 : 0.12 }}>
       <div className="story-card-heading"><span className="story-icon-tile story-icon-tile-lime"><TrendingUp size={20} /></span><span className="story-card-overline">MEANINGFUL OUTREACH</span></div>
-      <h3>Higher Reply Momentum</h3>
+      <h3>Optimizing Reply Momentum</h3>
       <p>Specific context beats another message in someone’s inbox.</p>
+      <div className="story-timeframe-pills" role="group" aria-label="Choose an illustrative timeframe">
+        {periods.map((period, index) => <button type="button" className={timeframe === index ? "is-active" : ""} aria-pressed={timeframe === index} key={period} onClick={() => setTimeframe(index)}>{period}</button>)}
+      </div>
       <div className="story-momentum-visual">
         <div className="story-kpi-stack">
-          <div className="story-kpi-tile"><span className="story-kpi-icon"><TrendingUp size={16} /></span><strong>+3.4x</strong><small>Reply Rate</small></div>
+          <div className="story-kpi-tile"><span className="story-kpi-icon"><TrendingUp size={16} /></span><strong>+<CountUp target={replyTargets[timeframe]} active={inView} reduceMotion={reduceMotion} />%</strong><small>Reply Rate</small></div>
           <div className="story-kpi-tile"><span className="story-kpi-icon story-kpi-icon-safe"><BadgeCheck size={16} /></span><strong>0</strong><small>Spam Triggers</small></div>
         </div>
         <div className="story-chart-wrap" aria-label="Illustrative upward reply trend">
@@ -366,11 +423,28 @@ function ReplyMomentum({ reduceMotion }: { reduceMotion: boolean }) {
             <motion.path d="M0 128 C32 121 39 105 70 111 S110 115 131 86 S167 94 189 69 S223 77 242 45 S276 50 300 14" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" pathLength="1" initial={{ pathLength: 0 }} animate={{ pathLength: inView ? 1 : 0 }} transition={{ duration: reduceMotion ? 0 : 1.45, delay: reduceMotion ? 0 : 0.3, ease: "easeInOut" }} />
             {[0, 70, 131, 189, 242, 300].map((x, index) => <circle key={x} cx={x} cy={[128, 111, 86, 69, 45, 14][index]} r="3" className="story-chart-dot" />)}
           </svg>
-          <span className="story-chart-caption"><span /> With shared context, the conversation has somewhere to start.</span>
+          <span className="story-chart-caption"><span /> {periods[timeframe]} · illustrative trend, not a promised result</span>
         </div>
       </div>
     </motion.article>
   );
+}
+
+function CountUp({ target, active, reduceMotion, precision = 0 }: { target: number; active: boolean; reduceMotion: boolean; precision?: number }) {
+  const count = useMotionValue(0);
+  const [displayValue, setDisplayValue] = useState(0);
+  useMotionValueEvent(count, "change", (value) => setDisplayValue(Number(value.toFixed(precision))));
+
+  useEffect(() => {
+    if (!active) {
+      count.set(0);
+      return;
+    }
+    const controls = animate(count, target, { duration: reduceMotion ? 0 : 0.9, ease: "easeOut" });
+    return () => controls.stop();
+  }, [active, count, precision, reduceMotion, target]);
+
+  return <>{displayValue.toFixed(precision)}</>;
 }
 
 function WorkflowSection({ reduceMotion }: { reduceMotion: boolean }) {
@@ -384,8 +458,8 @@ function WorkflowSection({ reduceMotion }: { reduceMotion: boolean }) {
   return (
     <section ref={ref} id="how-it-works" className="story-workflow-section" aria-labelledby="story-workflow-heading">
       <div className="story-section-heading story-workflow-heading">
-        <p className="story-section-eyebrow">THE WARM PATH, IN THREE STEPS</p>
-        <h2 id="story-workflow-heading">From your story to a<br className="hidden sm:block" /> conversation worth having.</h2>
+        <p className="story-section-eyebrow">A HUMAN WAY TO BUILD YOUR NEXT CONNECTION</p>
+        <h2 id="story-workflow-heading" className="story-connections-heading"><span className="story-heading-envelope"><Mail size={21} aria-hidden="true" /></span><span id="connections">Connections</span><CyclingWord reduceMotion={reduceMotion} /></h2>
         <p>Thoughtful outreach, without the guesswork or the blast.</p>
       </div>
       <div className="story-workflow-grid">
@@ -400,6 +474,7 @@ function WorkflowSection({ reduceMotion }: { reduceMotion: boolean }) {
             transition={{ duration: reduceMotion ? 0 : 0.5, delay: reduceMotion ? 0 : index * 0.13 }}
           >
             <div className="story-workflow-top"><span className="story-step-number">{step.number}</span><WorkflowArt type={step.icon} /></div>
+            <span className="story-workflow-badge"><CalendarDays size={13} aria-hidden="true" />{step.badge}</span>
             <span className="story-step-line" />
             <h3>{step.title}</h3>
             <p>{step.description}</p>
@@ -411,23 +486,85 @@ function WorkflowSection({ reduceMotion }: { reduceMotion: boolean }) {
   );
 }
 
-function MetricRows({ reduceMotion }: { reduceMotion: boolean }) {
+function CyclingWord({ reduceMotion }: { reduceMotion: boolean }) {
+  const words = ["warmpath", "your story", "shared signals"];
+  const [activeWord, setActiveWord] = useState(0);
+
+  useEffect(() => {
+    if (reduceMotion) return;
+    const timer = window.setInterval(() => setActiveWord((index) => (index + 1) % words.length), 2400);
+    return () => window.clearInterval(timer);
+  }, [reduceMotion, words.length]);
+
   return (
-    <section className="story-metrics-section" aria-label="WarmPath benefits">
-      <motion.article className="story-metric-row" initial={{ opacity: 0, x: reduceMotion ? 0 : -22 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true, amount: 0.45 }} transition={{ duration: reduceMotion ? 0 : 0.55 }}>
-        <span className="story-metric-icon story-metric-icon-amber"><Zap size={24} fill="currentColor" /></span>
-        <span className="story-metric-number">+10h</span>
-        <span className="story-metric-tag story-metric-tag-tilt">Saved Weekly</span>
-        <span className="story-metric-description">More time for real conversations, less time finding the right words and people.</span>
-      </motion.article>
-      <motion.article className="story-metric-row" initial={{ opacity: 0, x: reduceMotion ? 0 : 22 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true, amount: 0.45 }} transition={{ duration: reduceMotion ? 0 : 0.55, delay: reduceMotion ? 0 : 0.1 }}>
-        <span className="story-metric-icon story-metric-icon-green"><Network size={24} /></span>
-        <span className="story-metric-number">92%</span>
-        <span className="story-metric-tag story-metric-tag-tilt-reverse">Signal Match</span>
-        <span className="story-metric-description">A clearer reason to reach out, grounded in the things you genuinely share.</span>
-      </motion.article>
-      <p className="story-metric-disclaimer">Illustrative product metrics, not a guarantee of outcomes.</p>
-    </section>
+    <span className="story-cycling-pill" aria-label={words[activeWord]}>
+      <motion.span key={words[activeWord]} initial={{ opacity: 0, y: reduceMotion ? 0 : 7 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduceMotion ? 0 : .25 }} aria-hidden="true">{words[activeWord]}</motion.span>
+    </span>
+  );
+}
+
+function MetricRows({ reduceMotion }: { reduceMotion: boolean }) {
+  const metrics = [
+    { icon: <BriefcaseBusiness size={24} aria-hidden="true" />, target: 20, suffix: "K", prefix: "+", tag: "Target Roles", tagClass: "story-metric-tag-tilt", description: "Explore a broad set of professional paths and people relevant to your next step." },
+    { icon: <Heart size={24} aria-hidden="true" />, target: 3.4, suffix: "X", prefix: "", precision: 1, tag: "Higher Reply Rate", tagClass: "story-metric-tag-rose", description: "A sample comparison that illustrates the promise of relevance over volume." },
+    { icon: <Zap size={24} fill="currentColor" aria-hidden="true" />, target: 10, suffix: "h", prefix: "+", tag: "Saved Weekly", tagClass: "story-metric-tag-tilt-reverse", description: "Spend less time finding the right words and more time building real conversations." },
+  ];
+
+  return (
+    <div className="story-metrics-section" aria-label="Illustrative WarmPath benefits">
+      {metrics.map((metric, index) => <MetricRow key={metric.tag} {...metric} index={index} reduceMotion={reduceMotion} />)}
+      <p className="story-metric-disclaimer">Illustrative sample figures, not independently verified results or a guarantee of outcomes.</p>
+    </div>
+  );
+}
+
+function MetricRow({ icon, target, suffix, prefix, precision = 0, tag, tagClass, description, index, reduceMotion }: {
+  icon: React.ReactNode;
+  target: number;
+  suffix: string;
+  prefix: string;
+  precision?: number;
+  tag: string;
+  tagClass: string;
+  description: string;
+  index: number;
+  reduceMotion: boolean;
+}) {
+  const ref = useRef<HTMLElement>(null);
+  const inView = useInView(ref, { once: true, amount: .45 });
+  const iconClass = index === 0 ? "story-metric-icon-amber" : index === 1 ? "story-metric-icon-rose" : "story-metric-icon-green";
+
+  return (
+    <motion.article ref={ref} className="story-metric-row" initial={{ opacity: 0, x: reduceMotion ? 0 : index % 2 === 0 ? -22 : 22 }} animate={inView ? { opacity: 1, x: 0 } : undefined} transition={{ duration: reduceMotion ? 0 : .55, delay: reduceMotion ? 0 : index * .1 }}>
+      <span className={`story-metric-icon ${iconClass}`}>{icon}</span>
+      <span className="story-metric-number">{prefix}<CountUp target={target} active={inView} reduceMotion={reduceMotion} precision={precision} />{suffix}</span>
+      <span className={`story-metric-tag ${tagClass}`}>{tag}</span>
+      <span className="story-metric-description">{description}</span>
+    </motion.article>
+  );
+}
+
+function FaqAccordion({ reduceMotion }: { reduceMotion: boolean }) {
+  const [openIndex, setOpenIndex] = useState<number | null>(0);
+
+  return (
+    <div className="story-faq-list">
+      {faqs.map((faq, index) => {
+        const isOpen = openIndex === index;
+        const answerId = `story-faq-answer-${index}`;
+        return (
+          <div className="story-faq-item" key={faq.question}>
+            <button type="button" className="story-faq-question" aria-expanded={isOpen} aria-controls={answerId} onClick={() => setOpenIndex(isOpen ? null : index)}>
+              <span>{faq.question}</span>
+              <motion.span animate={{ rotate: isOpen ? 180 : 0 }} transition={{ duration: reduceMotion ? 0 : .18 }}><ChevronDown size={18} aria-hidden="true" /></motion.span>
+            </button>
+            <motion.div id={answerId} className="story-faq-answer" initial={false} animate={{ height: isOpen ? "auto" : 0, opacity: isOpen ? 1 : 0 }} transition={{ duration: reduceMotion ? 0 : .22 }} aria-hidden={!isOpen}>
+              <p>{faq.answer}</p>
+            </motion.div>
+          </div>
+        );
+      })}
+    </div>
   );
 }
 
