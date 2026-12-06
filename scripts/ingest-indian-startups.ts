@@ -6,7 +6,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { extractCompanyLeaders, extractCompanyContacts, extractGitHubCommitEmails, isPublicGitHubEmail, isPublicProfessionalEmail } from "../src/lib/auto-discovery";
 import { detectMxProvider, generateEmailCandidates, isPublicIPv4, sanitizeEmailDomain } from "../src/lib/email-discovery";
-import { mergeStartupTargets, normalizeGitHubProfileContact, normalizeYcCompanies, parseIngestLimit, type IndianStartupTarget, type StartupPerson } from "../src/lib/startup-ingestion";
+import { mergeStartupTargets, normalizeGitHubProfileContact, normalizeIngestionEmail, normalizeYcCompanies, parseIngestLimit, type IndianStartupTarget, type StartupPerson } from "../src/lib/startup-ingestion";
 
 const YC_INDEX_URLS = [
   "https://yc-oss.github.io/api/companies/all.json",
@@ -17,6 +17,8 @@ const GITHUB_API = "https://api.github.com";
 const WEBSITE_TIMEOUT_MS = 2_500;
 const API_TIMEOUT_MS = 5_000;
 const GRAVATAR_TIMEOUT_MS = 2_000;
+const MAX_RETRIES = 2;
+const RETRY_DELAY_MS = 250;
 const MAX_COMPANY_PAGE_BYTES = 256 * 1024;
 const MAX_API_RESPONSE_BYTES = 24 * 1024 * 1024;
 const MAX_GITHUB_BODY_BYTES = 512 * 1024;
@@ -98,6 +100,10 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number, fallback: T): Pr
   });
 }
 
+function delay(milliseconds: number) {
+  return new Promise((resolve) => setTimeout(resolve, milliseconds));
+}
+
 async function readResponseText(response: Response, maxBytes: number): Promise<string | null> {
   const announcedLength = Number(response.headers.get("content-length") ?? 0);
   if (announcedLength > maxBytes || !response.body) {
@@ -129,20 +135,32 @@ async function readResponseText(response: Response, maxBytes: number): Promise<s
 }
 
 async function fetchText(url: string, headers: HeadersInit, timeoutMs: number, maxBytes: number) {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const response = await fetch(url, { headers, cache: "no-store", redirect: "error", signal: controller.signal });
-    if (!response.ok) {
-      await response.body?.cancel();
-      return null;
+  for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const response = await fetch(url, { headers, cache: "no-store", redirect: "error", signal: controller.signal });
+      if (response.status === 408 || response.status === 429 || response.status >= 500) {
+        await response.body?.cancel();
+        if (attempt < MAX_RETRIES) {
+          await delay(RETRY_DELAY_MS * (attempt + 1));
+          continue;
+        }
+        return null;
+      }
+      if (!response.ok) {
+        await response.body?.cancel();
+        return null;
+      }
+      return await readResponseText(response, maxBytes);
+    } catch {
+      if (attempt === MAX_RETRIES) return null;
+      await delay(RETRY_DELAY_MS * (attempt + 1));
+    } finally {
+      clearTimeout(timeout);
     }
-    return await readResponseText(response, maxBytes);
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timeout);
   }
+  return null;
 }
 
 async function fetchYcTargets(): Promise<IndianStartupTarget[]> {
@@ -183,22 +201,39 @@ async function fetchYcTargets(): Promise<IndianStartupTarget[]> {
   return [...targets.values()];
 }
 
-async function dnsWithTimeout<T>(lookup: Promise<T>, fallback: T): Promise<T> {
-  return withTimeout(lookup, WEBSITE_TIMEOUT_MS, fallback);
+async function dnsWithTimeout<T>(lookup: () => Promise<T[]>, fallback: T[]): Promise<T[]> {
+  for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+    const result = await withTimeout(lookup(), WEBSITE_TIMEOUT_MS, fallback);
+    if (result.length > 0) return result;
+    if (attempt < MAX_RETRIES) await delay(RETRY_DELAY_MS * (attempt + 1));
+  }
+  return fallback;
 }
 
-function readCompanyPage(domain: string, address: string, path: string): Promise<string> {
+async function readCompanyPage(domain: string, address: string, path: string): Promise<string> {
+  for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+    const html = await readCompanyPageAttempt(domain, address, path);
+    if (html !== null) return html;
+    if (attempt < MAX_RETRIES) await delay(RETRY_DELAY_MS * (attempt + 1));
+  }
+  return "";
+}
+
+function readCompanyPageAttempt(domain: string, address: string, path: string): Promise<string | null> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), WEBSITE_TIMEOUT_MS);
 
   return new Promise((resolve) => {
     let settled = false;
-    const finish = (html: string) => {
+    const finish = (html: string | null) => {
       if (settled) return;
       settled = true;
       clearTimeout(timeout);
       resolve(html);
     };
+    const timeout = setTimeout(() => {
+      controller.abort();
+      finish(null);
+    }, WEBSITE_TIMEOUT_MS);
 
     const outgoingRequest = httpsRequest({
       hostname: address,
@@ -213,7 +248,7 @@ function readCompanyPage(domain: string, address: string, path: string): Promise
       const contentType = response.headers["content-type"]?.split(";")[0]?.trim().toLowerCase();
       if (response.statusCode !== 200 || !["text/html", "application/xhtml+xml", "text/plain"].includes(contentType ?? "")) {
         response.resume();
-        finish("");
+        finish(response.statusCode === 408 || response.statusCode === 429 || (response.statusCode ?? 0) >= 500 ? null : "");
         return;
       }
 
@@ -230,9 +265,9 @@ function readCompanyPage(domain: string, address: string, path: string): Promise
         chunks.push(buffer);
       });
       response.on("end", () => finish(Buffer.concat(chunks).toString("utf8")));
-      response.on("error", () => finish(""));
+      response.on("error", () => finish(null));
     });
-    outgoingRequest.on("error", () => finish(""));
+    outgoingRequest.on("error", () => finish(null));
     outgoingRequest.end();
   });
 }
@@ -269,28 +304,39 @@ function listedEmailForPerson(pages: string[], person: StartupPerson, domain: st
 
 async function hasGravatar(email: string) {
   const hash = createHash("md5").update(email.trim().toLowerCase()).digest("hex");
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), GRAVATAR_TIMEOUT_MS);
-  try {
-    const response = await fetch(`https://www.gravatar.com/avatar/${hash}?d=404`, {
-      headers: { Accept: "image/*", "User-Agent": REQUEST_HEADERS["User-Agent"] },
-      cache: "no-store",
-      redirect: "error",
-      signal: controller.signal,
-    });
-    await response.body?.cancel();
-    return response.status === 200;
-  } catch {
-    return false;
-  } finally {
-    clearTimeout(timeout);
+  for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), GRAVATAR_TIMEOUT_MS);
+    try {
+      const response = await fetch(`https://www.gravatar.com/avatar/${hash}?d=404`, {
+        headers: { Accept: "image/*", "User-Agent": REQUEST_HEADERS["User-Agent"] },
+        cache: "no-store",
+        redirect: "error",
+        signal: controller.signal,
+      });
+      await response.body?.cancel();
+      if (response.status === 408 || response.status === 429 || response.status >= 500) {
+        if (attempt < MAX_RETRIES) {
+          await delay(RETRY_DELAY_MS * (attempt + 1));
+          continue;
+        }
+      } else {
+        return response.status === 200;
+      }
+    } catch {
+      if (attempt === MAX_RETRIES) return false;
+      await delay(RETRY_DELAY_MS * (attempt + 1));
+    } finally {
+      clearTimeout(timeout);
+    }
   }
+  return false;
 }
 
 async function verifyDomain(domain: string) {
   const [mxRecords, addresses] = await Promise.all([
-    dnsWithTimeout(resolveMx(domain), []),
-    dnsWithTimeout(resolve4(domain), []),
+    dnsWithTimeout(() => resolveMx(domain), []),
+    dnsWithTimeout(() => resolve4(domain), []),
   ]);
   const validMxRecords = mxRecords.filter((record) => record.exchange && record.exchange !== ".");
   return {
@@ -380,31 +426,18 @@ async function discoverStartupContacts(target: IndianStartupTarget): Promise<{ c
 }
 
 async function fetchGitHubJson(url: string): Promise<unknown> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
+  const token = process.env.GITHUB_TOKEN?.trim();
+  const text = await fetchText(url, {
+    Accept: "application/vnd.github+json",
+    "X-GitHub-Api-Version": "2022-11-28",
+    "User-Agent": REQUEST_HEADERS["User-Agent"],
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  }, API_TIMEOUT_MS, MAX_GITHUB_BODY_BYTES);
+  if (!text) return null;
   try {
-    const token = process.env.GITHUB_TOKEN?.trim();
-    const response = await fetch(url, {
-      headers: {
-        Accept: "application/vnd.github+json",
-        "X-GitHub-Api-Version": "2022-11-28",
-        "User-Agent": REQUEST_HEADERS["User-Agent"],
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      cache: "no-store",
-      redirect: "error",
-      signal: controller.signal,
-    });
-    if (!response.ok) {
-      await response.body?.cancel();
-      return null;
-    }
-    const text = await readResponseText(response, MAX_GITHUB_BODY_BYTES);
-    return text ? JSON.parse(text) as unknown : null;
+    return JSON.parse(text) as unknown;
   } catch {
     return null;
-  } finally {
-    clearTimeout(timeout);
   }
 }
 
@@ -461,10 +494,10 @@ async function discoverGitHubContacts(limit: number): Promise<ContactCandidate[]
       if (!emailDomain || personalEmailDomains.has(emailDomain)) continue;
       let lookup = mxCache.get(emailDomain);
       if (!lookup) {
-        lookup = dnsWithTimeout(resolveMx(emailDomain).then((records) => {
+        lookup = dnsWithTimeout(() => resolveMx(emailDomain).then((records) => {
           const validRecords = records.filter(({ exchange }) => exchange && exchange !== ".");
-          return { valid: validRecords.length > 0, provider: detectMxProvider(validRecords.map(({ exchange }) => exchange)) };
-        }), { valid: false, provider: "Unknown" });
+          return validRecords.length > 0 ? [{ valid: true, provider: detectMxProvider(validRecords.map(({ exchange }) => exchange)) }] : [];
+        }), []).then((records) => records[0] ?? { valid: false, provider: "Unknown" });
         mxCache.set(emailDomain, lookup);
       }
       const mx = await lookup;
@@ -498,11 +531,12 @@ async function discoverGitHubContacts(limit: number): Promise<ContactCandidate[]
 function mergeContactCandidates(candidates: ContactCandidate[]) {
   const unique = new Map<string, ContactCandidate>();
   for (const candidate of candidates) {
-    const email = candidate.email.trim().toLowerCase();
-    if (!isPublicProfessionalEmail(email) || !candidate.mxValid) continue;
+    const email = normalizeIngestionEmail(candidate.email);
+    const domain = sanitizeEmailDomain(candidate.domain || email.split("@")[1]);
+    if (!domain || !isPublicProfessionalEmail(email) || !candidate.mxValid) continue;
     const current = unique.get(email);
     if (!current) {
-      unique.set(email, { ...candidate, email });
+      unique.set(email, { ...candidate, email, domain });
       continue;
     }
     unique.set(email, {
@@ -518,7 +552,7 @@ async function saveGlobalContacts(prisma: PrismaClient, candidates: ContactCandi
   const saved: ContactCandidate[] = [];
   for (const contact of candidates.slice(0, limit)) {
     const existing = await prisma.contact.findFirst({
-      where: { ownerUserId: null, email: contact.email },
+      where: { ownerUserId: null, email: { equals: contact.email, mode: "insensitive" } },
       select: { id: true },
     });
     if (existing) {
@@ -561,12 +595,14 @@ async function saveGlobalContacts(prisma: PrismaClient, candidates: ContactCandi
   return saved;
 }
 
-function printSummary(input: { requestedLimit: number; startupsProcessed: number; saved: ContactCandidate[]; mxVerifiedContacts: number; providerCounts: Map<string, number>; removedDemoCount: number }) {
+function printSummary(input: { requestedLimit: number; startupsProcessed: number; candidatesProcessed: number; skippedInvalidCount: number; saved: ContactCandidate[]; mxVerifiedContacts: number; providerCounts: Map<string, number>; removedDemoCount: number }) {
   console.log("\nIndian startup ingestion summary");
   console.log(`  Requested contact limit: ${input.requestedLimit}`);
-  console.log(`  Startups processed: ${input.startupsProcessed}`);
+  console.log(`  Startup domains processed: ${input.startupsProcessed}`);
+  console.log(`  Contact candidates processed: ${input.candidatesProcessed}`);
   console.log(`  Contacts saved or updated: ${input.saved.length}`);
   console.log(`  MX-verified contacts: ${input.mxVerifiedContacts}`);
+  console.log(`  Skipped/invalid/duplicate domains or contacts: ${input.skippedInvalidCount}`);
   console.log(`  Unused global @example.com demo contacts removed: ${input.removedDemoCount}`);
   console.log("  Email service providers:");
   if (input.providerCounts.size === 0) console.log("    none");
@@ -590,6 +626,8 @@ async function main() {
   let startupsProcessed = 0;
   let mxVerifiedStartupCount = 0;
   let removedDemoCount = 0;
+  let candidatesProcessed = 0;
+  let skippedInvalidCount = 0;
   let saved: ContactCandidate[] = [];
 
   try {
@@ -618,21 +656,25 @@ async function main() {
     const startupResults = await mapWithConcurrency(targets.slice(0, targetCount), 6, discoverStartupContacts);
     startupsProcessed = startupResults.length;
     mxVerifiedStartupCount = startupResults.filter(({ mxVerified }) => mxVerified).length;
-    const startupContacts = startupResults.flatMap(({ contacts, provider, mxVerified }) => {
-      if (mxVerified) providerCounts.set(provider, (providerCounts.get(provider) ?? 0) + contacts.length);
-      return contacts;
-    });
-    const candidates = mergeContactCandidates([...startupContacts, ...githubContacts]);
+    const startupContacts = startupResults.flatMap(({ contacts }) => contacts);
+    const rawCandidates = [...startupContacts, ...githubContacts];
+    candidatesProcessed = rawCandidates.length;
+    const candidates = mergeContactCandidates(rawCandidates);
     saved = await saveGlobalContacts(prisma, candidates, limit);
     for (const contact of saved) {
       providerCounts.set(contact.provider, (providerCounts.get(contact.provider) ?? 0) + 1);
     }
+    skippedInvalidCount = startupResults.filter(({ contacts }) => contacts.length === 0).length
+      + (rawCandidates.length - candidates.length)
+      + (candidates.length - saved.length);
     console.log(`Verified MX for ${mxVerifiedStartupCount} startup domains and found ${candidates.length} unique candidate contacts.`);
   } finally {
     await prisma.$disconnect();
     printSummary({
       requestedLimit: limit,
       startupsProcessed,
+      candidatesProcessed,
+      skippedInvalidCount,
       saved,
       mxVerifiedContacts: saved.filter(({ mxValid }) => mxValid).length,
       providerCounts,

@@ -24,6 +24,14 @@ export type GitHubProfileContact = {
   location: string;
 };
 
+export function normalizeIngestionEmail(value: string): string {
+  const email = value.trim().toLowerCase();
+  const separator = email.lastIndexOf("@");
+  if (separator < 1) return email;
+  const domain = sanitizeEmailDomain(email.slice(separator + 1));
+  return domain ? `${email.slice(0, separator)}@${domain}` : email;
+}
+
 function cleanText(value: unknown, maxLength: number) {
   return typeof value === "string"
     ? value.replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, maxLength)

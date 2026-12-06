@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   mergeStartupTargets,
+  normalizeIngestionEmail,
   normalizeGitHubProfileContact,
   normalizeYcCompanies,
   parseIngestLimit,
@@ -13,6 +14,11 @@ test("uses a default ingestion limit and accepts scale-up limits", () => {
   assert.equal(parseIngestLimit(["--limit", "3000"]), 3000);
   assert.throws(() => parseIngestLimit(["--limit=0"]), /whole number/);
   assert.throws(() => parseIngestLimit(["--limit=1.5"]), /whole number/);
+});
+
+test("normalizes ingested emails by casing and domain", () => {
+  assert.equal(normalizeIngestionEmail("  Founder@WWW.Example.Org  "), "founder@example.org");
+  assert.equal(normalizeIngestionEmail("invalid-address"), "invalid-address");
 });
 
 test("keeps valid Indian YC directory companies and deduplicates sanitized domains", () => {
