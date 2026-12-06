@@ -885,6 +885,13 @@ form[class*="rounded-3xl"]:hover {
   background: var(--surface);
 }
 
+.review-advanced-settings > section + section { margin-top: 1rem; }
+.review-advanced-settings > summary { color: var(--foreground); }
+.review-advanced-settings > summary::-webkit-details-marker { display: none; }
+.review-advanced-settings > summary::after { content: "＋"; color: var(--muted); font-size: 1.1rem; }
+.review-advanced-settings[open] > summary::after { content: "−"; }
+.review-sending-panel { border-color: var(--border); background: var(--surface); }
+
 .review-queue-column {
   position: static;
   width: 100%;
@@ -944,7 +951,13 @@ html[data-theme="dark"] article[class*="rounded-3xl"]:hover,
 html[data-theme="dark"] section[class*="rounded-3xl"]:hover,
 html[data-theme="dark"] form[class*="rounded-3xl"]:hover { box-shadow: 0 12px 28px -24px rgba(0, 0, 0, .8); }
 html[data-theme="dark"] .review-queue-column,
-html[data-theme="dark"] .review-letter { border-color: var(--border); background: var(--surface); }
+html[data-theme="dark"] .review-letter,
+html[data-theme="dark"] .review-advanced-settings,
+html[data-theme="dark"] .review-sending-panel { border-color: var(--border); background: var(--surface); }
+html[data-theme="dark"] .review-advanced-settings > summary > span > span:first-child,
+html[data-theme="dark"] .review-sending-panel h2 { color: var(--foreground); }
+html[data-theme="dark"] .review-advanced-settings > summary > span > span:last-child,
+html[data-theme="dark"] .review-sending-panel p { color: var(--muted); }
 html[data-theme="dark"] .review-queue-kicker { color: #77c99a; }
 html[data-theme="dark"] .review-queue-item:hover { background: #202725; }
 html[data-theme="dark"] .review-queue-item.is-selected { border-color: #52b788; background: #1b2a21; }

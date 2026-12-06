@@ -53,6 +53,7 @@ export function ReviewQueue({ drafts, hasResume, smtpEmail: initialSmtpEmail, ha
   const [endHour, setEndHour] = useState(17);
   const [dailyCap, setDailyCap] = useState(20);
   const [setupOpen, setSetupOpen] = useState(initialSendingSetupOpen);
+  const [advancedOpen, setAdvancedOpen] = useState(initialHasSmtpPassword || initialSendingSetupOpen);
   const [selectedDraftId, setSelectedDraftId] = useState(drafts[0]?.id ?? "");
   const [smtpEmail, setSmtpEmail] = useState(initialSmtpEmail);
   const [hasSmtpPassword, setHasSmtpPassword] = useState(initialHasSmtpPassword);
@@ -67,6 +68,12 @@ export function ReviewQueue({ drafts, hasResume, smtpEmail: initialSmtpEmail, ha
     setAllowedDays((current) => current.includes(day)
       ? current.filter((value) => value !== day)
       : [...current, day].sort((left, right) => left - right));
+  }
+
+  function openSendingSetup() {
+    setAdvancedOpen(true);
+    setSetupError("");
+    setSetupOpen(true);
   }
 
   async function saveSendingSetup(event: FormEvent<HTMLFormElement>) {
@@ -126,7 +133,19 @@ export function ReviewQueue({ drafts, hasResume, smtpEmail: initialSmtpEmail, ha
 
   return (
     <div className="mt-9 space-y-7">
-      <section id="sending-setup" className="scroll-mt-24 flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-slate-200 bg-white p-5 sm:p-7">
+      <details
+        open={advancedOpen}
+        onToggle={(event) => setAdvancedOpen(event.currentTarget.open)}
+        className="review-advanced-settings rounded-3xl border border-slate-200 bg-white"
+      >
+        <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 sm:px-7">
+          <span>
+            <span className="block font-semibold text-slate-950">Automated Sending &amp; Schedule (Optional)</span>
+            <span className="mt-1 block text-sm text-slate-500">Send automatically with Gmail SMTP or customize your sending window.</span>
+          </span>
+          <CalendarClock size={19} className="shrink-0 text-emerald-800" aria-hidden="true" />
+        </summary>
+      <section id="sending-setup" className="review-sending-panel scroll-mt-24 flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-slate-200 bg-white p-5 sm:p-7">
         <div className="flex items-start gap-3">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-900"><Settings2 size={20} /></span>
           <div>
@@ -136,7 +155,7 @@ export function ReviewQueue({ drafts, hasResume, smtpEmail: initialSmtpEmail, ha
             </p>
           </div>
         </div>
-        <button type="button" onClick={() => { setSetupError(""); setSetupOpen(true); }} className="inline-flex h-10 items-center gap-2 rounded-full border border-slate-200 px-4 text-sm font-semibold text-slate-700 transition hover:border-emerald-800 hover:text-emerald-900">
+        <button type="button" onClick={openSendingSetup} className="inline-flex h-10 items-center gap-2 rounded-full border border-slate-200 px-4 text-sm font-semibold text-slate-700 transition hover:border-emerald-800 hover:text-emerald-900">
           <Settings2 size={15} />{hasSmtpPassword ? "Manage setup" : "Connect Gmail"}
         </button>
       </section>
@@ -172,14 +191,7 @@ export function ReviewQueue({ drafts, hasResume, smtpEmail: initialSmtpEmail, ha
         </div>
       )}
 
-      {drafts.length === 0 ? (
-        <section className="rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center">
-          <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-emerald-50 text-emerald-900"><Check size={25} /></span>
-          <h2 className="mt-5 text-xl font-semibold text-slate-950">Nothing needs your review.</h2>
-          <p className="mt-2 text-sm text-slate-500">Choose contacts and generate drafts to see them here.</p>
-        </section>
-      ) : <>
-      <section className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-7">
+      <section className="review-sending-panel rounded-3xl border border-slate-200 bg-white p-5 sm:p-7">
         <div className="flex items-start gap-3">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-900"><CalendarClock size={20} /></span>
           <div>
@@ -216,7 +228,15 @@ export function ReviewQueue({ drafts, hasResume, smtpEmail: initialSmtpEmail, ha
           </label>
         </div>
       </section>
+      </details>
 
+      {drafts.length === 0 ? (
+        <section className="rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center">
+          <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-emerald-50 text-emerald-900"><Check size={25} /></span>
+          <h2 className="mt-5 text-xl font-semibold text-slate-950">Nothing needs your review.</h2>
+          <p className="mt-2 text-sm text-slate-500">Choose contacts and generate drafts to see them here.</p>
+        </section>
+      ) : <>
       <section className="review-studio" aria-label="Draft writing studio">
         <aside className="review-queue-column min-w-0 overflow-hidden lg:w-[320px] shrink-0" aria-label="Draft queue">
           <div className="review-queue-heading">
@@ -255,7 +275,9 @@ export function ReviewQueue({ drafts, hasResume, smtpEmail: initialSmtpEmail, ha
               <DraftCard
                 draft={draft}
                 hasResume={hasResume}
+                hasSmtpPassword={hasSmtpPassword}
                 scheduleSettings={{ allowedDays, startHour, endHour, dailyCap }}
+                onOpenSendingSetup={openSendingSetup}
                 onChanged={() => router.refresh()}
               />
             </div>
@@ -296,12 +318,16 @@ function gmailComposeUrl({ recipientEmail, subject, body }: { recipientEmail: st
 function DraftCard({
   draft,
   hasResume,
+  hasSmtpPassword,
   scheduleSettings,
+  onOpenSendingSetup,
   onChanged,
 }: {
   draft: ReviewDraft;
   hasResume: boolean;
+  hasSmtpPassword: boolean;
   scheduleSettings: { allowedDays: number[]; startHour: number; endHour: number; dailyCap: number };
+  onOpenSendingSetup: () => void;
   onChanged: () => void;
 }) {
   const [recipientEmail, setRecipientEmail] = useState(draft.recipientEmail);
@@ -368,6 +394,11 @@ function DraftCard({
   }
 
   async function scheduleDraft() {
+    if (!hasSmtpPassword) {
+      onOpenSendingSetup();
+      return;
+    }
+
     setBusyAction("schedule");
     setError("");
     setNotice("");
@@ -399,6 +430,11 @@ function DraftCard({
   }
 
   async function sendNow() {
+    if (!hasSmtpPassword) {
+      onOpenSendingSetup();
+      return;
+    }
+
     if (!window.confirm(`Send this email to ${recipientEmail} now?`)) {
       return;
     }
@@ -562,15 +598,29 @@ function DraftCard({
             <Sparkles size={15} />{busyAction === "followups" ? "Generating follow-ups…" : "+ Generate Day 4 & Day 9 Follow-Ups"}
           </button>
         )}
-        <button type="button" onClick={openInGmail} disabled={busyAction !== null || toneBusy !== null} className="inline-flex h-11 items-center gap-2 rounded-full border border-slate-200 px-5 text-sm font-semibold text-slate-700 transition hover:border-emerald-800 hover:text-emerald-900 disabled:opacity-50">
-          <ExternalLink size={15} />{busyAction === "gmail" ? "Opening…" : "Open in Gmail"}
-        </button>
-        <button type="button" onClick={sendNow} disabled={busyAction !== null || toneBusy !== null} className="inline-flex h-11 items-center gap-2 rounded-full border border-slate-200 px-5 text-sm font-semibold text-slate-700 transition hover:border-emerald-800 hover:text-emerald-900 disabled:opacity-50">
-          <Send size={15} />{busyAction === "send" ? "Sending…" : "Send Now"}
-        </button>
-        <button type="button" onClick={scheduleDraft} disabled={busyAction !== null || toneBusy !== null} className="inline-flex h-11 items-center gap-2 rounded-full bg-emerald-900 px-5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-50">
-          <CalendarClock size={16} />{busyAction === "schedule" ? "Scheduling…" : "Approve & Schedule"}
-        </button>
+        {!hasSmtpPassword ? (
+          <>
+            <button type="button" onClick={openInGmail} disabled={busyAction !== null || toneBusy !== null} className="inline-flex h-11 items-center gap-2 rounded-full bg-emerald-900 px-5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-50">
+              <ExternalLink size={15} />{busyAction === "gmail" ? "Opening…" : "Send via Gmail →"}
+            </button>
+            <button type="button" onClick={onOpenSendingSetup} disabled={busyAction !== null || toneBusy !== null} className="inline-flex h-11 items-center gap-2 rounded-full border border-slate-200 px-5 text-sm font-semibold text-slate-700 transition hover:border-emerald-800 hover:text-emerald-900 disabled:opacity-50">
+              <Settings2 size={15} />Auto-Send (SMTP)
+            </button>
+            <p className="w-full text-right text-xs text-slate-500">No setup needed with Send via Gmail, or add a 16-letter App Password for automated sending.</p>
+          </>
+        ) : (
+          <>
+            <button type="button" onClick={openInGmail} disabled={busyAction !== null || toneBusy !== null} className="inline-flex h-11 items-center gap-2 rounded-full border border-slate-200 px-5 text-sm font-semibold text-slate-700 transition hover:border-emerald-800 hover:text-emerald-900 disabled:opacity-50">
+              <ExternalLink size={15} />{busyAction === "gmail" ? "Opening…" : "Open in Gmail"}
+            </button>
+            <button type="button" onClick={sendNow} disabled={busyAction !== null || toneBusy !== null} className="inline-flex h-11 items-center gap-2 rounded-full bg-emerald-900 px-5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-50">
+              <Send size={15} />{busyAction === "send" ? "Sending…" : "Send Now"}
+            </button>
+            <button type="button" onClick={scheduleDraft} disabled={busyAction !== null || toneBusy !== null} className="inline-flex h-11 items-center gap-2 rounded-full bg-emerald-900 px-5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-50">
+              <CalendarClock size={16} />{busyAction === "schedule" ? "Scheduling…" : "Approve & Schedule"}
+            </button>
+          </>
+        )}
       </div>
       <p className="mt-3 text-right text-xs text-slate-400">Open in Gmail marks the draft sent in WarmPath; complete sending in Gmail.</p>
     </article>
