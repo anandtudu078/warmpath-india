@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildContactPreviewRows, getContactMonogram, maskContactEmail, type ContactPreviewSource } from "../src/lib/contact-preview";
+import { buildContactPreviewRows, buildGlobalDirectoryPreviews, getContactMonogram, maskContactEmail, type ContactPreviewSource, type GlobalDirectoryContactSource } from "../src/lib/contact-preview";
 
 const demoContacts: ContactPreviewSource[] = [
   { name: "Alex Recruiter", email: "alex.recruiter@example.com", role: "Technical Recruiter", company: "Acme", location: "Bengaluru, India", school: "IIM Bangalore", interests: ["fintech"], tags: ["technology"] },
@@ -16,6 +16,21 @@ test("masks public preview addresses and creates circular-avatar monograms", () 
   assert.equal(maskContactEmail("alex.recruiter@company.com"), "a***@company.com");
   assert.equal(maskContactEmail("not-an-email"), "***");
   assert.equal(getContactMonogram("Mina De Souza"), "MD");
+});
+
+test("global directory previews expose only masked emails and omit example.com records", () => {
+  const contacts: GlobalDirectoryContactSource[] = [
+    { id: "contact-1", name: "Asha Rao", role: "Founder", company: "Sample Labs", location: "Bengaluru, India", industry: "Fintech", skills: ["Payments"], email: "asha.rao@samplelabs.in", mxValid: true },
+    { id: "contact-2", name: "Demo Contact", role: "Builder", company: "Example", location: "Global", industry: null, skills: [], email: "demo@example.com", mxValid: false },
+  ];
+
+  const previews = buildGlobalDirectoryPreviews(contacts);
+  assert.equal(previews.length, 1);
+  assert.equal(previews[0]?.maskedEmail, "a***@samplelabs.in");
+  assert.equal(previews[0]?.initials, "AR");
+  assert.equal(previews[0]?.mxValid, true);
+  assert.equal("email" in (previews[0] ?? {}), false);
+  assert.ok(!JSON.stringify(previews).includes("asha.rao@samplelabs.in"));
 });
 
 test("preview rows include unique India-based operators and exclude investors or global placeholders", () => {

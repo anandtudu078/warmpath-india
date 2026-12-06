@@ -15,6 +15,23 @@ export type ContactPreviewCard = Omit<ContactPreviewSource, "email" | "interests
   signals: string[];
 };
 
+export type GlobalDirectoryContactSource = {
+  id: string;
+  name: string;
+  role: string;
+  company: string;
+  location: string;
+  industry: string | null;
+  skills: string[];
+  email: string;
+  mxValid: boolean | null;
+};
+
+export type GlobalDirectoryContactPreview = Omit<GlobalDirectoryContactSource, "email"> & {
+  initials: string;
+  maskedEmail: string;
+};
+
 export function getContactMonogram(name: string) {
   return name
     .trim()
@@ -35,6 +52,25 @@ export function maskContactEmail(email: string) {
   }
 
   return `${localPart[0]}***@${domain}`;
+}
+
+export function buildGlobalDirectoryPreviews(contacts: readonly GlobalDirectoryContactSource[]): GlobalDirectoryContactPreview[] {
+  const seenEmails = new Set<string>();
+  const previews: GlobalDirectoryContactPreview[] = [];
+
+  for (const { email, ...contact } of contacts) {
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedEmail || normalizedEmail.endsWith("@example.com") || seenEmails.has(normalizedEmail)) continue;
+
+    seenEmails.add(normalizedEmail);
+    previews.push({
+      ...contact,
+      initials: getContactMonogram(contact.name),
+      maskedEmail: maskContactEmail(normalizedEmail),
+    });
+  }
+
+  return previews;
 }
 
 function toPreviewCard(contact: ContactPreviewSource): ContactPreviewCard {

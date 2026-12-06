@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { animate, motion, useInView, useMotionValue, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { useEffect, useId, useRef, useState } from "react";
+import type { GlobalDirectoryContactPreview } from "@/lib/contact-preview";
 import {
   ArrowDown,
   ArrowRight,
@@ -24,21 +25,6 @@ import {
 import { LandingCta } from "@/app/LandingCta";
 
 const signals = ["BIT Sindri", "Fintech", "Next.js", "Bengaluru", "Product", "Alumni"];
-
-const recruiterRows = [
-  [
-    { name: "Maya Shah", initials: "MS", role: "Talent Partner", company: "Atlassian", email: "maya.shah@atlassian.com", match: "94%", signal: "BIT Sindri · Product", outcome: "Replied in 3h" },
-    { name: "Arjun Nair", initials: "AN", role: "CTO", company: "Postman", email: "arjun.nair@postman.com", match: "91%", signal: "Next.js · Bengaluru", outcome: "Coffee chat booked" },
-    { name: "Priya Menon", initials: "PM", role: "Founder", company: "Fintech builder", email: "priya.menon@founder.example", match: "89%", signal: "Fintech · Alumni", outcome: "Replied in 3h" },
-    { name: "Kabir Desai", initials: "KD", role: "VP Engineering", company: "Razorpay", email: "kabir.desai@razorpay.com", match: "92%", signal: "Product · Bengaluru", outcome: "Coffee chat booked" },
-  ],
-  [
-    { name: "Neha Iyer", initials: "NI", role: "Tech Recruiter", company: "Stripe", email: "neha.iyer@stripe.com", match: "88%", signal: "Fintech · Shared skills", outcome: "Replied in 3h" },
-    { name: "Rohan Das", initials: "RD", role: "Founder", company: "Northstar Labs", email: "rohan.das@northstar.example", match: "90%", signal: "Alumni · Product", outcome: "Coffee chat booked" },
-    { name: "Anika Rao", initials: "AR", role: "VP Product", company: "Freshworks", email: "anika.rao@freshworks.com", match: "93%", signal: "Bengaluru · SaaS", outcome: "Replied in 3h" },
-    { name: "Dev Malhotra", initials: "DM", role: "CTO", company: "Builder network", email: "dev.malhotra@builders.example", match: "86%", signal: "Next.js · Builder", outcome: "Coffee chat booked" },
-  ],
-];
 
 const exampleFeedback = [
   {
@@ -116,7 +102,7 @@ const faqs = [
   },
 ];
 
-export function LandingStory() {
+export function LandingStory({ contacts }: { contacts: GlobalDirectoryContactPreview[] }) {
   const reduceMotion = useReducedMotion() ?? false;
   const trackRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({
@@ -277,7 +263,7 @@ export function LandingStory() {
           <p id="story-impact-heading">WarmPath’s matching engine analyzes your background <span className="story-statement-icon"><Network size={24} aria-hidden="true" /></span> in real time, surfacing shared threads <span className="story-statement-icon story-statement-icon-amber"><Mail size={24} aria-hidden="true" /></span> that get replies.</p>
         </div>
         <MetricRows reduceMotion={reduceMotion} />
-        <RecruiterMarquee />
+        <RecruiterMarquee contacts={contacts} />
       </section>
 
       <TestimonialsSection />
@@ -312,50 +298,57 @@ export function LandingStory() {
   );
 }
 
-function RecruiterMarquee() {
+function RecruiterMarquee({ contacts }: { contacts: GlobalDirectoryContactPreview[] }) {
+  const midpoint = Math.ceil(contacts.length / 2);
+  const recruiterRows = [contacts.slice(0, midpoint), contacts.slice(midpoint)];
+
   return (
     <div className="story-recruiter-section" aria-labelledby="story-recruiter-heading">
       <div className="story-recruiter-inner">
         <div className="story-section-heading">
           <p className="story-section-eyebrow">A GLIMPSE OF YOUR NEXT CONNECTION</p>
           <h2 id="story-recruiter-heading">People worth reaching out to.</h2>
-          <p>Fictional sample profiles and outcomes—not verified people, contact records, or endorsements.</p>
+          <p>Real founders, CTOs, and builders in WarmPath&apos;s directory—sign in to unlock verified emails and personalized outreach.</p>
         </div>
-        <div className="story-marquee-rows">
-          {recruiterRows.map((row, rowIndex) => (
-            <div className="story-marquee-row" key={rowIndex}>
-              <div className="story-marquee-viewport" tabIndex={0} aria-label={`Illustrative sample contact cards in row ${rowIndex + 1}`}>
-                <div className={`story-marquee-track ${rowIndex === 0 ? "animate-marquee-left" : "animate-marquee-right"}`}>
-                  {[0, 1].map((copy) => (
-                    <div className="story-marquee-group" key={copy} aria-hidden={copy === 1}>
-                      {row.map((contact) => (
-                        <article className="story-recruiter-card" key={`${copy}-${contact.name}`}>
-                          <div className="story-recruiter-top">
-                            <span className="story-recruiter-avatar" aria-hidden="true">{contact.initials}</span>
-                            <span className="story-recruiter-identity"><strong>{contact.name}</strong><span>{contact.role}</span></span>
-                            <span className="story-recruiter-match">{contact.match}</span>
-                          </div>
-                          <div className="story-recruiter-company"><BriefcaseBusiness size={12} aria-hidden="true" /> {contact.company}</div>
-                          <div className="story-recruiter-pills"><span>{contact.signal}</span><span>{contact.outcome}</span></div>
-                          <span className="story-recruiter-email">{maskEmail(contact.email)}</span>
-                          <span className="story-recruiter-sample">ILLUSTRATIVE MATCH</span>
-                        </article>
-                      ))}
-                    </div>
-                  ))}
+        {contacts.length > 0 ? (
+          <div className="story-marquee-rows">
+            {recruiterRows.map((row, rowIndex) => row.length > 0 && (
+              <div className="story-marquee-row" key={rowIndex}>
+                <div className="story-marquee-viewport" tabIndex={0} aria-label={`Global directory contacts, row ${rowIndex + 1}`}>
+                  <div className={`story-marquee-track ${rowIndex === 0 ? "animate-marquee-left" : "animate-marquee-right"}`}>
+                    {[0, 1].map((copy) => (
+                      <div className="story-marquee-group" key={copy} aria-hidden={copy === 1}>
+                        {row.map((contact) => (
+                          <article className="story-recruiter-card" key={`${copy}-${contact.id}`}>
+                            <div className="story-recruiter-top">
+                              <span className="story-recruiter-avatar" aria-hidden="true">{contact.initials}</span>
+                              <span className="story-recruiter-identity"><strong>{contact.name}</strong><span>{contact.role}</span></span>
+                              <span className={`story-recruiter-status${contact.mxValid ? " is-verified" : ""}`}>{contact.mxValid ? "MX VERIFIED" : "DIRECTORY"}</span>
+                            </div>
+                            <div className="story-recruiter-company"><BriefcaseBusiness size={12} aria-hidden="true" /> {contact.company}</div>
+                            <div className="story-recruiter-pills">
+                              <span title={contact.location}>{contact.location || "Location not listed"}</span>
+                              <span title={contact.industry || contact.skills.join(" · ")}>{contact.industry || contact.skills.slice(0, 2).join(" · ") || "Industry not listed"}</span>
+                            </div>
+                            <div className="story-recruiter-footer">
+                              <span className="story-recruiter-email">{contact.maskedEmail}</span>
+                              <span className="story-recruiter-unlock">Sign in to unlock</span>
+                            </div>
+                          </article>
+                        ))}
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        ) : (
+          <p className="story-marquee-empty">The public directory preview is temporarily unavailable. Please check back soon.</p>
+        )}
       </div>
     </div>
   );
-}
-
-function maskEmail(email: string) {
-  const [name, domain] = email.split("@");
-  return `${name.slice(0, 1)}***@${domain}`;
 }
 
 function TestimonialsSection() {
