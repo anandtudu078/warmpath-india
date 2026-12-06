@@ -1,42 +1,51 @@
 import "server-only";
-import { unstable_cache } from "next/cache";
+import { cacheLife } from "next/cache";
+import { connection } from "next/server";
 import { buildGlobalDirectoryPreviews } from "@/lib/contact-preview";
 
-const getCachedGlobalDirectoryPreviews = unstable_cache(
-  async () => {
-    if (!process.env.DATABASE_URL) return [];
+async function getCachedGlobalDirectoryPreviews() {
+  "use cache";
+  cacheLife({ stale: 300, revalidate: 300, expire: 3600 });
 
-    try {
-      const { prisma } = await import("@/lib/prisma");
-      const contacts = await prisma.contact.findMany({
-        where: {
-          ownerUserId: null,
-          NOT: { email: { endsWith: "@example.com", mode: "insensitive" } },
-        },
-        select: {
-          id: true,
-          name: true,
-          role: true,
-          company: true,
-          location: true,
-          industry: true,
-          skills: true,
-          email: true,
-          mxValid: true,
-        },
-        orderBy: { updatedAt: "desc" },
-        take: 16,
-      });
+  if (!process.env.DATABASE_URL) throw new Error("Global contact directory is unavailable");
 
-      return buildGlobalDirectoryPreviews(contacts);
-    } catch {
-      return [];
-    }
-  },
-  ["landing-global-contact-previews"],
-  { revalidate: 3600 },
-);
+  const { prisma } = await import("@/lib/prisma");
+  const contacts = await prisma.contact.findMany({
+    where: {
+      ownerUserId: null,
+      company: { not: "" },
+      role: { not: "" },
+      NOT: { email: { endsWith: "@example.com", mode: "insensitive" } },
+    },
+    select: {
+      id: true,
+      name: true,
+      role: true,
+      company: true,
+      location: true,
+      industry: true,
+      skills: true,
+      email: true,
+      mxValid: true,
+    },
+    orderBy: [
+      { mxValid: { sort: "desc", nulls: "last" } },
+      { updatedAt: "desc" },
+    ],
+    take: 16,
+  });
+
+  if (contacts.length === 0) throw new Error("Global contact directory is empty");
+  const previews = buildGlobalDirectoryPreviews(contacts);
+  if (previews.length === 0) throw new Error("Global contact directory has no previewable contacts");
+  return previews;
+}
 
 export async function getGlobalDirectoryPreviews() {
-  return getCachedGlobalDirectoryPreviews();
+  try {
+    return await getCachedGlobalDirectoryPreviews();
+  } catch {
+    await connection();
+    return [];
+  }
 }
