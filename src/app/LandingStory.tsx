@@ -15,7 +15,6 @@ import {
   Heart,
   Mail,
   Network,
-  Quote,
   ShieldCheck,
   Sparkles,
   TrendingUp,
@@ -43,33 +42,33 @@ const recruiterRows = [
 
 const exampleFeedback = [
   {
-    quote: "The alumni overlap gave me a natural first line. I shaped it in the Writing Studio, and got a thoughtful reply that afternoon.",
-    name: "Ananya R.",
+    quote: "Scenario: An alumni overlap gives someone a natural first line to personalize in the Writing Studio.",
+    name: "Example persona 1",
     role: "Product Manager",
   },
   {
-    quote: "The match showed me why we had something in common. I edited the draft until it sounded like me, and the conversation turned into a call.",
-    name: "Kabir M.",
+    quote: "Scenario: A shared skill helps someone explain why they are reaching out and make a low-pressure ask.",
+    name: "Example persona 2",
     role: "Software Engineer",
   },
   {
-    quote: "I stopped staring at a blank email. A shared skill became my opener—and a VP replied with a time to talk.",
-    name: "Sana K.",
+    quote: "Scenario: A fintech interest gives a founder a specific, relevant topic for a first conversation.",
+    name: "Example persona 3",
     role: "Fintech Founder",
   },
   {
-    quote: "The profile editor helped me spot a shared city and turn it into a simple, genuine reason to connect.",
-    name: "Dev P.",
+    quote: "Scenario: A shared city can become a simple, genuine reason to introduce yourself.",
+    name: "Example persona 4",
     role: "Data Analyst",
   },
   {
-    quote: "I could see exactly why each person matched before choosing who to contact. That made outreach feel considered.",
-    name: "Meera S.",
+    quote: "Scenario: Seeing the match signals first helps someone choose who to contact thoughtfully.",
+    name: "Example persona 5",
     role: "MBA Candidate",
   },
   {
-    quote: "Drafts were a starting point, not an auto-send. I edited the note in my own voice and kept the conversation human.",
-    name: "Ravi N.",
+    quote: "Scenario: A draft is a starting point; the user edits it in their own voice before sending.",
+    name: "Example persona 6",
     role: "Product Designer",
   },
 ];
@@ -198,7 +197,7 @@ export function LandingStory() {
                   <p>See how a confirmed overlap can become an editable note.</p>
                   <div className="story-front-proof"><span><Check size={13} /> Thoughtful, not templated</span><span><Check size={13} /> Always human-approved</span></div>
                 </div>
-                <div className="story-parallax-scene" aria-hidden="true">
+                <div className="story-parallax-scene" role="group" aria-label="Illustrative profile-to-outreach flow">
                   <motion.div className="story-scene-background" style={{ y: reduceMotion ? 0 : backgroundY, scale: reduceMotion ? 1 : backgroundScale }}>
                     <div className="story-scene-sphere"><span className="story-sphere-specular" /><span className="story-sphere-grain" /></div>
                     <svg className="story-signal-orbits" viewBox="0 0 720 560" fill="none">
@@ -232,7 +231,16 @@ export function LandingStory() {
                     </div>
                   </motion.div>
                   <motion.div className="story-scene-foreground" style={{ y: reduceMotion ? 0 : foregroundY, scale: reduceMotion ? 1 : foregroundScale }}>
-                    <div className="story-scene-chat"><span className="story-chat-dots"><i /><i /><i /></span><small>PRIYA · RAZORPAY</small><strong>Happy to chat Thu at 4 PM!</strong><span className="story-chat-time">A thoughtful note, a real reply <Check size={12} /></span></div>
+                    <article className="story-scene-draft" aria-label="Three-line illustrative email draft">
+                      <div className="story-draft-heading"><span><Mail size={12} aria-hidden="true" /> Draft preview</span><small>EXAMPLE · REVIEW FIRST</small></div>
+                      <p className="story-draft-subject"><b>Subject</b> Shared threads: BIT Sindri &amp; fintech</p>
+                      <div className="story-draft-lines">
+                        <span>Hi Priya, we share BIT Sindri and fintech.</span>
+                        <span>I’m exploring Next.js and value your perspective.</span>
+                        <span>Open to a short conversation?</span>
+                      </div>
+                    </article>
+                    <div className="story-scene-chat"><span className="story-chat-dots"><i /><i /><i /></span><small>EXAMPLE REPLY · PRIYA</small><strong>Happy to chat Thu at 4 PM!</strong><span className="story-chat-time">Illustrative outcome · not guaranteed</span></div>
                     <div className="story-scene-match"><span><Heart size={17} fill="currentColor" /></span><div><strong>92% Warm Match</strong><small>Fintech · shared builder mindset</small></div></div>
                     <span className="story-scene-cube story-scene-cube-one" />
                     <span className="story-scene-cube story-scene-cube-two" />
@@ -241,7 +249,7 @@ export function LandingStory() {
                   </motion.div>
                 </div>
               </div>
-              <div className="story-front-footer"><span><span className="story-footer-dot" /> Example flow · your context will differ</span><span>WARMTH, NOT VOLUME <ArrowRight size={13} /></span></div>
+              <div className="story-front-footer"><span><span className="story-footer-dot" /> Illustrative flow · sample traits and outcomes</span><span>WARMTH, NOT VOLUME <ArrowRight size={13} /></span></div>
             </motion.article>
             <div className="story-deck-shadow" aria-hidden="true" />
           </div>
@@ -311,28 +319,30 @@ function RecruiterMarquee() {
         <div className="story-section-heading">
           <p className="story-section-eyebrow">A GLIMPSE OF YOUR NEXT CONNECTION</p>
           <h2 id="story-recruiter-heading">People worth reaching out to.</h2>
-          <p>Illustrative match cards show how shared signals can make a first hello feel more natural.</p>
+          <p>Fictional sample profiles and outcomes—not verified people, contact records, or endorsements.</p>
         </div>
         <div className="story-marquee-rows">
           {recruiterRows.map((row, rowIndex) => (
             <div className="story-marquee-row" key={rowIndex}>
-              <div className="story-marquee-viewport" tabIndex={0} aria-label={`Scroll through sample contacts in row ${rowIndex + 1}`}>
-                <div className="story-marquee-track">
-                  <div className="story-marquee-group">
-                    {row.map((contact) => (
-                      <article className="story-recruiter-card" key={contact.name}>
-                        <div className="story-recruiter-top">
-                          <span className="story-recruiter-avatar" aria-hidden="true">{contact.initials}</span>
-                          <span className="story-recruiter-identity"><strong>{contact.name}</strong><span>{contact.role}</span></span>
-                          <span className="story-recruiter-match">{contact.match}</span>
-                        </div>
-                        <div className="story-recruiter-company"><BriefcaseBusiness size={12} aria-hidden="true" />{contact.company}</div>
-                        <div className="story-recruiter-pills"><span>{contact.signal}</span><span>{contact.outcome}</span></div>
-                        <span className="story-recruiter-email">{maskEmail(contact.email)}</span>
-                        <span className="story-recruiter-sample">SAMPLE MATCH</span>
-                      </article>
-                    ))}
-                  </div>
+              <div className="story-marquee-viewport" tabIndex={0} aria-label={`Illustrative sample contact cards in row ${rowIndex + 1}`}>
+                <div className={`story-marquee-track ${rowIndex === 0 ? "animate-marquee-left" : "animate-marquee-right"}`}>
+                  {[0, 1].map((copy) => (
+                    <div className="story-marquee-group" key={copy} aria-hidden={copy === 1}>
+                      {row.map((contact) => (
+                        <article className="story-recruiter-card" key={`${copy}-${contact.name}`}>
+                          <div className="story-recruiter-top">
+                            <span className="story-recruiter-avatar" aria-hidden="true">{contact.initials}</span>
+                            <span className="story-recruiter-identity"><strong>{contact.name}</strong><span>{contact.role}</span></span>
+                            <span className="story-recruiter-match">{contact.match}</span>
+                          </div>
+                          <div className="story-recruiter-company"><BriefcaseBusiness size={12} aria-hidden="true" /> {contact.company}</div>
+                          <div className="story-recruiter-pills"><span>{contact.signal}</span><span>{contact.outcome}</span></div>
+                          <span className="story-recruiter-email">{maskEmail(contact.email)}</span>
+                          <span className="story-recruiter-sample">ILLUSTRATIVE MATCH</span>
+                        </article>
+                      ))}
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>
@@ -352,18 +362,18 @@ function TestimonialsSection() {
   return (
     <section className="story-testimonials-section" aria-labelledby="story-testimonials-heading">
       <div className="story-section-heading">
-        <p className="story-section-eyebrow">ILLUSTRATIVE USER STORIES</p>
-        <h2 id="story-testimonials-heading">A better first note can open a door.</h2>
-        <p>Example scenarios—not verified testimonials—show how shared signals and thoughtful editing can lead to real replies.</p>
+        <p className="story-section-eyebrow">SAMPLE OUTREACH SCENARIOS</p>
+        <h2 id="story-testimonials-heading">What a thoughtful first note might look like.</h2>
+        <p>These are editable illustrative placeholders, not tester feedback or endorsements. Replace them with real quotes only with the testers’ permission.</p>
       </div>
       <div className="story-testimonials-grid">
         {exampleFeedback.map((feedback) => (
           <article className="story-testimonial-card" key={feedback.name}>
-            <Quote className="story-testimonial-quote-icon" size={22} aria-hidden="true" />
-            <blockquote>{feedback.quote}</blockquote>
+            <span className="story-testimonial-label">ILLUSTRATIVE SCENARIO</span>
+            <p className="story-testimonial-scenario">{feedback.quote}</p>
             <div className="story-testimonial-author">
               <span className="story-testimonial-avatar" aria-hidden="true">{feedback.name.split(" ").map((part) => part[0]).join("")}</span>
-              <span><strong>{feedback.name}</strong><small>{feedback.role} · Example persona</small></span>
+              <span><strong>{feedback.name}</strong><small>{feedback.role} · Hypothetical</small></span>
             </div>
           </article>
         ))}
