@@ -29,6 +29,24 @@ body {
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }
 
+.app-header-surface {
+  border-bottom: 1px solid var(--border);
+  background-color: var(--surface);
+}
+
+.simulator-glow {
+  z-index: 0;
+  pointer-events: none;
+}
+
+.simulator-glow-warm {
+  background: radial-gradient(circle, rgba(240, 216, 167, .7), rgba(240, 216, 167, 0) 72%);
+}
+
+.simulator-glow-cool {
+  background: radial-gradient(circle, rgba(128, 197, 161, .55), rgba(128, 197, 161, 0) 72%);
+}
+
 .role-window {
   display: inline-flex;
   height: 1.1em;
@@ -70,13 +88,12 @@ body {
   width: 12rem;
   height: 12rem;
   border-radius: 9999px;
-  filter: blur(55px);
-  opacity: 0.45;
+  opacity: 0.8;
   pointer-events: none;
 }
 
-.landing-flow-glow-one { top: -2rem; left: -2rem; background: #d3a85d; }
-.landing-flow-glow-two { right: -2rem; bottom: -1rem; background: #80c5a1; }
+.landing-flow-glow-one { top: -2rem; left: -2rem; background: radial-gradient(circle, rgba(211,168,93,.3), rgba(211,168,93,0) 72%); }
+.landing-flow-glow-two { right: -2rem; bottom: -1rem; background: radial-gradient(circle, rgba(128,197,161,.34), rgba(128,197,161,0) 72%); }
 
 .landing-flow-panel {
   position: relative;
@@ -102,7 +119,7 @@ body {
 .landing-flow-path-base,
 .landing-flow-path-glow { fill: none; stroke: #52b788; stroke-width: 2; stroke-dasharray: 6 10; }
 .landing-flow-path-base { opacity: .3; }
-.landing-flow-path-glow { filter: drop-shadow(0 0 4px rgba(82,183,136,.75)); animation: landing-flow-dash 2.8s linear infinite; }
+.landing-flow-path-glow { opacity: .8; animation: landing-flow-dash 2.8s linear infinite; }
 @keyframes landing-flow-dash { to { stroke-dashoffset: -64; } }
 
 .landing-flow-node {
@@ -143,7 +160,7 @@ body {
 .landing-marquee-section { overflow: hidden; }
 .landing-marquee-rows { display: grid; gap: .8rem; }
 .landing-marquee-viewport { overflow: hidden; }
-.landing-marquee-track { display: flex; width: max-content; animation: landing-marquee 54s linear infinite; }
+.landing-marquee-track { display: flex; width: max-content; will-change: transform; animation: landing-marquee 54s linear infinite; }
 .landing-marquee-track-reverse { animation-direction: reverse; animation-duration: 61s; }
 .landing-marquee-viewport:hover .landing-marquee-track { animation-play-state: paused; }
 .landing-marquee-group { display: flex; flex: 0 0 auto; gap: .8rem; padding-right: .8rem; }
@@ -156,7 +173,7 @@ body {
 
 .contact-preview-rows { display: grid; gap: .8rem; }
 .contact-preview-viewport { overflow: hidden; }
-.contact-preview-track { display: flex; width: max-content; animation: contact-preview-marquee 58s linear infinite; }
+.contact-preview-track { display: flex; width: max-content; will-change: transform; animation: contact-preview-marquee 58s linear infinite; }
 .contact-preview-track-reverse { animation-direction: reverse; animation-duration: 64s; }
 .contact-preview-viewport:hover .contact-preview-track,
 .contact-preview-viewport:focus-within .contact-preview-track { animation-play-state: paused; }
@@ -476,7 +493,7 @@ html[data-theme="dark"] [class~="hover:text-emerald-700"]:hover {
   color: #52b788;
 }
 
-.contact-profile-backdrop { position: fixed; z-index: 100; inset: 0; display: flex; justify-content: flex-end; background: rgba(8,16,13,.48); backdrop-filter: blur(3px); animation: contact-profile-fade .18s ease both; }
+.contact-profile-backdrop { position: fixed; z-index: 100; inset: 0; display: flex; justify-content: flex-end; background: rgba(8,16,13,.58); animation: contact-profile-fade .18s ease both; }
 .contact-profile-drawer { display: flex; width: min(100%, 38rem); height: 100dvh; flex-direction: column; overflow-y: auto; border-left: 1px solid #e2e8e4; outline: none; background: var(--surface); color: var(--foreground); box-shadow: -24px 0 70px -35px rgba(0,0,0,.4); animation: contact-profile-slide .24s cubic-bezier(.2,.8,.2,1) both; }
 .contact-profile-header { position: sticky; z-index: 1; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.2rem 1.35rem; border-bottom: 1px solid var(--border); background: var(--surface); }
 .contact-profile-eyebrow { color: #2d6a4f; font-size: .65rem; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }

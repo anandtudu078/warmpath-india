@@ -49,6 +49,7 @@ function PipelineCard({ draft }: { draft: PipelineDraft }) {
   const [meetingAt, setMeetingAt] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
+  const [pendingStatus, setPendingStatus] = useState<PipelineStatus | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [message, setMessage] = useState("");
 
@@ -80,7 +81,10 @@ function PipelineCard({ draft }: { draft: PipelineDraft }) {
     }
 
     setIsUpdating(true);
-    setMessage("");
+    setPendingStatus(status ?? null);
+    setMessage(status
+      ? `Moving to ${stages.find((stage) => stage.status === status)?.title ?? "updated stage"}…`
+      : "Saving meeting note…");
     try {
       const response = await fetch(`/api/pipeline/${draft.id}`, {
         method: "PATCH",
@@ -101,6 +105,7 @@ function PipelineCard({ draft }: { draft: PipelineDraft }) {
       setMessage(error instanceof Error ? error.message : "The pipeline update could not be saved.");
     } finally {
       setIsUpdating(false);
+      setPendingStatus(null);
     }
   };
 
@@ -149,16 +154,16 @@ function PipelineCard({ draft }: { draft: PipelineDraft }) {
         {activityDate && <span className="inline-flex shrink-0 items-center gap-1 text-xs text-slate-500"><Clock3 size={13} />{formatDate(activityDate)}</span>}
       </div>
 
-      <div className="mt-5 grid grid-cols-4 gap-1" role="group" aria-label={`${draft.contact.name} relationship journey`}>
+      <div className="mt-5 grid grid-cols-4 gap-1" role="group" aria-label={`${draft.contact.name} relationship journey`} aria-busy={isUpdating}>
         {stages.map((stage, index) => {
           const current = index === activeStage;
           const completed = index < activeStage;
           return (
-            <button key={stage.status} type="button" onClick={() => void updatePipeline(stage.status)} disabled={isUpdating || isSaving} aria-current={current ? "step" : undefined} aria-label={`Move ${draft.contact.name} to ${stage.title}`} className="group flex min-w-0 flex-col items-center gap-2 rounded-xl px-1 py-2 text-center disabled:cursor-wait disabled:opacity-60">
+            <button key={stage.status} type="button" onClick={() => void updatePipeline(stage.status)} disabled={isUpdating || isSaving} aria-current={current ? "step" : undefined} aria-busy={pendingStatus === stage.status} aria-label={`Move ${draft.contact.name} to ${stage.title}`} className="group flex min-w-0 flex-col items-center gap-2 rounded-xl px-1 py-2 text-center disabled:cursor-wait disabled:opacity-60">
               <span className={`grid h-8 w-8 place-items-center rounded-full border-2 text-xs font-bold transition ${current ? "border-emerald-800 bg-emerald-900 text-white shadow-md shadow-emerald-900/15" : completed ? "border-emerald-800 bg-emerald-100 text-emerald-900" : "border-slate-200 bg-white text-slate-400 group-hover:border-emerald-700"}`}>
                 {completed ? <Check size={14} /> : index + 1}
               </span>
-              <span className={`text-[10px] font-semibold leading-tight sm:text-xs ${current ? "text-emerald-900" : "text-slate-500"}`}>{stage.title}</span>
+              <span className={`text-[10px] font-semibold leading-tight sm:text-xs ${current ? "text-emerald-900" : "text-slate-500"}`}>{pendingStatus === stage.status ? "Updating…" : stage.title}</span>
             </button>
           );
         })}
@@ -200,7 +205,7 @@ function PipelineCard({ draft }: { draft: PipelineDraft }) {
                 <textarea value={notes} onChange={(event) => setNotes(event.target.value)} maxLength={10_000} rows={3} placeholder="What would you like to discuss or remember?" className="mt-1.5 w-full resize-y rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm leading-6 text-slate-900 outline-none transition focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100" />
               </label>
               <button type="button" onClick={() => void saveMeetingNote()} disabled={isSaving || isUpdating} className="mt-3 inline-flex items-center gap-2 rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 transition hover:border-emerald-800 hover:text-emerald-900 disabled:cursor-not-allowed disabled:opacity-60">
-                {isSaving ? <Check size={14} /> : <Save size={14} />} {isSaving ? "Saving…" : "Save meeting notes"}
+                {isSaving ? <Clock3 size={14} /> : <Save size={14} />} {isSaving ? "Saving…" : "Save meeting notes"}
               </button>
             </div>
             <div className="mt-5 flex flex-wrap gap-2 border-t border-slate-100 pt-5">

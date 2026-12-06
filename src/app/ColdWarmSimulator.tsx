@@ -19,8 +19,8 @@ export function ColdWarmSimulator() {
 
   return (
     <div className="relative mx-auto w-full max-w-xl">
-      <div className="absolute -left-7 top-10 h-40 w-40 rounded-full bg-amber-200/50 blur-3xl" />
-      <div className="absolute -right-4 bottom-0 h-48 w-48 rounded-full bg-emerald-200/60 blur-3xl" />
+      <div className="simulator-glow simulator-glow-warm absolute -left-7 top-10 h-40 w-40 rounded-full" />
+      <div className="simulator-glow simulator-glow-cool absolute -right-4 bottom-0 h-48 w-48 rounded-full" />
       <section className="relative overflow-hidden rounded-[2rem] border border-slate-200 bg-white p-5 shadow-[0_30px_90px_-40px_rgba(27,54,41,0.35)] sm:p-7" aria-label="Cold versus warm introduction simulator">
         <div className="flex items-start justify-between gap-4">
           <div>

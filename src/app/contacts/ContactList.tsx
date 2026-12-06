@@ -13,10 +13,11 @@ export function ContactList({ contacts, pendingReviewCount }: { contacts: Ranked
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [profileContact, setProfileContact] = useState<RankedContact | null>(null);
-  const [isBusy, setIsBusy] = useState(false);
+  const [busyAction, setBusyAction] = useState<"contact" | "csv" | "drafts" | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const router = useRouter();
+  const isBusy = busyAction !== null;
   const strongMatches = contacts.filter((contact) => contact.score >= 40).length;
 
   function toggleContact(contactId: string) {
@@ -37,7 +38,7 @@ export function ContactList({ contacts, pendingReviewCount }: { contacts: Ranked
     event.preventDefault();
     setError("");
     setMessage("");
-    setIsBusy(true);
+    setBusyAction("contact");
     const form = event.currentTarget;
     const values = new FormData(form);
 
@@ -72,7 +73,7 @@ export function ContactList({ contacts, pendingReviewCount }: { contacts: Ranked
     } catch {
       setError("A network issue interrupted saving this contact.");
     } finally {
-      setIsBusy(false);
+      setBusyAction(null);
     }
   }
 
@@ -85,7 +86,7 @@ export function ContactList({ contacts, pendingReviewCount }: { contacts: Ranked
 
     setError("");
     setMessage("");
-    setIsBusy(true);
+    setBusyAction("csv");
     const formData = new FormData();
     formData.set("file", file);
 
@@ -109,7 +110,7 @@ export function ContactList({ contacts, pendingReviewCount }: { contacts: Ranked
     } catch {
       setError("A network issue interrupted the CSV import.");
     } finally {
-      setIsBusy(false);
+      setBusyAction(null);
       event.target.value = "";
     }
   }
@@ -117,7 +118,7 @@ export function ContactList({ contacts, pendingReviewCount }: { contacts: Ranked
   async function generateDrafts(contactIds: string[] = [...selectedIds]) {
     setError("");
     setMessage("");
-    setIsBusy(true);
+    setBusyAction("drafts");
 
     try {
       let emailTemplate = { ...DEFAULT_EMAIL_TEMPLATE_SETTINGS };
@@ -147,7 +148,7 @@ export function ContactList({ contacts, pendingReviewCount }: { contacts: Ranked
     } catch {
       setError("A network issue interrupted draft generation.");
     } finally {
-      setIsBusy(false);
+      setBusyAction(null);
     }
   }
 
@@ -156,7 +157,7 @@ export function ContactList({ contacts, pendingReviewCount }: { contacts: Ranked
       <ContactProfileDrawer
         contact={profileContact}
         error={error}
-        isGenerating={isBusy}
+        isGenerating={busyAction === "drafts"}
         onClose={() => setProfileContact(null)}
         onGenerateDraft={(contact) => { void generateDrafts([contact.id]); }}
       />
@@ -182,8 +183,8 @@ export function ContactList({ contacts, pendingReviewCount }: { contacts: Ranked
           </div>
         </div>
         {selectedIds.size > 0 ? (
-          <button type="button" onClick={() => { void generateDrafts(); }} disabled={isBusy} className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-emerald-900 px-5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50">
-            <Sparkles size={15} />{isBusy ? "Writing…" : `Generate ${selectedIds.size} draft${selectedIds.size === 1 ? "" : "s"}`}
+          <button type="button" onClick={() => { void generateDrafts(); }} disabled={isBusy} aria-busy={busyAction === "drafts"} className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-emerald-900 px-5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50">
+            <Sparkles size={15} />{busyAction === "drafts" ? "Writing…" : `Generate ${selectedIds.size} draft${selectedIds.size === 1 ? "" : "s"}`}
           </button>
         ) : pendingReviewCount > 0 ? (
           <Link href="/review" className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-emerald-900 px-5 text-sm font-semibold text-white transition hover:bg-emerald-800">
@@ -199,11 +200,11 @@ export function ContactList({ contacts, pendingReviewCount }: { contacts: Ranked
       <div id="contact-list" className="mb-5 flex flex-wrap items-center justify-between gap-3 scroll-mt-24">
         <p className="text-sm text-slate-500">Ranked by shared background, location, and interests</p>
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => setIsAddOpen(true)} className="inline-flex h-10 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:border-emerald-700 hover:text-emerald-900">
+          <button type="button" onClick={() => setIsAddOpen(true)} disabled={isBusy} className="inline-flex h-10 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:border-emerald-700 hover:text-emerald-900 disabled:cursor-not-allowed disabled:opacity-50">
             <Plus size={16} /> Add contact
           </button>
           <label className={`inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:border-emerald-700 hover:text-emerald-900 ${isBusy ? "pointer-events-none opacity-50" : ""}`}>
-            <Upload size={15} /> Import CSV
+            <Upload size={15} /> {busyAction === "csv" ? "Importing…" : "Import CSV"}
             <input type="file" accept=".csv,text/csv" onChange={importCsv} disabled={isBusy} className="sr-only" aria-label="Import contacts from CSV" />
           </label>
           <p aria-live="polite" className="sr-only">{selectedIds.size} selected for outreach</p>
@@ -243,7 +244,7 @@ export function ContactList({ contacts, pendingReviewCount }: { contacts: Ranked
               {error && <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-800 sm:col-span-2">{error}</p>}
               <div className="flex justify-end gap-3 sm:col-span-2">
                 <button type="button" onClick={() => setIsAddOpen(false)} className="rounded-full border border-slate-200 px-5 py-2.5 text-sm font-semibold text-slate-700">Cancel</button>
-                <button type="submit" disabled={isBusy} className="rounded-full bg-emerald-900 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{isBusy ? "Saving…" : "Save contact"}</button>
+                <button type="submit" disabled={isBusy} aria-busy={busyAction === "contact"} className="rounded-full bg-emerald-900 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{busyAction === "contact" ? "Saving…" : "Save contact"}</button>
               </div>
             </form>
           </section>

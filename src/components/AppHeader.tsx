@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useSession } from "next-auth/react";
 import { Sprout } from "lucide-react";
 import { AuthControl } from "@/components/AuthControl";
 import { HeaderActions } from "@/components/HeaderActions";
@@ -9,12 +10,14 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 
 const appRoutes = new Set(["/onboarding", "/profile", "/contacts", "/review", "/pipeline"]);
 
-export function AppHeader({ isSignedIn }: { isSignedIn: boolean }) {
+export function AppHeader({ isSignedIn: initialIsSignedIn = false }: { isSignedIn?: boolean } = {}) {
   const pathname = usePathname();
+  const { data: session, status } = useSession();
+  const isSignedIn = status === "loading" ? initialIsSignedIn : Boolean(session?.user);
   const isLandingPage = pathname === "/";
   const showAppActions = isSignedIn && appRoutes.has(pathname);
   return (
-    <header className="border-b border-slate-200/80 bg-white/80 backdrop-blur">
+    <header className="app-header-surface">
       <div className="mx-auto flex h-[76px] max-w-7xl items-center justify-between gap-3 px-3 sm:px-8 lg:px-12">
         <Link href="/" className="flex items-center gap-2.5" aria-label="WarmPath home">
           <span className="grid h-10 w-10 place-items-center rounded-2xl bg-emerald-900 text-white">

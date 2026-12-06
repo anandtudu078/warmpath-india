@@ -1,30 +1,15 @@
 import Link from "next/link";
-import { connection } from "next/server";
-import { Suspense } from "react";
 import { ArrowDown, ArrowRight, EyeOff, MailCheck, ShieldCheck } from "lucide-react";
-import { getServerSession } from "next-auth";
 import { AppHeader } from "@/components/AppHeader";
-import { AuthControl } from "@/components/AuthControl";
+import { LandingCta } from "@/app/LandingCta";
 import { LandingValueFlow, OutreachMarquee } from "@/app/LandingValueFlow";
 import { LandingWalkthrough } from "@/app/LandingWalkthrough";
 import { LandingSteps } from "@/app/LandingSteps";
-import { authOptions } from "@/lib/auth";
 
 export default function Home() {
   return (
-    <Suspense fallback={<div className="min-h-screen animate-pulse bg-[#f7f8f6]" />}>
-      <HomeContent />
-    </Suspense>
-  );
-}
-
-async function HomeContent() {
-  await connection();
-  const session = await getServerSession(authOptions);
-
-  return (
     <div className="landing-page min-h-screen">
-      <AppHeader isSignedIn={Boolean(session?.user)} />
+      <AppHeader />
       <main className="mx-auto max-w-7xl scroll-smooth px-6 sm:px-10 lg:px-12">
         <section aria-labelledby="hero-heading" className="landing-hero-section grid items-center gap-12 pt-12 lg:grid-cols-[0.95fr_1.05fr] lg:gap-10 lg:pt-20">
           <div className="max-w-2xl">
@@ -49,14 +34,7 @@ async function HomeContent() {
               Stop sending ignored cold blasts. WarmPath matches your background to the right decision-makers, drafts grounded outreach you approve, and tracks replies to booked calls.
             </p>
             <div className="mt-9 flex flex-wrap items-center gap-4">
-              {session?.user ? (
-                <Link
-                  href="/onboarding"
-                  className="inline-flex h-12 items-center gap-2 rounded-full bg-emerald-900 px-6 text-sm font-semibold text-white shadow-lg shadow-emerald-950/10 transition hover:bg-emerald-800"
-                >
-                  Continue your journey <ArrowRight size={17} />
-                </Link>
-              ) : <AuthControl isSignedIn={false} prominent />}
+              <LandingCta placement="hero" />
               <a href="#how-it-works" className="inline-flex h-12 items-center gap-2 rounded-full border border-slate-300 px-5 text-sm font-semibold text-slate-700 transition hover:border-emerald-700 hover:text-emerald-900">
                 See how it works <ArrowDown size={16} aria-hidden="true" />
               </a>
@@ -97,11 +75,7 @@ async function HomeContent() {
                 <h2 id="trust-heading">Make your next move a warmer one.</h2>
                 <p>Bring your story. Find the overlap. Start a conversation that sounds like you.</p>
               </div>
-              {session?.user ? (
-                <Link href="/contacts" className="landing-final-cta-button">
-                  Open WarmPath <ArrowRight size={17} aria-hidden="true" />
-                </Link>
-              ) : <AuthControl isSignedIn={false} prominent buttonLabel="Get Started with Google" />}
+              <LandingCta placement="footer" />
             </div>
           </section>
           <div className="landing-footer-bottom">
