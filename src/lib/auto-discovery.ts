@@ -1,0 +1,219 @@
+import { sanitizeEmailDomain } from "@/lib/email-discovery";
+
+export type AutoDiscoveryTarget = {
+  company: string;
+  domain: string;
+  industry: string;
+};
+
+export type AutoDiscoveredContact = {
+  name: string;
+  email: string;
+  role: string;
+  company: string;
+  location: string;
+  school: string;
+  interests: string[];
+  tags: string[];
+  skills: string[];
+  industry: string | null;
+  source: string;
+  mxValid: boolean;
+};
+
+type CompanyPage = { html: string };
+type Leader = { name: string; role: string; email?: string; location?: string };
+
+const EMAIL_PATTERN = /[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?\.[a-z]{2,}/gi;
+const LEADERSHIP_TITLE = /\b(?:co[- ]?founder|founder|chief\s+(?:executive|technology|technical|financial|operating|product|marketing|people|revenue|information|investment|strategy|legal)\s+officer|ceo|cto|cfo|coo|cpo|cmo|cio|president|managing director|executive director|vice president(?:\s+of\s+[a-z][a-z &/-]{1,35})?|vp(?:\s+of\s+[a-z][a-z &/-]{1,35})?|director|head of\s+[a-z][a-z &/-]{1,35}|partner|principal)\b/i;
+const GENERIC_EMAIL_PARTS = new Set([
+  "abuse", "admin", "careers", "contact", "enquiries", "hello", "help", "hr", "info", "jobs", "legal",
+  "marketing", "no-reply", "noreply", "office", "press", "privacy", "recruiting", "sales", "security",
+  "support", "team", "webmaster",
+]);
+
+function cleanText(value: unknown, maxLength: number) {
+  return typeof value === "string"
+    ? value.replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, maxLength)
+    : "";
+}
+
+export function normalizeGitHubKeyword(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const keyword = value.trim().replace(/\s+/g, " ");
+  return keyword.length >= 2 && keyword.length <= 70 && /^[\p{L}\p{N}][\p{L}\p{N} .+#-]*$/u.test(keyword)
+    ? keyword
+    : null;
+}
+
+export function isPublicProfessionalEmail(value: unknown, allowedDomain?: string) {
+  if (typeof value !== "string") return false;
+  const email = value.trim().toLowerCase();
+  if (email.length > 254 || !/^[^\s@]{1,64}@[a-z0-9.-]+\.[a-z]{2,}$/i.test(email)) return false;
+
+  const [localPart, emailDomain] = email.split("@");
+  if (!localPart || !emailDomain || GENERIC_EMAIL_PARTS.has(localPart.replace(/[._+-].*$/, ""))) return false;
+  if (/^(?:no[._-]?reply|noreply|mailer[._-]?daemon)(?:[._+-]|$)/i.test(localPart)) return false;
+
+  if (allowedDomain) {
+    const domain = sanitizeEmailDomain(allowedDomain);
+    if (!domain || !(emailDomain === domain || emailDomain.endsWith(`.${domain}`))) return false;
+  }
+
+  return true;
+}
+
+function decodeHtml(value: string) {
+  return value
+    .replace(/&commat;|&#64;|&#x40;/gi, "@")
+    .replace(/&period;|&#46;|&#x2e;/gi, ".")
+    .replace(/&amp;/gi, "&")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">");
+}
+
+function htmlToText(value: string) {
+  return decodeHtml(value
+    .replace(/<(script|style|noscript)\b[^>]*>[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<\/(?:address|article|div|h[1-6]|li|p|section|tr)>/gi, "\n")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<[^>]+>/g, " "))
+    .replace(/[\t\r ]+/g, " ")
+    .replace(/\n\s+/g, "\n")
+    .trim();
+}
+
+function personName(value: unknown) {
+  const name = cleanText(value, 120);
+  const words = name.split(/\s+/).filter(Boolean);
+  return words.length >= 2 && words.length <= 5 && !/^(?:about|contact|leadership|our team|the team)\b/i.test(name)
+    ? name
+    : "";
+}
+
+function jsonLdPeople(html: string): Leader[] {
+  const people: Leader[] = [];
+  const scripts = html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi);
+
+  function visit(value: unknown, depth: number) {
+    if (depth > 8 || !value || typeof value !== "object") return;
+    if (Array.isArray(value)) {
+      value.slice(0, 100).forEach((item) => visit(item, depth + 1));
+      return;
+    }
+
+    const record = value as Record<string, unknown>;
+    const types = Array.isArray(record["@type"]) ? record["@type"] : [record["@type"]];
+    if (types.some((type) => typeof type === "string" && type.toLowerCase() === "person")) {
+      const address = record.address && typeof record.address === "object"
+        ? record.address as Record<string, unknown>
+        : {};
+      const email = typeof record.email === "string" ? record.email.replace(/^mailto:/i, "").split("?")[0] : "";
+      const name = personName(record.name);
+      const role = cleanText(record.jobTitle, 160);
+      if (name && email && role && LEADERSHIP_TITLE.test(role)) {
+        people.push({
+          name,
+          role,
+          email: email.toLowerCase(),
+          location: cleanText(address.addressLocality, 120),
+        });
+      }
+    }
+
+    Object.values(record).slice(0, 100).forEach((item) => visit(item, depth + 1));
+  }
+
+  for (const match of scripts) {
+    try {
+      visit(JSON.parse(match[1] ?? ""), 0);
+    } catch {
+      // Ignore malformed public structured data and continue with visible page text.
+    }
+  }
+
+  return people;
+}
+
+function leadershipMentions(text: string): Leader[] {
+  const mentions: Leader[] = [];
+  const capitalizedName = /[\p{Lu}][\p{L}\p{M}'’.-]*(?:\s+[\p{Lu}][\p{L}\p{M}'’.-]*){1,4}/gu;
+
+  for (const line of text.split(/[\n|•]+/).slice(0, 2_000)) {
+    const title = LEADERSHIP_TITLE.exec(line);
+    if (!title) continue;
+
+    const before = [...line.slice(0, title.index).matchAll(capitalizedName)].map((match) => match[0]);
+    const after = [...line.slice(title.index + title[0].length).matchAll(capitalizedName)].map((match) => match[0]);
+    const name = personName(before.at(-1) ?? after[0]);
+    if (name) mentions.push({ name, role: cleanText(title[0], 160) });
+  }
+
+  return mentions;
+}
+
+function normalizedName(value: string) {
+  return value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+function contactFromLeader(leader: Leader, email: string, target: AutoDiscoveryTarget): AutoDiscoveredContact {
+  return {
+    name: leader.name,
+    email: email.toLowerCase(),
+    role: cleanText(leader.role, 160),
+    company: cleanText(target.company, 200),
+    location: cleanText(leader.location, 200),
+    school: "",
+    interests: [],
+    tags: ["Auto-discovered", "Company website"],
+    skills: [],
+    industry: cleanText(target.industry, 120) || null,
+    source: "AUTO_COMPANY",
+    mxValid: true,
+  };
+}
+
+export function extractCompanyContacts(pages: CompanyPage[], target: AutoDiscoveryTarget): AutoDiscoveredContact[] {
+  const domain = sanitizeEmailDomain(target.domain);
+  if (!domain) return [];
+
+  const discovered = new Map<string, AutoDiscoveredContact>();
+  for (const { html } of pages) {
+    const people = jsonLdPeople(html);
+    const text = htmlToText(html);
+    const visibleLeaders = leadershipMentions(text);
+    const allLeaders = [...people, ...visibleLeaders];
+    const emails = new Set<string>();
+
+    for (const match of html.matchAll(EMAIL_PATTERN)) {
+      const email = match[0].toLowerCase().replace(/[.,;:!?)}\]]+$/, "");
+      if (isPublicProfessionalEmail(email, domain)) emails.add(email);
+    }
+
+    for (const email of emails) {
+      const localPart = email.split("@")[0] ?? "";
+      const directPerson = people.find((person) => person.email?.toLowerCase() === email);
+      const nameMatchedPerson = allLeaders.find((person) => normalizedName(person.name) === normalizedName(localPart));
+      let contextLeader: Leader | undefined;
+
+      if (!directPerson && !nameMatchedPerson) {
+        const index = html.toLowerCase().indexOf(email);
+        const before = htmlToText(html.slice(Math.max(0, index - 350), index));
+        const after = htmlToText(html.slice(index + email.length, index + email.length + 350));
+        contextLeader = leadershipMentions(before).at(-1) ?? leadershipMentions(after)[0];
+      }
+
+      const leader = directPerson ?? nameMatchedPerson ?? contextLeader;
+      if (!leader || !personName(leader.name) || !leader.role || !LEADERSHIP_TITLE.test(leader.role)) continue;
+      discovered.set(email, contactFromLeader(leader, email, target));
+    }
+  }
+
+  return [...discovered.values()];
+}
+
+export function normalizeDiscoveredContactEmail(value: unknown) {
+  return isPublicProfessionalEmail(value) ? (value as string).trim().toLowerCase() : null;
+}

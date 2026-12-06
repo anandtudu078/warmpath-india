@@ -33,6 +33,8 @@ export type ContactMinAggregateOutputType = {
   location: string | null
   school: string | null
   industry: string | null
+  source: string | null
+  mxValid: boolean | null
   ownerUserId: string | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -47,6 +49,8 @@ export type ContactMaxAggregateOutputType = {
   location: string | null
   school: string | null
   industry: string | null
+  source: string | null
+  mxValid: boolean | null
   ownerUserId: string | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -64,6 +68,8 @@ export type ContactCountAggregateOutputType = {
   tags: number
   skills: number
   industry: number
+  source: number
+  mxValid: number
   ownerUserId: number
   createdAt: number
   updatedAt: number
@@ -80,6 +86,8 @@ export type ContactMinAggregateInputType = {
   location?: true
   school?: true
   industry?: true
+  source?: true
+  mxValid?: true
   ownerUserId?: true
   createdAt?: true
   updatedAt?: true
@@ -94,6 +102,8 @@ export type ContactMaxAggregateInputType = {
   location?: true
   school?: true
   industry?: true
+  source?: true
+  mxValid?: true
   ownerUserId?: true
   createdAt?: true
   updatedAt?: true
@@ -111,6 +121,8 @@ export type ContactCountAggregateInputType = {
   tags?: true
   skills?: true
   industry?: true
+  source?: true
+  mxValid?: true
   ownerUserId?: true
   createdAt?: true
   updatedAt?: true
@@ -201,6 +213,8 @@ export type ContactGroupByOutputType = {
   tags: string[]
   skills: string[]
   industry: string | null
+  source: string | null
+  mxValid: boolean | null
   ownerUserId: string | null
   createdAt: Date
   updatedAt: Date
@@ -239,6 +253,8 @@ export type ContactWhereInput = {
   tags?: Prisma.StringNullableListFilter<"Contact">
   skills?: Prisma.StringNullableListFilter<"Contact">
   industry?: Prisma.StringNullableFilter<"Contact"> | string | null
+  source?: Prisma.StringNullableFilter<"Contact"> | string | null
+  mxValid?: Prisma.BoolNullableFilter<"Contact"> | boolean | null
   ownerUserId?: Prisma.StringNullableFilter<"Contact"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Contact"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Contact"> | Date | string
@@ -259,6 +275,8 @@ export type ContactOrderByWithRelationInput = {
   tags?: Prisma.SortOrder
   skills?: Prisma.SortOrder
   industry?: Prisma.SortOrderInput | Prisma.SortOrder
+  source?: Prisma.SortOrderInput | Prisma.SortOrder
+  mxValid?: Prisma.SortOrderInput | Prisma.SortOrder
   ownerUserId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -283,6 +301,8 @@ export type ContactWhereUniqueInput = Prisma.AtLeast<{
   tags?: Prisma.StringNullableListFilter<"Contact">
   skills?: Prisma.StringNullableListFilter<"Contact">
   industry?: Prisma.StringNullableFilter<"Contact"> | string | null
+  source?: Prisma.StringNullableFilter<"Contact"> | string | null
+  mxValid?: Prisma.BoolNullableFilter<"Contact"> | boolean | null
   ownerUserId?: Prisma.StringNullableFilter<"Contact"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Contact"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Contact"> | Date | string
@@ -303,6 +323,8 @@ export type ContactOrderByWithAggregationInput = {
   tags?: Prisma.SortOrder
   skills?: Prisma.SortOrder
   industry?: Prisma.SortOrderInput | Prisma.SortOrder
+  source?: Prisma.SortOrderInput | Prisma.SortOrder
+  mxValid?: Prisma.SortOrderInput | Prisma.SortOrder
   ownerUserId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -326,6 +348,8 @@ export type ContactScalarWhereWithAggregatesInput = {
   tags?: Prisma.StringNullableListFilter<"Contact">
   skills?: Prisma.StringNullableListFilter<"Contact">
   industry?: Prisma.StringNullableWithAggregatesFilter<"Contact"> | string | null
+  source?: Prisma.StringNullableWithAggregatesFilter<"Contact"> | string | null
+  mxValid?: Prisma.BoolNullableWithAggregatesFilter<"Contact"> | boolean | null
   ownerUserId?: Prisma.StringNullableWithAggregatesFilter<"Contact"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Contact"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Contact"> | Date | string
@@ -343,6 +367,8 @@ export type ContactCreateInput = {
   tags?: Prisma.ContactCreatetagsInput | string[]
   skills?: Prisma.ContactCreateskillsInput | string[]
   industry?: string | null
+  source?: string | null
+  mxValid?: boolean | null
   createdAt?: Date | string
   updatedAt?: Date | string
   owner?: Prisma.UserCreateNestedOneWithoutOwnedContactsInput
@@ -362,6 +388,8 @@ export type ContactUncheckedCreateInput = {
   tags?: Prisma.ContactCreatetagsInput | string[]
   skills?: Prisma.ContactCreateskillsInput | string[]
   industry?: string | null
+  source?: string | null
+  mxValid?: boolean | null
   ownerUserId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -381,6 +409,8 @@ export type ContactUpdateInput = {
   tags?: Prisma.ContactUpdatetagsInput | string[]
   skills?: Prisma.ContactUpdateskillsInput | string[]
   industry?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  source?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mxValid?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   owner?: Prisma.UserUpdateOneWithoutOwnedContactsNestedInput
@@ -400,6 +430,8 @@ export type ContactUncheckedUpdateInput = {
   tags?: Prisma.ContactUpdatetagsInput | string[]
   skills?: Prisma.ContactUpdateskillsInput | string[]
   industry?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  source?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mxValid?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   ownerUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -419,6 +451,8 @@ export type ContactCreateManyInput = {
   tags?: Prisma.ContactCreatetagsInput | string[]
   skills?: Prisma.ContactCreateskillsInput | string[]
   industry?: string | null
+  source?: string | null
+  mxValid?: boolean | null
   ownerUserId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -436,6 +470,8 @@ export type ContactUpdateManyMutationInput = {
   tags?: Prisma.ContactUpdatetagsInput | string[]
   skills?: Prisma.ContactUpdateskillsInput | string[]
   industry?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  source?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mxValid?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -452,6 +488,8 @@ export type ContactUncheckedUpdateManyInput = {
   tags?: Prisma.ContactUpdatetagsInput | string[]
   skills?: Prisma.ContactUpdateskillsInput | string[]
   industry?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  source?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mxValid?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   ownerUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -492,6 +530,8 @@ export type ContactCountOrderByAggregateInput = {
   tags?: Prisma.SortOrder
   skills?: Prisma.SortOrder
   industry?: Prisma.SortOrder
+  source?: Prisma.SortOrder
+  mxValid?: Prisma.SortOrder
   ownerUserId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -506,6 +546,8 @@ export type ContactMaxOrderByAggregateInput = {
   location?: Prisma.SortOrder
   school?: Prisma.SortOrder
   industry?: Prisma.SortOrder
+  source?: Prisma.SortOrder
+  mxValid?: Prisma.SortOrder
   ownerUserId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -520,6 +562,8 @@ export type ContactMinOrderByAggregateInput = {
   location?: Prisma.SortOrder
   school?: Prisma.SortOrder
   industry?: Prisma.SortOrder
+  source?: Prisma.SortOrder
+  mxValid?: Prisma.SortOrder
   ownerUserId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -599,6 +643,10 @@ export type ContactUpdateskillsInput = {
   push?: string | string[]
 }
 
+export type NullableBoolFieldUpdateOperationsInput = {
+  set?: boolean | null
+}
+
 export type ContactCreateNestedOneWithoutEmailDraftsInput = {
   create?: Prisma.XOR<Prisma.ContactCreateWithoutEmailDraftsInput, Prisma.ContactUncheckedCreateWithoutEmailDraftsInput>
   connectOrCreate?: Prisma.ContactCreateOrConnectWithoutEmailDraftsInput
@@ -639,6 +687,8 @@ export type ContactCreateWithoutOwnerInput = {
   tags?: Prisma.ContactCreatetagsInput | string[]
   skills?: Prisma.ContactCreateskillsInput | string[]
   industry?: string | null
+  source?: string | null
+  mxValid?: boolean | null
   createdAt?: Date | string
   updatedAt?: Date | string
   emailDrafts?: Prisma.EmailDraftCreateNestedManyWithoutContactInput
@@ -657,6 +707,8 @@ export type ContactUncheckedCreateWithoutOwnerInput = {
   tags?: Prisma.ContactCreatetagsInput | string[]
   skills?: Prisma.ContactCreateskillsInput | string[]
   industry?: string | null
+  source?: string | null
+  mxValid?: boolean | null
   createdAt?: Date | string
   updatedAt?: Date | string
   emailDrafts?: Prisma.EmailDraftUncheckedCreateNestedManyWithoutContactInput
@@ -704,6 +756,8 @@ export type ContactScalarWhereInput = {
   tags?: Prisma.StringNullableListFilter<"Contact">
   skills?: Prisma.StringNullableListFilter<"Contact">
   industry?: Prisma.StringNullableFilter<"Contact"> | string | null
+  source?: Prisma.StringNullableFilter<"Contact"> | string | null
+  mxValid?: Prisma.BoolNullableFilter<"Contact"> | boolean | null
   ownerUserId?: Prisma.StringNullableFilter<"Contact"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Contact"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Contact"> | Date | string
@@ -721,6 +775,8 @@ export type ContactCreateWithoutEmailDraftsInput = {
   tags?: Prisma.ContactCreatetagsInput | string[]
   skills?: Prisma.ContactCreateskillsInput | string[]
   industry?: string | null
+  source?: string | null
+  mxValid?: boolean | null
   createdAt?: Date | string
   updatedAt?: Date | string
   owner?: Prisma.UserCreateNestedOneWithoutOwnedContactsInput
@@ -739,6 +795,8 @@ export type ContactUncheckedCreateWithoutEmailDraftsInput = {
   tags?: Prisma.ContactCreatetagsInput | string[]
   skills?: Prisma.ContactCreateskillsInput | string[]
   industry?: string | null
+  source?: string | null
+  mxValid?: boolean | null
   ownerUserId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -773,6 +831,8 @@ export type ContactUpdateWithoutEmailDraftsInput = {
   tags?: Prisma.ContactUpdatetagsInput | string[]
   skills?: Prisma.ContactUpdateskillsInput | string[]
   industry?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  source?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mxValid?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   owner?: Prisma.UserUpdateOneWithoutOwnedContactsNestedInput
@@ -791,6 +851,8 @@ export type ContactUncheckedUpdateWithoutEmailDraftsInput = {
   tags?: Prisma.ContactUpdatetagsInput | string[]
   skills?: Prisma.ContactUpdateskillsInput | string[]
   industry?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  source?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mxValid?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   ownerUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -809,6 +871,8 @@ export type ContactCreateWithoutMeetingNotesInput = {
   tags?: Prisma.ContactCreatetagsInput | string[]
   skills?: Prisma.ContactCreateskillsInput | string[]
   industry?: string | null
+  source?: string | null
+  mxValid?: boolean | null
   createdAt?: Date | string
   updatedAt?: Date | string
   owner?: Prisma.UserCreateNestedOneWithoutOwnedContactsInput
@@ -827,6 +891,8 @@ export type ContactUncheckedCreateWithoutMeetingNotesInput = {
   tags?: Prisma.ContactCreatetagsInput | string[]
   skills?: Prisma.ContactCreateskillsInput | string[]
   industry?: string | null
+  source?: string | null
+  mxValid?: boolean | null
   ownerUserId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -861,6 +927,8 @@ export type ContactUpdateWithoutMeetingNotesInput = {
   tags?: Prisma.ContactUpdatetagsInput | string[]
   skills?: Prisma.ContactUpdateskillsInput | string[]
   industry?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  source?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mxValid?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   owner?: Prisma.UserUpdateOneWithoutOwnedContactsNestedInput
@@ -879,6 +947,8 @@ export type ContactUncheckedUpdateWithoutMeetingNotesInput = {
   tags?: Prisma.ContactUpdatetagsInput | string[]
   skills?: Prisma.ContactUpdateskillsInput | string[]
   industry?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  source?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mxValid?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   ownerUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -897,6 +967,8 @@ export type ContactCreateManyOwnerInput = {
   tags?: Prisma.ContactCreatetagsInput | string[]
   skills?: Prisma.ContactCreateskillsInput | string[]
   industry?: string | null
+  source?: string | null
+  mxValid?: boolean | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -913,6 +985,8 @@ export type ContactUpdateWithoutOwnerInput = {
   tags?: Prisma.ContactUpdatetagsInput | string[]
   skills?: Prisma.ContactUpdateskillsInput | string[]
   industry?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  source?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mxValid?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   emailDrafts?: Prisma.EmailDraftUpdateManyWithoutContactNestedInput
@@ -931,6 +1005,8 @@ export type ContactUncheckedUpdateWithoutOwnerInput = {
   tags?: Prisma.ContactUpdatetagsInput | string[]
   skills?: Prisma.ContactUpdateskillsInput | string[]
   industry?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  source?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mxValid?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   emailDrafts?: Prisma.EmailDraftUncheckedUpdateManyWithoutContactNestedInput
@@ -949,6 +1025,8 @@ export type ContactUncheckedUpdateManyWithoutOwnerInput = {
   tags?: Prisma.ContactUpdatetagsInput | string[]
   skills?: Prisma.ContactUpdateskillsInput | string[]
   industry?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  source?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mxValid?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -1005,6 +1083,8 @@ export type ContactSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   tags?: boolean
   skills?: boolean
   industry?: boolean
+  source?: boolean
+  mxValid?: boolean
   ownerUserId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -1026,6 +1106,8 @@ export type ContactSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   tags?: boolean
   skills?: boolean
   industry?: boolean
+  source?: boolean
+  mxValid?: boolean
   ownerUserId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -1044,6 +1126,8 @@ export type ContactSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   tags?: boolean
   skills?: boolean
   industry?: boolean
+  source?: boolean
+  mxValid?: boolean
   ownerUserId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -1062,12 +1146,14 @@ export type ContactSelectScalar = {
   tags?: boolean
   skills?: boolean
   industry?: boolean
+  source?: boolean
+  mxValid?: boolean
   ownerUserId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type ContactOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "email" | "role" | "company" | "location" | "school" | "interests" | "tags" | "skills" | "industry" | "ownerUserId" | "createdAt" | "updatedAt", ExtArgs["result"]["contact"]>
+export type ContactOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "email" | "role" | "company" | "location" | "school" | "interests" | "tags" | "skills" | "industry" | "source" | "mxValid" | "ownerUserId" | "createdAt" | "updatedAt", ExtArgs["result"]["contact"]>
 export type ContactInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   owner?: boolean | Prisma.Contact$ownerArgs<ExtArgs>
   emailDrafts?: boolean | Prisma.Contact$emailDraftsArgs<ExtArgs>
@@ -1100,6 +1186,8 @@ export type $ContactPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     tags: string[]
     skills: string[]
     industry: string | null
+    source: string | null
+    mxValid: boolean | null
     ownerUserId: string | null
     createdAt: Date
     updatedAt: Date
@@ -1540,6 +1628,8 @@ export interface ContactFieldRefs {
   readonly tags: Prisma.FieldRef<"Contact", 'String[]'>
   readonly skills: Prisma.FieldRef<"Contact", 'String[]'>
   readonly industry: Prisma.FieldRef<"Contact", 'String'>
+  readonly source: Prisma.FieldRef<"Contact", 'String'>
+  readonly mxValid: Prisma.FieldRef<"Contact", 'Boolean'>
   readonly ownerUserId: Prisma.FieldRef<"Contact", 'String'>
   readonly createdAt: Prisma.FieldRef<"Contact", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Contact", 'DateTime'>

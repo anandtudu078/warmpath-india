@@ -118,6 +118,8 @@ export const ContactScalarFieldEnum = {
   tags: 'tags',
   skills: 'skills',
   industry: 'industry',
+  source: 'source',
+  mxValid: 'mxValid',
   ownerUserId: 'ownerUserId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'

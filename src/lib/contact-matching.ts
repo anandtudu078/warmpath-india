@@ -12,6 +12,8 @@ export type MatchableContact = {
   tags: string[];
   skills: string[];
   industry: string | null;
+  source?: string | null;
+  mxValid?: boolean | null;
 };
 
 export type RankedContact = MatchableContact & {

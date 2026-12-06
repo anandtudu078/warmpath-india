@@ -212,9 +212,13 @@ body {
 .contact-discovery-badge { display: inline-flex; align-items: center; padding: .24rem .48rem; border-radius: 9999px; background: #e8f3eb; color: #285d43; font-size: .58rem; font-weight: 750; }
 .contact-discovery-badge.is-muted { background: var(--surface-muted); color: var(--muted); }
 .contact-discovery-result > button { color: #285d43; }
+.contact-auto-discover-status { border: 1px solid #d5e9db; border-radius: 1rem; background: #edf7f0; color: #285d43; }
+.contact-origin-badge { border-radius: 9999px; background: #f0f3f1; color: #52635a; }
 html[data-theme="dark"] .contact-discovery-icon,
 html[data-theme="dark"] .contact-discovery-badge { background: #20382d; color: #a5ddbd; }
 html[data-theme="dark"] .contact-discovery-result > button { border-color: #315a46; color: #b4e2c6; }
+html[data-theme="dark"] .contact-auto-discover-status { border-color: #315a46; background: #1b2b22; color: #b4e2c6; }
+html[data-theme="dark"] .contact-origin-badge { background: #252e2a; color: var(--muted); }
 
 .onboarding-public-layout { display: grid; align-items: center; gap: 2.5rem; }
 .onboarding-story-column { display: grid; gap: 1.5rem; }

@@ -1,0 +1,3 @@
+ALTER TABLE "Contact"
+ADD COLUMN "source" TEXT,
+ADD COLUMN "mxValid" BOOLEAN;

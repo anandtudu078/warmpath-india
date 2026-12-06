@@ -3,7 +3,7 @@
 import { useRef, useState, type FormEvent, type ChangeEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Building2, Check, MapPin, Plus, School, Search, ShieldCheck, Sparkles, Upload, X } from "lucide-react";
+import { ArrowRight, Building2, Check, MapPin, Plus, Radar, School, Search, ShieldCheck, Sparkles, Upload, X } from "lucide-react";
 import type { RankedContact } from "@/lib/contact-matching";
 import { getContactMonogram } from "@/lib/contact-preview";
 import { DEFAULT_EMAIL_TEMPLATE_SETTINGS, EMAIL_TEMPLATE_STORAGE_KEY, parseEmailTemplateSettings } from "@/lib/email-template";
@@ -22,7 +22,7 @@ export function ContactList({ contacts, pendingReviewCount }: { contacts: Ranked
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [profileContact, setProfileContact] = useState<RankedContact | null>(null);
-  const [busyAction, setBusyAction] = useState<"contact" | "csv" | "discover" | "drafts" | null>(null);
+  const [busyAction, setBusyAction] = useState<"contact" | "csv" | "discover" | "auto-discover" | "drafts" | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [discoveryCandidates, setDiscoveryCandidates] = useState<DiscoveryCandidate[]>([]);
@@ -130,6 +130,30 @@ export function ContactList({ contacts, pendingReviewCount }: { contacts: Ranked
       setDiscoveryNotice(result.notice ?? "");
     } catch {
       setError("A network issue interrupted email discovery.");
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function autoDiscoverContacts() {
+    setError("");
+    setMessage("");
+    setBusyAction("auto-discover");
+
+    try {
+      const response = await fetch("/api/contacts/auto-discover", { method: "POST" });
+      const result = await response.json() as { count?: number; message?: string; error?: string };
+
+      if (!response.ok) {
+        setError(result.error ?? "Live contact discovery could not be completed.");
+        return;
+      }
+
+      setMessage(result.message ?? `Discovered ${result.count ?? 0} public contacts.`);
+      setSelectedIds(new Set());
+      router.refresh();
+    } catch {
+      setError("A network issue interrupted live contact discovery.");
     } finally {
       setBusyAction(null);
     }
@@ -285,9 +309,18 @@ export function ContactList({ contacts, pendingReviewCount }: { contacts: Ranked
             <Upload size={15} /> {busyAction === "csv" ? "Importing…" : "Import CSV"}
             <input type="file" accept=".csv,text/csv" onChange={importCsv} disabled={isBusy} className="sr-only" aria-label="Import contacts from CSV" />
           </label>
+          <button type="button" onClick={() => { void autoDiscoverContacts(); }} disabled={isBusy} aria-busy={busyAction === "auto-discover"} className="inline-flex h-10 items-center gap-2 rounded-full bg-emerald-900 px-4 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50">
+            <Radar size={15} /> {busyAction === "auto-discover" ? "Scanning sites & GitHub…" : "Auto-Discover Live Contacts"}
+          </button>
           <p aria-live="polite" className="sr-only">{selectedIds.size} selected for outreach</p>
         </div>
       </div>
+
+      {busyAction === "auto-discover" && (
+        <p role="status" aria-live="polite" className="contact-auto-discover-status mb-4 px-4 py-3 text-sm font-medium">
+          Scanning company sites &amp; GitHub for public professional contacts…
+        </p>
+      )}
 
       {(message || error) && (
         <p role={error ? "alert" : "status"} className={`mb-4 rounded-2xl px-4 py-3 text-sm ${error ? "bg-rose-50 text-rose-800" : "bg-emerald-50 text-emerald-900"}`}>
@@ -375,6 +408,9 @@ export function ContactList({ contacts, pendingReviewCount }: { contacts: Ranked
       ) : <div className="space-y-3">
         {contacts.map((contact, index) => {
           const isSelected = selectedIds.has(contact.id);
+          const discoverySource = contact.source?.includes("AUTO_GITHUB")
+            ? contact.source.includes("AUTO_COMPANY") ? "Company site + GitHub" : "GitHub public profile"
+            : contact.source?.includes("AUTO_COMPANY") ? "Company site" : null;
 
           return (
             <article
@@ -408,6 +444,11 @@ export function ContactList({ contacts, pendingReviewCount }: { contacts: Ranked
                       <span className="contact-company-pill" title={contact.company}>
                         <Building2 size={12} aria-hidden="true" /><span className="truncate">{contact.company}</span>
                       </span>
+                      {discoverySource && (
+                        <span className="contact-origin-badge px-2.5 py-1 text-[10px] font-semibold">
+                          {discoverySource}{contact.mxValid ? " · MX valid" : " · MX unverified"}
+                        </span>
+                      )}
                       {index === 0 && contact.score > 0 && (
                         <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-amber-950">
                           Best fit

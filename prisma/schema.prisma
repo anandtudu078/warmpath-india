@@ -61,6 +61,8 @@ model Contact {
   tags         String[]      @default([])
   skills       String[]      @default([])
   industry     String?
+  source       String?
+  mxValid      Boolean?
   ownerUserId  String?
   owner        User?         @relation("ContactOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
   emailDrafts  EmailDraft[]

@@ -76,6 +76,8 @@ async function ContactsContent() {
         tags: true,
         skills: true,
         industry: true,
+        source: true,
+        mxValid: true,
       },
     }),
     prisma.emailDraft.groupBy({
