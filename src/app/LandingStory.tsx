@@ -126,7 +126,7 @@ export function LandingStory() {
   });
   const cardRotate = useTransform(scrollYProgress, [0, 0.85], [-2, 0]);
   const cardScale = useTransform(scrollYProgress, [0, 0.85], [0.92, 1.03]);
-  const cardHeight = useTransform(scrollYProgress, [0, 0.85], ["420px", "76vh"]);
+  const cardScaleY = useTransform(scrollYProgress, [0, 0.85], [1, 1.4]);
   const amberRotate = useTransform(scrollYProgress, [0, 0.85], [-3, 0]);
   const amberY = useTransform(scrollYProgress, [0, 0.85], [-16, 0]);
   const amberOpacity = useTransform(scrollYProgress, [0, 0.85], [1, 0]);
@@ -183,7 +183,7 @@ export function LandingStory() {
               style={{
                 rotateZ: reduceMotion ? 0 : cardRotate,
                 scale: reduceMotion ? 1 : cardScale,
-                height: reduceMotion ? "min(76vh, 760px)" : cardHeight,
+                scaleY: reduceMotion ? 1 : cardScaleY,
               }}
               aria-label="WarmPath turns shared experience into a thoughtful introduction"
             >
@@ -375,7 +375,7 @@ function TestimonialsSection() {
 
 function SignalCloud({ reduceMotion }: { reduceMotion: boolean }) {
   const ref = useRef<HTMLElement>(null);
-  const inView = useInView(ref, { once: true, amount: 0.35 });
+  const inView = useInView(ref, { once: true, amount: 0.15 });
   const [activeTab, setActiveTab] = useState(0);
   const tabs = ["Shared Signals", "Match Breakdown", "Reply Speed"];
 
@@ -433,7 +433,7 @@ function SignalCloud({ reduceMotion }: { reduceMotion: boolean }) {
 
 function ReplyMomentum({ reduceMotion }: { reduceMotion: boolean }) {
   const ref = useRef<HTMLElement>(null);
-  const inView = useInView(ref, { once: true, amount: 0.45 });
+  const inView = useInView(ref, { once: true, amount: 0.15 });
   const [timeframe, setTimeframe] = useState(0);
   const periods = ["1 week", "1 month", "3 months", "1 year"];
   const replyTargets = [34, 46, 58, 69];
@@ -506,7 +506,7 @@ function WorkflowSection({ reduceMotion }: { reduceMotion: boolean }) {
             style={{ y: yValues[index] }}
             initial={{ opacity: 0 }}
             whileInView={{ opacity: 1 }}
-            viewport={{ once: true, amount: 0.2 }}
+            viewport={{ once: true, amount: 0.15 }}
             transition={{ duration: reduceMotion ? 0 : 0.5, delay: reduceMotion ? 0 : index * 0.13 }}
           >
             <div className="story-workflow-top"><span className="story-step-number">{step.number}</span><WorkflowArt type={step.icon} /></div>
@@ -567,7 +567,7 @@ function MetricRow({ icon, target, suffix, prefix, precision = 0, tag, tagClass,
   reduceMotion: boolean;
 }) {
   const ref = useRef<HTMLElement>(null);
-  const inView = useInView(ref, { once: true, amount: .45 });
+  const inView = useInView(ref, { once: true, amount: .15 });
   const iconClass = index === 0 ? "story-metric-icon-amber" : index === 1 ? "story-metric-icon-rose" : "story-metric-icon-green";
 
   return (

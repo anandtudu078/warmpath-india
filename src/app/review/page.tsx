@@ -72,9 +72,9 @@ async function ReviewContent({ openSendingSetup }: { openSendingSetup: boolean }
       where: { userId: session.user.id },
       select: { extractedTraits: true, resumeFileName: true },
     }),
-    prisma.user.findUnique({
-      where: { id: session.user.id },
-      select: { smtpEmail: true, smtpAppPasswordEncrypted: true },
+    prisma.user.findFirst({
+      where: { id: session.user.id, smtpAppPasswordEncrypted: { not: null } },
+      select: { smtpEmail: true },
     }),
   ]);
   const traits = parseProfileTraits(profile?.extractedTraits);
@@ -116,7 +116,7 @@ async function ReviewContent({ openSendingSetup }: { openSendingSetup: boolean }
           drafts={queueDrafts}
           hasResume={Boolean(profile?.resumeFileName)}
           smtpEmail={sendingSetup?.smtpEmail ?? ""}
-          hasSmtpPassword={Boolean(sendingSetup?.smtpAppPasswordEncrypted)}
+          hasSmtpPassword={Boolean(sendingSetup)}
           initialSendingSetupOpen={openSendingSetup}
         />
       </main>
