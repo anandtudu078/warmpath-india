@@ -124,14 +124,21 @@ export function LandingStory() {
     target: trackRef,
     offset: ["start start", "end end"],
   });
-  const cardRotate = useTransform(scrollYProgress, [0, 1], [-1.5, 0]);
-  const cardScale = useTransform(scrollYProgress, [0, 1], [0.94, 1]);
-  const amberRotate = useTransform(scrollYProgress, [0, 1], [-3, 0]);
-  const amberY = useTransform(scrollYProgress, [0, 1], [-16, 0]);
-  const amberOpacity = useTransform(scrollYProgress, [0, 1], [1, 0]);
-  const mintRotate = useTransform(scrollYProgress, [0, 1], [2, 0]);
-  const mintY = useTransform(scrollYProgress, [0, 1], [-8, 0]);
-  const mintOpacity = useTransform(scrollYProgress, [0, 1], [1, 0]);
+  const cardRotate = useTransform(scrollYProgress, [0, 0.85], [-2, 0]);
+  const cardScale = useTransform(scrollYProgress, [0, 0.85], [0.92, 1.03]);
+  const cardHeight = useTransform(scrollYProgress, [0, 0.85], ["420px", "76vh"]);
+  const amberRotate = useTransform(scrollYProgress, [0, 0.85], [-3, 0]);
+  const amberY = useTransform(scrollYProgress, [0, 0.85], [-16, 0]);
+  const amberOpacity = useTransform(scrollYProgress, [0, 0.85], [1, 0]);
+  const mintRotate = useTransform(scrollYProgress, [0, 0.85], [2, 0]);
+  const mintY = useTransform(scrollYProgress, [0, 0.85], [-8, 0]);
+  const mintOpacity = useTransform(scrollYProgress, [0, 0.85], [1, 0]);
+  const backgroundY = useTransform(scrollYProgress, [0, 0.85], [40, -40]);
+  const backgroundScale = useTransform(scrollYProgress, [0, 0.85], [0.9, 1.15]);
+  const midgroundY = useTransform(scrollYProgress, [0, 0.85], [80, -60]);
+  const midgroundRotate = useTransform(scrollYProgress, [0, 0.85], [-8, 6]);
+  const foregroundY = useTransform(scrollYProgress, [0, 0.85], [120, -100]);
+  const foregroundScale = useTransform(scrollYProgress, [0, 0.85], [0.85, 1.1]);
 
   return (
     <main className="landing-story">
@@ -176,6 +183,7 @@ export function LandingStory() {
               style={{
                 rotateZ: reduceMotion ? 0 : cardRotate,
                 scale: reduceMotion ? 1 : cardScale,
+                height: reduceMotion ? "min(76vh, 760px)" : cardHeight,
               }}
               aria-label="WarmPath turns shared experience into a thoughtful introduction"
             >
@@ -191,19 +199,47 @@ export function LandingStory() {
                   <p>Turn the details in your story into a natural reason to reach out—and a note worth replying to.</p>
                   <div className="story-front-proof"><span><Check size={13} /> Thoughtful, not templated</span><span><Check size={13} /> Always human-approved</span></div>
                 </div>
-                <div className="story-front-art" aria-hidden="true">
-                  <div className="story-match-orbit"><ConnectionArt /></div>
-                  <div className="story-match-card">
-                    <div className="story-match-avatar">PN</div>
-                    <div><strong>Priya Nair</strong><span>VP Engineering · Razorpay</span></div>
-                    <span className="story-match-score">92%</span>
-                    <div className="story-match-signals"><span>Fintech</span><span>Builder mindset</span></div>
-                  </div>
-                  <div className="story-letter-card">
-                    <span className="story-letter-icon"><Mail size={15} /></span>
-                    <span><b>A note with a reason</b><small>“I noticed we both started in fintech…”</small></span>
-                    <Heart size={15} className="story-letter-heart" />
-                  </div>
+                <div className="story-parallax-scene" aria-hidden="true">
+                  <motion.div className="story-scene-background" style={{ y: reduceMotion ? 0 : backgroundY, scale: reduceMotion ? 1 : backgroundScale }}>
+                    <div className="story-scene-sphere"><span className="story-sphere-specular" /><span className="story-sphere-grain" /></div>
+                    <svg className="story-signal-orbits" viewBox="0 0 720 560" fill="none">
+                      <ellipse cx="405" cy="282" rx="292" ry="174" stroke="rgba(196,239,202,.38)" strokeWidth="1.5" strokeDasharray="2 10" />
+                      <ellipse cx="405" cy="282" rx="236" ry="222" stroke="rgba(196,239,202,.24)" strokeWidth="1.5" strokeDasharray="2 12" transform="rotate(-28 405 282)" />
+                      <path d="M118 283c77-90 173-136 287-136s211 46 288 136" stroke="rgba(164,224,177,.55)" strokeWidth="1.5" strokeDasharray="3 9" />
+                      <circle cx="140" cy="260" r="4" fill="#d5f3d9" /><circle cx="603" cy="204" r="4" fill="#f1d99f" /><circle cx="493" cy="478" r="3" fill="#b3e8c1" />
+                    </svg>
+                  </motion.div>
+                  <motion.div className="story-scene-midground" style={{ y: reduceMotion ? 0 : midgroundY, rotateZ: reduceMotion ? 0 : midgroundRotate }}>
+                    <div className="story-scene-envelope">
+                      <svg viewBox="0 0 340 220" role="presentation">
+                        <defs>
+                          <linearGradient id="hero-envelope-face" x1="0" x2="1" y1="0" y2="1"><stop stopColor="#e5f4e3" /><stop offset=".52" stopColor="#8fcea0" /><stop offset="1" stopColor="#397956" /></linearGradient>
+                          <linearGradient id="hero-envelope-flap" x1="0" x2="1" y1="0" y2="1"><stop stopColor="#f5fff0" /><stop offset="1" stopColor="#77b987" /></linearGradient>
+                        </defs>
+                        <path d="M35 55 170 150 305 55v112a18 18 0 0 1-18 18H53a18 18 0 0 1-18-18z" fill="#0c3021" opacity=".55" transform="translate(0 13)" />
+                        <rect x="27" y="42" width="286" height="142" rx="20" fill="url(#hero-envelope-face)" stroke="#e9f8e8" strokeOpacity=".75" strokeWidth="2" />
+                        <path d="m30 55 140 99L310 55" fill="url(#hero-envelope-flap)" stroke="#f2fff1" strokeOpacity=".82" strokeWidth="3" strokeLinejoin="round" />
+                        <path d="m37 172 91-70m175 70-91-70" fill="none" stroke="#d5f0d7" strokeOpacity=".72" strokeWidth="3" />
+                        <path d="m57 55 100 70" stroke="#fff" strokeOpacity=".5" strokeWidth="5" strokeLinecap="round" />
+                      </svg>
+                    </div>
+                    <div className="story-scene-resume-sheet">
+                      <div className="story-resume-heading"><span><BriefcaseBusiness size={14} /></span><div><b>Resume.pdf</b><small>STORY EXTRACTED</small></div><BadgeCheck size={16} /></div>
+                      <div className="story-resume-lines"><i /><i /><i /></div>
+                      <div className="story-resume-traits"><span>BIT Sindri</span><span>Next.js</span><span>Fintech</span></div>
+                    </div>
+                    <div className="story-scene-plane">
+                      <svg viewBox="0 0 110 86" role="presentation"><defs><linearGradient id="hero-plane-fill" x1="0" x2="1" y1="0" y2="1"><stop stopColor="#fff1c8" /><stop offset="1" stopColor="#e3ae5c" /></linearGradient></defs><path d="M7 38 102 5 69 80 51 51 7 38Z" fill="#8e6335" opacity=".45" transform="translate(0 5)" /><path d="M7 34 102 5 69 75 51 47 7 34Z" fill="url(#hero-plane-fill)" stroke="#fff3d4" strokeWidth="2" strokeLinejoin="round" /><path d="m51 47 51-42-34 70-17-28Z" fill="#d99148" /><path d="m51 47 19 28-14-36" fill="#fff8e4" opacity=".78" /><path d="m17 34 76-23" stroke="#fff" strokeOpacity=".72" strokeWidth="3" strokeLinecap="round" /></svg>
+                    </div>
+                  </motion.div>
+                  <motion.div className="story-scene-foreground" style={{ y: reduceMotion ? 0 : foregroundY, scale: reduceMotion ? 1 : foregroundScale }}>
+                    <div className="story-scene-chat"><span className="story-chat-dots"><i /><i /><i /></span><small>PRIYA · RAZORPAY</small><strong>Happy to chat Thu at 4 PM!</strong><span className="story-chat-time">A thoughtful note, a real reply <Check size={12} /></span></div>
+                    <div className="story-scene-match"><span><Heart size={17} fill="currentColor" /></span><div><strong>92% Warm Match</strong><small>Fintech · shared builder mindset</small></div></div>
+                    <span className="story-scene-cube story-scene-cube-one" />
+                    <span className="story-scene-cube story-scene-cube-two" />
+                    <span className="story-scene-node story-scene-node-one" />
+                    <span className="story-scene-node story-scene-node-two" />
+                  </motion.div>
                 </div>
               </div>
               <div className="story-front-footer"><span><span className="story-footer-dot" /> A warm introduction, from your story</span><span>WARMTH, NOT VOLUME <ArrowRight size={13} /></span></div>
