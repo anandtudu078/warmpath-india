@@ -1,9 +1,11 @@
-import { sanitizeEmailDomain } from "@/lib/email-discovery";
+import { generateEmailCandidates, sanitizeEmailDomain } from "@/lib/email-discovery";
 
 export type AutoDiscoveryTarget = {
   company: string;
   domain: string;
   industry: string;
+  leaderName: string;
+  leaderRole: string;
 };
 
 export type AutoDiscoveredContact = {
@@ -61,6 +63,45 @@ export function isPublicProfessionalEmail(value: unknown, allowedDomain?: string
   }
 
   return true;
+}
+
+export function isPublicGitHubEmail(value: unknown) {
+  if (!isPublicProfessionalEmail(value) || typeof value !== "string") return false;
+  return !value.trim().toLowerCase().endsWith("@users.noreply.github.com");
+}
+
+function normalizedIdentity(value: string) {
+  return value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+export function extractGitHubCommitEmails(events: unknown, user: { name?: string | null; login: string }) {
+  if (!Array.isArray(events)) return [];
+  const identity = normalizedIdentity(user.name || user.login);
+  const login = normalizedIdentity(user.login);
+  const found = new Set<string>();
+
+  for (const event of events) {
+    if (!event || typeof event !== "object") continue;
+    const record = event as Record<string, unknown>;
+    if (record.type !== "PushEvent" || !record.payload || typeof record.payload !== "object") continue;
+    const payload = record.payload as Record<string, unknown>;
+    if (!Array.isArray(payload.commits)) continue;
+
+    for (const commit of payload.commits) {
+      if (!commit || typeof commit !== "object") continue;
+      const author = (commit as Record<string, unknown>).author;
+      if (!author || typeof author !== "object") continue;
+      const authorRecord = author as Record<string, unknown>;
+      const name = cleanText(authorRecord.name, 120);
+      const email = isPublicGitHubEmail(authorRecord.email) ? String(authorRecord.email).trim().toLowerCase() : "";
+      const localPart = email.split("@")[0] ?? "";
+      if (email && ((name && normalizedIdentity(name) === identity) || normalizedIdentity(localPart) === identity || normalizedIdentity(localPart) === login)) {
+        found.add(email);
+      }
+    }
+  }
+
+  return [...found];
 }
 
 function decodeHtml(value: string) {
@@ -170,9 +211,39 @@ function contactFromLeader(leader: Leader, email: string, target: AutoDiscoveryT
     tags: ["Auto-discovered", "Company website"],
     skills: [],
     industry: cleanText(target.industry, 120) || null,
-    source: "AUTO_COMPANY",
+    source: "Website",
     mxValid: true,
   };
+}
+
+export function createMxPatternContacts(target: AutoDiscoveryTarget): AutoDiscoveredContact[] {
+  const domain = sanitizeEmailDomain(target.domain);
+  const nameParts = cleanText(target.leaderName, 120).split(/\s+/).filter(Boolean);
+  if (!domain || nameParts.length < 2 || !cleanText(target.leaderRole, 160)) return [];
+
+  const [firstName, ...lastNames] = nameParts;
+  const lastName = lastNames.join(" ");
+  return generateEmailCandidates(firstName!, lastName, domain).map(({ email }) => ({
+    name: cleanText(target.leaderName, 120),
+    email,
+    role: cleanText(target.leaderRole, 160),
+    company: cleanText(target.company, 200),
+    location: "",
+    school: "",
+    interests: [],
+    tags: ["Auto-discovered", "MX pattern · verify address before outreach"],
+    skills: [],
+    industry: cleanText(target.industry, 120) || null,
+    source: "MX Pattern (Verified Domain)",
+    mxValid: true,
+  }));
+}
+
+export function selectMxPatternContact(
+  candidates: readonly AutoDiscoveredContact[],
+  gravatarVerifiedEmails: ReadonlySet<string>,
+) {
+  return candidates.find((candidate) => gravatarVerifiedEmails.has(candidate.email.toLowerCase())) ?? candidates[0] ?? null;
 }
 
 export function extractCompanyContacts(pages: CompanyPage[], target: AutoDiscoveryTarget): AutoDiscoveredContact[] {

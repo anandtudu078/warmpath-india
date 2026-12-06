@@ -53,8 +53,22 @@ export function isDiscoveryFocus(value: unknown): value is DiscoveryFocus {
   return typeof value === "string" && DISCOVERY_FOCUSES.includes(value as DiscoveryFocus);
 }
 
-export function buildGitHubUserSearchQuery(keyword: string, region: DiscoveryRegion) {
-  return region === "Global" ? keyword : `${keyword} location:${region}`;
+export function buildGitHubUserSearchQuery(
+  keyword: string,
+  region: DiscoveryRegion,
+  focus: DiscoveryFocus = "All",
+) {
+  const safeKeyword = keyword.replace(/[^\p{L}\p{N} .+#-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 70);
+  const focusTerms: Record<Exclude<DiscoveryFocus, "All">, string[]> = {
+    "Founders & CTOs": ["founder", "co-founder", "cto", "chief technology officer", "engineering"],
+    Engineers: ["engineer", "developer", "software", "engineering"],
+    Recruiters: ["recruiter", "recruiting", "talent acquisition", "talent partner"],
+  };
+  const terms = focus === "All" ? [] : focusTerms[focus];
+  if (safeKeyword) terms.push(`"${safeKeyword}"`);
+  const query = terms.length ? `(${terms.join(" OR ")})` : "";
+  const regionQualifier = region === "Global" ? "" : `location:${region}`;
+  return [regionQualifier, query].filter(Boolean).join(" ");
 }
 
 export function matchesContactRegion(location: string, filter: ContactRegionFilter) {

@@ -24,10 +24,16 @@ test("validates the supported discovery region and focus options", () => {
   assert.equal(isDiscoveryFocus("Executives"), false);
 });
 
-test("adds GitHub location qualifiers for India and US, but not Global", () => {
-  assert.equal(buildGitHubUserSearchQuery("fintech founders", "India"), "fintech founders location:India");
-  assert.equal(buildGitHubUserSearchQuery("software engineer", "US"), "software engineer location:US");
-  assert.equal(buildGitHubUserSearchQuery("climate tech", "Global"), "climate tech");
+test("builds broad role-OR GitHub queries with region qualifiers", () => {
+  assert.equal(
+    buildGitHubUserSearchQuery("fintech founders", "India", "Founders & CTOs"),
+    'location:India (founder OR co-founder OR cto OR chief technology officer OR engineering OR "fintech founders")',
+  );
+  assert.equal(
+    buildGitHubUserSearchQuery("software engineer", "US", "Engineers"),
+    'location:US (engineer OR developer OR software OR engineering OR "software engineer")',
+  );
+  assert.equal(buildGitHubUserSearchQuery("climate tech", "Global"), '("climate tech")');
 });
 
 test("matches contact region and role filters", () => {

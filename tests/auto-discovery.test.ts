@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  createMxPatternContacts,
   extractCompanyContacts,
+  extractGitHubCommitEmails,
+  isPublicGitHubEmail,
   isPublicProfessionalEmail,
   normalizeGitHubKeyword,
+  selectMxPatternContact,
   type AutoDiscoveryTarget,
 } from "../src/lib/auto-discovery";
 
@@ -11,6 +15,8 @@ const target: AutoDiscoveryTarget = {
   company: "Example Fintech",
   domain: "example.org",
   industry: "Fintech",
+  leaderName: "Priya Nair",
+  leaderRole: "Founder and CEO",
 };
 
 test("accepts concise GitHub keywords and rejects query operators or URLs", () => {
@@ -25,6 +31,45 @@ test("filters generic email addresses and restricts company-site emails to its d
   assert.equal(isPublicProfessionalEmail("support@example.org", "example.org"), false);
   assert.equal(isPublicProfessionalEmail("noreply@example.org", "example.org"), false);
   assert.equal(isPublicProfessionalEmail("person@elsewhere.org", "example.org"), false);
+});
+
+test("rejects GitHub noreply addresses while accepting public profile and commit emails", () => {
+  assert.equal(isPublicGitHubEmail("priya@example.org"), true);
+  assert.equal(isPublicGitHubEmail("12345+priya@users.noreply.github.com"), false);
+  assert.equal(isPublicGitHubEmail("noreply@example.org"), false);
+});
+
+test("extracts matching public PushEvent author emails and ignores unrelated or noreply authors", () => {
+  const events = [
+    {
+      type: "PushEvent",
+      payload: {
+        commits: [
+          { author: { name: "Priya Nair", email: "priya@example.org" } },
+          { author: { name: "Someone Else", email: "someone@example.org" } },
+          { author: { name: "Priya Nair", email: "12345+priya@users.noreply.github.com" } },
+        ],
+      },
+    },
+    { type: "CreateEvent", payload: { commits: [{ author: { name: "Priya Nair", email: "ignored@example.org" } }] } },
+  ];
+  assert.deepEqual(extractGitHubCommitEmails(events, { name: "Priya Nair", login: "priyanair" }), ["priya@example.org"]);
+});
+
+test("builds one clearly labeled MX-pattern suggestion per public leader name pattern and prefers Gravatar signals", () => {
+  const candidates = createMxPatternContacts(target);
+  assert.deepEqual(candidates.map(({ email }) => email), [
+    "priya@example.org",
+    "priya.nair@example.org",
+    "p.nair@example.org",
+    "priyanair@example.org",
+  ]);
+  assert.equal(candidates[0]?.source, "MX Pattern (Verified Domain)");
+  assert.equal(candidates[0]?.mxValid, true);
+  assert.equal(candidates[0]?.tags.some((tag) => tag.includes("verify address")), true);
+  assert.equal(selectMxPatternContact(candidates, new Set(["p.nair@example.org"]))?.email, "p.nair@example.org");
+  assert.equal(selectMxPatternContact(candidates, new Set())?.email, "priya@example.org");
+  assert.deepEqual(createMxPatternContacts({ ...target, leaderName: "", leaderRole: "" }), []);
 });
 
 test("extracts an explicitly published leadership contact from structured data", () => {
@@ -48,7 +93,7 @@ test("extracts an explicitly published leadership contact from structured data",
     tags: ["Auto-discovered", "Company website"],
     skills: [],
     industry: "Fintech",
-    source: "AUTO_COMPANY",
+    source: "Website",
     mxValid: true,
   }]);
 });

@@ -484,9 +484,14 @@ export function ContactList({ contacts, pendingReviewCount, defaultRegion }: { c
       ) : <div className="space-y-3">
         {filteredContacts.map((contact, index) => {
           const isSelected = selectedIds.has(contact.id);
-          const discoverySource = contact.source?.includes("AUTO_GITHUB")
-            ? contact.source.includes("AUTO_COMPANY") ? "Company site + GitHub" : "GitHub public profile"
-            : contact.source?.includes("AUTO_COMPANY") ? "Company site" : null;
+          const isMxPattern = contact.source?.includes("MX Pattern") ?? false;
+          const hasGithubSource = contact.source?.includes("GitHub") || contact.source?.includes("AUTO_GITHUB");
+          const hasWebsiteSource = contact.source?.includes("Website") || contact.source?.includes("AUTO_COMPANY");
+          const discoverySource = isMxPattern
+            ? "MX Pattern (Verified Domain)"
+            : hasGithubSource
+              ? hasWebsiteSource ? "Company site + GitHub" : "GitHub public profile"
+              : hasWebsiteSource ? "Company site" : null;
 
           return (
             <article
@@ -522,7 +527,7 @@ export function ContactList({ contacts, pendingReviewCount, defaultRegion }: { c
                       </span>
                       {discoverySource && (
                         <span className="contact-origin-badge px-2.5 py-1 text-[10px] font-semibold">
-                          {discoverySource}{contact.mxValid ? " · MX valid" : " · MX unverified"}
+                          {discoverySource}{contact.mxValid ? isMxPattern ? " · domain MX only" : " · MX valid" : " · MX unverified"}
                         </span>
                       )}
                       {index === 0 && contact.score > 0 && (
@@ -547,7 +552,7 @@ export function ContactList({ contacts, pendingReviewCount, defaultRegion }: { c
                 <div className="flex items-center gap-3 pl-9 sm:pl-0">
                   <WarmthRing score={contact.score} />
                   <span className={`rounded-full px-3 py-1.5 text-[11px] font-semibold ${contact.email.toLowerCase().endsWith("@example.com") ? "bg-amber-100 text-amber-950" : "bg-emerald-50 text-emerald-900"}`}>
-                    {contact.email.toLowerCase().endsWith("@example.com") ? "Demo Contact (@example.com)" : "Ready to Send"}
+                    {contact.email.toLowerCase().endsWith("@example.com") ? "Demo Contact (@example.com)" : isMxPattern ? "Pattern guess · verify first" : "Ready to Send"}
                   </span>
                 </div>
               </div>
