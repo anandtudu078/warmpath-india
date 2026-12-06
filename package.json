@@ -17,6 +17,7 @@
     "@google/genai": "^3.7.0",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
+    "framer-motion": "^15.0.1",
     "googleapis": "^191.0.0",
     "lucide-react": "^1.88.0",
     "next": "16.5.0",

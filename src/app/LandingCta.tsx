@@ -9,7 +9,7 @@ export function LandingCta({ placement }: { placement: "hero" | "footer" }) {
   const { data: session } = useSession();
 
   if (!session?.user) {
-    return <AuthControl isSignedIn={false} prominent buttonLabel="Sign in with Google" />;
+    return <AuthControl isSignedIn={false} prominent buttonLabel="Get Started Free" />;
   }
 
   return placement === "footer" ? (
