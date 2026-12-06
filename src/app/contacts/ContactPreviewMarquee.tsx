@@ -11,9 +11,9 @@ export function ContactPreviewMarquee({ rows }: { rows: readonly [ContactPreview
             Meet the people your story could connect with.
           </h2>
         </div>
-        <p className="text-xs text-slate-500">Fictional demo contacts · example emails are masked</p>
+        <p className="text-xs text-slate-500">Fictional India-focused demo profiles · placeholder emails are masked</p>
       </div>
-      <div className="contact-preview-rows" aria-label="Recruiters, founders, technology leaders, and directors in the demo network">
+      <div className="contact-preview-rows" aria-label="India-based recruiters, founders, technology leaders, and directors in the demo network">
         <PreviewRow contacts={rows[0]} />
         <PreviewRow contacts={rows[1]} reverse />
       </div>
@@ -27,12 +27,11 @@ function PreviewRow({ contacts, reverse = false }: { contacts: ContactPreviewCar
   }
 
   return (
-    <div className="contact-preview-viewport">
+    <div className="contact-preview-viewport" tabIndex={0} aria-label={`Scroll through ${reverse ? "second" : "first"} row of sample contacts`}>
       <div className={`contact-preview-track${reverse ? " contact-preview-track-reverse" : ""}`}>
-        {[0, 1].map((copy) => (
-          <div className="contact-preview-group" key={copy} aria-hidden={copy === 1}>
-            {contacts.map((contact) => (
-              <article className="contact-preview-card" key={`${copy}-${contact.name}`}>
+        <div className="contact-preview-group">
+          {contacts.map((contact) => (
+              <article className="contact-preview-card" key={`${contact.name}-${contact.company}`}>
                 <div className="contact-preview-heading">
                   <span className="contact-preview-avatar" aria-hidden="true">{contact.initials}</span>
                   <div className="min-w-0">
@@ -57,9 +56,8 @@ function PreviewRow({ contacts, reverse = false }: { contacts: ContactPreviewCar
                   <span className="contact-preview-unlock">Sign in to unlock &amp; draft</span>
                 </div>
               </article>
-            ))}
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
     </div>
   );

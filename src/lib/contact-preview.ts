@@ -57,17 +57,29 @@ function toPreviewCard(contact: ContactPreviewSource): ContactPreviewCard {
 }
 
 export function buildContactPreviewRows(contacts: ContactPreviewSource[]) {
-  const recruiters = contacts.filter((contact) => /recruit/i.test(contact.role));
-  const founders = contacts.filter((contact) => /founder/i.test(contact.role));
-  const technologyLeaders = contacts.filter((contact) => /chief technology officer|\bcto\b/i.test(contact.role));
-  const directors = contacts.filter((contact) => /director/i.test(contact.role));
+  const uniqueContacts = [...new Map(contacts.map((contact) => [contact.email.trim().toLowerCase(), contact])).values()]
+    .filter((contact) => /\bindia\b/i.test(contact.location))
+    .filter((contact) => !/investor|venture capital|private equity|investment banking|investment director/i.test([contact.role, contact.company, ...contact.tags].join(" ")));
+  const usedEmails = new Set<string>();
+  const take = (candidates: ContactPreviewSource[], limit: number) => {
+    const selected: ContactPreviewSource[] = [];
+    for (const contact of candidates) {
+      const email = contact.email.trim().toLowerCase();
+      if (usedEmails.has(email)) continue;
+      usedEmails.add(email);
+      selected.push(contact);
+      if (selected.length === limit) break;
+    }
+    return selected;
+  };
 
-  const rowOneContacts = [recruiters[0], founders[0], ...directors.slice(0, 2)].filter(
-    (contact): contact is ContactPreviewSource => Boolean(contact),
-  );
-  const rowTwoContacts = [technologyLeaders[0], ...directors.slice(2, 5)].filter(
-    (contact): contact is ContactPreviewSource => Boolean(contact),
-  );
+  const recruiters = uniqueContacts.filter((contact) => /recruit/i.test(contact.role));
+  const founders = uniqueContacts.filter((contact) => /founder/i.test(contact.role));
+  const technologyLeaders = uniqueContacts.filter((contact) => /chief technology officer|\bcto\b/i.test(contact.role));
+  const directors = uniqueContacts.filter((contact) => /director/i.test(contact.role));
+
+  const rowOneContacts = [...take(recruiters, 1), ...take(founders, 1), ...take(directors, 2)];
+  const rowTwoContacts = [...take(technologyLeaders, 1), ...take(directors, 3)];
 
   return [rowOneContacts.map(toPreviewCard), rowTwoContacts.map(toPreviewCard)] as const;
 }

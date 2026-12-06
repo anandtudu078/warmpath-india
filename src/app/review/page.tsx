@@ -85,7 +85,7 @@ async function ReviewContent({ openSendingSetup }: { openSendingSetup: boolean }
     sequenceStep: draft.sequenceStep,
     followUpDelayDays: draft.followUpDelayDays,
     hasFollowUps: draft.followUpDrafts.length > 0,
-    recipientEmail: draft.recipientEmail || draft.contact.email,
+    recipientEmail: session.user.email ?? "",
     subject: draft.subject,
     body: draft.body,
     matchReason: draft.matchReason,

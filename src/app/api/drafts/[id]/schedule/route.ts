@@ -5,6 +5,7 @@ import { authOptions } from "@/lib/auth";
 import { getNextDraftSchedule } from "@/lib/draft-scheduling";
 import { getFollowUpNotBefore } from "@/lib/follow-up-sequence";
 import { prisma } from "@/lib/prisma";
+import { isOwnTestRecipient } from "@/lib/safe-test-recipient";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -58,6 +59,9 @@ export async function POST(request: Request, context: RouteContext) {
     typeof endHour !== "number" || !Number.isInteger(endHour) ||
     typeof dailyCap !== "number" || !Number.isInteger(dailyCap) || !timeZone || timeZone.length > 80) {
     return NextResponse.json({ error: "Check the recipient, message, and sending-window settings." }, { status: 400 });
+  }
+  if (!isOwnTestRecipient(edits.recipientEmail, session.user.email)) {
+    return NextResponse.json({ error: "Test scheduling is limited to your own signed-in email address." }, { status: 403 });
   }
 
   const { id } = await context.params;

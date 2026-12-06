@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { isOwnTestRecipient } from "@/lib/safe-test-recipient";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -32,8 +33,12 @@ export async function POST(request: Request, context: RouteContext) {
     typeof record.attachResume !== "boolean") {
     return NextResponse.json({ error: "Enter a valid recipient, subject, and message." }, { status: 400 });
   }
+  if (!isOwnTestRecipient(recipientEmail, session.user.email)) {
+    return NextResponse.json({ error: "Test Gmail previews can only be addressed to your own signed-in email." }, { status: 403 });
+  }
 
   const { id } = await context.params;
+  const composeParams = new URLSearchParams({ view: "cm", fs: "1", to: recipientEmail, su: subject, body });
   const result = await prisma.emailDraft.updateMany({
     where: {
       id,
@@ -49,10 +54,6 @@ export async function POST(request: Request, context: RouteContext) {
       subject,
       body,
       attachResume: record.attachResume,
-      status: "SENT",
-      sentAt: new Date(),
-      scheduledAt: null,
-      gmailThreadId: null,
     },
   });
 
@@ -60,5 +61,5 @@ export async function POST(request: Request, context: RouteContext) {
     return NextResponse.json({ error: "This draft is no longer available." }, { status: 409 });
   }
 
-  return NextResponse.json({ markedSent: true });
+  return NextResponse.json({ opened: true, composeUrl: `https://mail.google.com/mail/?${composeParams.toString()}` });
 }

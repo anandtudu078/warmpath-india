@@ -5,11 +5,11 @@ import { buildContactPreviewRows, getContactMonogram, maskContactEmail, type Con
 const demoContacts: ContactPreviewSource[] = [
   { name: "Alex Recruiter", email: "alex.recruiter@example.com", role: "Technical Recruiter", company: "Acme", location: "Bengaluru, India", school: "IIM Bangalore", interests: ["fintech"], tags: ["technology"] },
   { name: "Fiona Founder", email: "fiona.founder@example.com", role: "Founder & CEO", company: "StartCo", location: "Mumbai, India", school: "IIT Bombay", interests: ["founder mentoring"], tags: ["founder"] },
-  { name: "Tara Tech", email: "tara.tech@example.com", role: "Chief Technology Officer", company: "CloudCo", location: "Singapore", school: "NUS", interests: ["developer tools"], tags: ["technology"] },
-  { name: "Drew Director", email: "drew.director@example.com", role: "Investment Director", company: "FundCo", location: "London, UK", school: "Oxford", interests: ["climate finance"], tags: ["finance"] },
+  { name: "Tara Tech", email: "tara.tech@example.com", role: "Chief Technology Officer", company: "CloudCo", location: "Pune, India", school: "IIT Bombay", interests: ["developer tools"], tags: ["technology"] },
+  { name: "Drew Director", email: "drew.director@example.com", role: "Investment Director", company: "FundCo", location: "Mumbai, India", school: "IIM Mumbai", interests: ["climate finance"], tags: ["investor"] },
   { name: "Morgan Director", email: "morgan.director@example.com", role: "Director, Finance", company: "BankCo", location: "New York, USA", school: "Columbia", interests: ["payments"], tags: ["banking"] },
-  { name: "Jamie Director", email: "jamie.director@example.com", role: "Director, Strategy", company: "RetailCo", location: "Dublin, Ireland", school: "Trinity", interests: ["operations"], tags: ["corporate"] },
-  { name: "Casey Director", email: "casey.director@example.com", role: "Director, Product", company: "TechCo", location: "Toronto, Canada", school: "Waterloo", interests: ["AI"], tags: ["technology"] },
+  { name: "Jamie Director", email: "jamie.director@example.com", role: "Director, Strategy", company: "RetailCo", location: "Hyderabad, India", school: "IIM Ahmedabad", interests: ["operations"], tags: ["corporate"] },
+  { name: "Casey Director", email: "casey.director@example.com", role: "Director, Product", company: "TechCo", location: "Pune, India", school: "IIT Delhi", interests: ["AI"], tags: ["technology"] },
 ];
 
 test("masks public preview addresses and creates circular-avatar monograms", () => {
@@ -18,8 +18,8 @@ test("masks public preview addresses and creates circular-avatar monograms", () 
   assert.equal(getContactMonogram("Mina De Souza"), "MD");
 });
 
-test("preview rows include recruiter, founder, CTO, and director cards without exposing full emails", () => {
-  const rows = buildContactPreviewRows(demoContacts);
+test("preview rows include unique India-based operators and exclude investors or global placeholders", () => {
+  const rows = buildContactPreviewRows([...demoContacts, demoContacts[0]!]);
   const previews = rows.flat();
   const roles = previews.map((contact) => contact.role);
 
@@ -27,6 +27,9 @@ test("preview rows include recruiter, founder, CTO, and director cards without e
   assert.ok(roles.some((role) => /founder/i.test(role)));
   assert.ok(roles.some((role) => /chief technology officer|\bcto\b/i.test(role)));
   assert.ok(roles.some((role) => /director/i.test(role)));
+  assert.ok(previews.every((contact) => /\bindia\b/i.test(contact.location)));
+  assert.ok(!previews.some((contact) => /investment|investor|venture/i.test(contact.role)));
+  assert.equal(new Set(previews.map((contact) => contact.maskedEmail)).size, previews.length);
   assert.ok(previews.every((contact) => contact.maskedEmail.endsWith("@example.com")));
   assert.ok(demoContacts.every((contact) => !JSON.stringify(previews).includes(contact.email)));
   assert.ok(previews.every((contact) => contact.signals.length > 0));

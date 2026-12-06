@@ -6,6 +6,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { isFollowUpParentDispatchable } from "@/lib/follow-up-sequence";
 import { decryptToken, encryptToken } from "@/lib/token-encryption";
+import { isOwnTestRecipient } from "@/lib/safe-test-recipient";
 
 type DraftEdits = {
   recipientEmail: string;
@@ -204,6 +205,13 @@ export async function dispatchDraft({ draftId, userId, edits, dueOnly = false }:
       data: { status: draftBeforeClaim.status },
     });
     throw new DraftDispatchError("Add a valid recipient, subject, and message before sending.", 400);
+  }
+  if (!isOwnTestRecipient(recipientEmail, draft.user.email)) {
+    await prisma.emailDraft.updateMany({
+      where: { id: draft.id, status: "SENDING" },
+      data: { status: draftBeforeClaim.status },
+    });
+    throw new DraftDispatchError("Test sending is limited to your own signed-in email address.", 403);
   }
 
   if (draft.attachResume && !draft.user.profile?.resumePdf) {

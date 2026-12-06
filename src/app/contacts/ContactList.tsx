@@ -330,7 +330,7 @@ export function ContactList({ contacts, pendingReviewCount, defaultRegion }: { c
       </section>
 
       <div id="contact-list" className="mb-5 flex flex-wrap items-center justify-between gap-3 scroll-mt-24">
-        <p className="text-sm text-slate-500">Ranked by shared background, location, and interests</p>
+        <p className="max-w-3xl text-sm leading-6 text-slate-500">Sources include curated Indian startup discovery targets and public company/GitHub profiles; you can also add contacts or import your CSV. Your profile ranks shared signals but does not add people. Unused demo placeholders are hidden; contacts linked to existing drafts remain available.</p>
         <div className="flex flex-wrap items-center gap-2">
           <label className="flex h-10 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600">
             Region

@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
 import { dispatchDraft, DraftDispatchError } from "@/lib/gmail-dispatch";
+import { isOwnTestRecipient } from "@/lib/safe-test-recipient";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -43,6 +44,9 @@ export async function POST(request: Request, context: RouteContext) {
 
   if (!edits) {
     return NextResponse.json({ error: "Enter a valid recipient, subject, and message." }, { status: 400 });
+  }
+  if (!isOwnTestRecipient(edits.recipientEmail, session.user.email)) {
+    return NextResponse.json({ error: "Test sending is limited to your own signed-in email address." }, { status: 403 });
   }
 
   const { id } = await context.params;

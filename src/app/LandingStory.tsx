@@ -85,7 +85,7 @@ const workflow = [
   {
     number: "02",
     title: "Match Shared Signals",
-    description: "Find people connected by real overlap—schools, cities, skills, communities, and the industries you care about.",
+    description: "Start with curated Indian startup discovery targets and public profiles, or add contacts and import a CSV. Your profile ranks shared signals; it never supplies people.",
     badge: "Warmth Ranking",
     icon: "signals",
   },
@@ -145,9 +145,8 @@ export function LandingStory() {
       <section className="story-hero-composition" id="your-story" aria-labelledby="story-hero-heading">
       <div className="story-hero">
         <div className="story-hero-copy">
-          <p className="story-eyebrow"><span /> A little less cold. A lot more human.</p>
           <h1 id="story-hero-heading">Turn Your Resume Into <span>Warm Conversations</span></h1>
-          <p className="story-hero-subtitle">Find the people who share your world, write a note that sounds like you, and turn a first hello into a real conversation.</p>
+          <p className="story-hero-subtitle">Match on what you share, shape a grounded note, and keep every conversation moving.</p>
           <div className="story-hero-actions">
             <LandingCta placement="hero" />
             <a href="#how-it-works" className="story-secondary-cta">See How It Works <ArrowDown size={16} aria-hidden="true" /></a>
@@ -190,13 +189,13 @@ export function LandingStory() {
               <div className="story-forest-grain" aria-hidden="true" />
               <div className="story-front-topline">
                 <span className="story-wordmark"><span>W</span> WARMPATH / YOUR NEXT INTRO</span>
-                <span className="story-live-label"><i /> A better kind of outreach</span>
+                <span className="story-live-label"><i /> ILLUSTRATIVE · SAMPLE PROFILE</span>
               </div>
               <div className="story-front-content">
                 <div className="story-front-copy">
-                  <p className="story-card-kicker"><Sparkles size={13} /> THE POWER OF SHARED CONTEXT</p>
-                  <h2>Start with the overlap.<br />Let connection do the rest.</h2>
-                  <p>Turn the details in your story into a natural reason to reach out—and a note worth replying to.</p>
+                  <p className="story-card-kicker"><Sparkles size={13} /> YOUR STORY · SHARED SIGNALS · OUTREACH</p>
+                  <h2>Resume to a thoughtful first hello.</h2>
+                  <p>See how a confirmed overlap can become an editable note.</p>
                   <div className="story-front-proof"><span><Check size={13} /> Thoughtful, not templated</span><span><Check size={13} /> Always human-approved</span></div>
                 </div>
                 <div className="story-parallax-scene" aria-hidden="true">
@@ -242,7 +241,7 @@ export function LandingStory() {
                   </motion.div>
                 </div>
               </div>
-              <div className="story-front-footer"><span><span className="story-footer-dot" /> A warm introduction, from your story</span><span>WARMTH, NOT VOLUME <ArrowRight size={13} /></span></div>
+              <div className="story-front-footer"><span><span className="story-footer-dot" /> Example flow · your context will differ</span><span>WARMTH, NOT VOLUME <ArrowRight size={13} /></span></div>
             </motion.article>
             <div className="story-deck-shadow" aria-hidden="true" />
           </div>
@@ -316,10 +315,10 @@ function RecruiterMarquee() {
         </div>
         <div className="story-marquee-rows">
           {recruiterRows.map((row, rowIndex) => (
-            <div className="story-marquee-viewport" key={rowIndex}>
-              <div className={`story-marquee-track ${rowIndex === 0 ? "animate-marquee-left" : "animate-marquee-right"}`}>
-                {[false, true].map((duplicate) => (
-                  <div className="story-marquee-group" aria-hidden={duplicate || undefined} key={duplicate ? "duplicate" : "original"}>
+            <div className="story-marquee-row" key={rowIndex}>
+              <div className="story-marquee-viewport" tabIndex={0} aria-label={`Scroll through sample contacts in row ${rowIndex + 1}`}>
+                <div className="story-marquee-track">
+                  <div className="story-marquee-group">
                     {row.map((contact) => (
                       <article className="story-recruiter-card" key={contact.name}>
                         <div className="story-recruiter-top">
@@ -334,7 +333,7 @@ function RecruiterMarquee() {
                       </article>
                     ))}
                   </div>
-                ))}
+                </div>
               </div>
             </div>
           ))}
@@ -380,7 +379,7 @@ function SignalCloud({ reduceMotion }: { reduceMotion: boolean }) {
   const tabs = ["Shared Signals", "Match Breakdown", "Reply Speed"];
 
   return (
-    <motion.article ref={ref} className="story-bento-card story-signal-card" initial={{ opacity: 0, y: reduceMotion ? 0 : 24 }} animate={inView ? { opacity: 1, y: 0 } : undefined} transition={{ duration: reduceMotion ? 0 : 0.55 }}>
+    <motion.article ref={ref} className="story-bento-card story-signal-card" initial={{ opacity: 1, y: 0 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduceMotion ? 0 : 0.55 }}>
       <div className="story-card-heading"><span className="story-icon-tile"><Network size={20} /></span><span className="story-card-overline">THE SHARED THREAD</span></div>
       <h3>Smart Matching & Outreach Insights</h3>
       <p>Little points of overlap. A much more natural place to begin.</p>
@@ -394,8 +393,8 @@ function SignalCloud({ reduceMotion }: { reduceMotion: boolean }) {
               <motion.span
                 className={`story-signal-pill story-signal-pill-${index % 3}`}
                 key={signal}
-                initial={{ opacity: 0, y: reduceMotion ? 0 : 16 }}
-                animate={inView ? { opacity: 1, y: reduceMotion ? 0 : [0, -5, 0] } : undefined}
+                initial={{ opacity: 1, y: 0 }}
+                animate={{ opacity: 1, y: inView && !reduceMotion ? [0, -5, 0] : 0 }}
                 transition={reduceMotion ? { duration: 0 } : { opacity: { delay: index * 0.08, duration: 0.35 }, y: { delay: index * 0.08, duration: 3.2 + (index % 3) * 0.5, repeat: Infinity, ease: "easeInOut" } }}
               >
                 {signal === "BIT Sindri" && <span className="story-pill-hash">#</span>}{signal}
@@ -408,7 +407,7 @@ function SignalCloud({ reduceMotion }: { reduceMotion: boolean }) {
           <div className="story-match-breakdown" role="list" aria-label="Illustrative match signals">
             {([ ["Alumni", 92], ["Industry", 78], ["Same City", 64] ] as const).map(([label, score]) => (
               <div className="story-breakdown-row" key={label} role="listitem">
-                <span>{label}</span><div className="story-breakdown-track"><motion.span initial={{ scaleX: 0 }} animate={{ scaleX: inView ? score / 100 : 0 }} style={{ width: "100%", transformOrigin: "left" }} transition={{ duration: reduceMotion ? 0 : .75, delay: reduceMotion ? 0 : .1 }} /></div><strong>{score}%</strong>
+                <span>{label}</span><div className="story-breakdown-track"><motion.span initial={{ scaleX: score / 100 }} animate={{ scaleX: score / 100 }} style={{ width: "100%", transformOrigin: "left" }} transition={{ duration: reduceMotion ? 0 : .75, delay: reduceMotion ? 0 : .1 }} /></div><strong>{score}%</strong>
               </div>
             ))}
           </div>
@@ -439,7 +438,7 @@ function ReplyMomentum({ reduceMotion }: { reduceMotion: boolean }) {
   const replyTargets = [34, 46, 58, 69];
 
   return (
-    <motion.article ref={ref} className="story-bento-card story-momentum-card" initial={{ opacity: 0, y: reduceMotion ? 0 : 24 }} animate={inView ? { opacity: 1, y: 0 } : undefined} transition={{ duration: reduceMotion ? 0 : 0.55, delay: reduceMotion ? 0 : 0.12 }}>
+    <motion.article ref={ref} className="story-bento-card story-momentum-card" initial={{ opacity: 1, y: 0 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduceMotion ? 0 : 0.55, delay: reduceMotion ? 0 : 0.12 }}>
       <div className="story-card-heading"><span className="story-icon-tile story-icon-tile-lime"><TrendingUp size={20} /></span><span className="story-card-overline">MEANINGFUL OUTREACH</span></div>
       <h3>Optimizing Reply Momentum</h3>
       <p>Specific context beats another message in someone’s inbox.</p>
@@ -456,7 +455,7 @@ function ReplyMomentum({ reduceMotion }: { reduceMotion: boolean }) {
           <svg viewBox="0 0 300 145" role="img" aria-label="A rising line representing stronger reply momentum" preserveAspectRatio="none">
             <defs><linearGradient id="story-chart-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#52b788" stopOpacity=".3" /><stop offset="100%" stopColor="#52b788" stopOpacity="0" /></linearGradient></defs>
             <path className="story-chart-area" d="M0 128 C32 121 39 105 70 111 S110 115 131 86 S167 94 189 69 S223 77 242 45 S276 50 300 14 L300 145 L0 145 Z" />
-            <motion.path d="M0 128 C32 121 39 105 70 111 S110 115 131 86 S167 94 189 69 S223 77 242 45 S276 50 300 14" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" pathLength="1" initial={{ pathLength: 0 }} animate={{ pathLength: inView ? 1 : 0 }} transition={{ duration: reduceMotion ? 0 : 1.45, delay: reduceMotion ? 0 : 0.3, ease: "easeInOut" }} />
+            <motion.path d="M0 128 C32 121 39 105 70 111 S110 115 131 86 S167 94 189 69 S223 77 242 45 S276 50 300 14" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" pathLength="1" initial={{ pathLength: 1 }} animate={{ pathLength: 1 }} transition={{ duration: reduceMotion ? 0 : 1.45, delay: reduceMotion ? 0 : 0.3, ease: "easeInOut" }} />
             {[0, 70, 131, 189, 242, 300].map((x, index) => <circle key={x} cx={x} cy={[128, 111, 86, 69, 45, 14][index]} r="3" className="story-chart-dot" />)}
           </svg>
           <span className="story-chart-caption"><span /> {periods[timeframe]} · illustrative trend, not a promised result</span>
@@ -468,7 +467,7 @@ function ReplyMomentum({ reduceMotion }: { reduceMotion: boolean }) {
 
 function CountUp({ target, active, reduceMotion, precision = 0 }: { target: number; active: boolean; reduceMotion: boolean; precision?: number }) {
   const count = useMotionValue(0);
-  const [displayValue, setDisplayValue] = useState(0);
+  const [displayValue, setDisplayValue] = useState(target);
   useMotionValueEvent(count, "change", (value) => setDisplayValue(Number(value.toFixed(precision))));
 
   useEffect(() => {
@@ -476,11 +475,15 @@ function CountUp({ target, active, reduceMotion, precision = 0 }: { target: numb
       count.set(0);
       return;
     }
+    if (reduceMotion) {
+      count.set(target);
+      return;
+    }
     const controls = animate(count, target, { duration: reduceMotion ? 0 : 0.9, ease: "easeOut" });
     return () => controls.stop();
   }, [active, count, precision, reduceMotion, target]);
 
-  return <>{displayValue.toFixed(precision)}</>;
+  return <>{(!active || reduceMotion ? target : displayValue).toFixed(precision)}</>;
 }
 
 function WorkflowSection({ reduceMotion }: { reduceMotion: boolean }) {
@@ -504,7 +507,7 @@ function WorkflowSection({ reduceMotion }: { reduceMotion: boolean }) {
             className={`story-workflow-card story-workflow-card-${index + 1}`}
             key={step.number}
             style={{ y: yValues[index] }}
-            initial={{ opacity: 0 }}
+            initial={{ opacity: 1 }}
             whileInView={{ opacity: 1 }}
             viewport={{ once: true, amount: 0.15 }}
             transition={{ duration: reduceMotion ? 0 : 0.5, delay: reduceMotion ? 0 : index * 0.13 }}
@@ -571,7 +574,7 @@ function MetricRow({ icon, target, suffix, prefix, precision = 0, tag, tagClass,
   const iconClass = index === 0 ? "story-metric-icon-amber" : index === 1 ? "story-metric-icon-rose" : "story-metric-icon-green";
 
   return (
-    <motion.article ref={ref} className="story-metric-row" initial={{ opacity: 0, x: reduceMotion ? 0 : index % 2 === 0 ? -22 : 22 }} animate={inView ? { opacity: 1, x: 0 } : undefined} transition={{ duration: reduceMotion ? 0 : .55, delay: reduceMotion ? 0 : index * .1 }}>
+    <motion.article ref={ref} className="story-metric-row" initial={{ opacity: 1, x: 0 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: reduceMotion ? 0 : .55, delay: reduceMotion ? 0 : index * .1 }}>
       <span className={`story-metric-icon ${iconClass}`}>{icon}</span>
       <span className="story-metric-number">{prefix}<CountUp target={target} active={inView} reduceMotion={reduceMotion} precision={precision} />{suffix}</span>
       <span className={`story-metric-tag ${tagClass}`}>{tag}</span>

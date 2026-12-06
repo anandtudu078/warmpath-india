@@ -4,6 +4,7 @@ import { useState, useSyncExternalStore, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarClock, Check, Clock3, ExternalLink, Send, Settings2, Sparkles, X } from "lucide-react";
 import { getContactMonogram } from "@/lib/contact-preview";
+import { refineDraftLocally } from "@/lib/draft-tone";
 import { assessOutreachConfidence } from "@/lib/outreach-confidence";
 import { followUpSteps } from "@/lib/follow-up-sequence";
 
@@ -322,11 +323,6 @@ function ConfidenceRing({ score }: { score: number }) {
   );
 }
 
-function gmailComposeUrl({ recipientEmail, subject, body }: { recipientEmail: string; subject: string; body: string }) {
-  const params = new URLSearchParams({ view: "cm", fs: "1", to: recipientEmail, su: subject, body });
-  return `https://mail.google.com/mail/?${params.toString()}`;
-}
-
 function DraftCard({
   draft,
   hasResume,
@@ -343,7 +339,7 @@ function DraftCard({
   onChanged: () => void;
 }) {
   const mounted = useSyncExternalStore(subscribeToMount, getMountedSnapshot, getServerMountedSnapshot);
-  const [recipientEmail, setRecipientEmail] = useState(draft.recipientEmail);
+  const [recipientEmail] = useState(draft.recipientEmail);
   const [subject, setSubject] = useState(draft.subject);
   const [body, setBody] = useState(draft.body);
   const [attachResume, setAttachResume] = useState(draft.attachResume);
@@ -351,36 +347,24 @@ function DraftCard({
   const [toneBusy, setToneBusy] = useState<"warmer" | "shorter" | "builder" | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [testComposeUrl, setTestComposeUrl] = useState("");
 
   const editedDraft = { recipientEmail, subject, body, attachResume };
   const confidence = assessOutreachConfidence({ subject, body, badges: draft.badges, matchReason: draft.matchReason });
 
-  async function refineDraft(tone: "warmer" | "shorter" | "builder") {
+  function refineDraft(tone: "warmer" | "shorter" | "builder") {
     setToneBusy(tone);
     setError("");
     setNotice("");
-
-    try {
-      const response = await fetch(`/api/drafts/${draft.id}/refine`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ tone, subject, body }),
-      });
-      const result = await response.json() as { error?: string; subject?: string; body?: string };
-
-      if (!response.ok || !result.subject || !result.body) {
-        setError(result.error ?? "This tone refinement could not be completed.");
-        return;
-      }
-
-      setSubject(result.subject);
-      setBody(result.body);
-      setNotice("Draft refined. Review the wording before sending.");
-    } catch {
-      setError("A network issue interrupted the tone refinement.");
-    } finally {
-      setToneBusy(null);
-    }
+    const sharedSignals = [
+      ...draft.badges,
+      ...draft.matchReason.replace(/^Shared signals:\s*/i, "").replace(/\.$/, "").split(";"),
+    ].filter(Boolean);
+    const refined = refineDraftLocally({ tone, subject, body, sharedSignals });
+    setSubject(refined.subject);
+    setBody(refined.body);
+    setNotice("Tone applied locally; no AI service was needed. Review the wording before sending a test.");
+    setToneBusy(null);
   }
 
   async function generateFollowUps() {
@@ -448,7 +432,7 @@ function DraftCard({
       return;
     }
 
-    if (!window.confirm(`Send this email to ${recipientEmail} now?`)) {
+    if (!window.confirm(`Send this test email to your own inbox (${recipientEmail}) now?`)) {
       return;
     }
 
@@ -469,7 +453,7 @@ function DraftCard({
         return;
       }
 
-      setNotice("Sent from your Gmail account.");
+      setNotice("Test email sent to your signed-in address only.");
       onChanged();
     } catch {
       setError("A network issue interrupted sending.");
@@ -479,7 +463,8 @@ function DraftCard({
   }
 
   async function openInGmail() {
-    window.open(gmailComposeUrl(editedDraft), "_blank", "noopener,noreferrer");
+    const testWindow = window.open("about:blank", "_blank");
+    if (testWindow) testWindow.opener = null;
     setBusyAction("gmail");
     setError("");
     setNotice("");
@@ -490,17 +475,23 @@ function DraftCard({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(editedDraft),
       });
-      const result = await response.json() as { error?: string; markedSent?: boolean };
+      const result = await response.json() as { error?: string; opened?: boolean; composeUrl?: string };
 
-      if (!response.ok || !result.markedSent) {
-        setError(result.error ?? "This draft could not be marked as sent.");
+      if (!response.ok || !result.opened || !result.composeUrl) {
+        testWindow?.close();
+        setError(result.error ?? "A test compose could not be opened.");
         return;
       }
 
-      setNotice("Opened in Gmail and marked as sent.");
-      onChanged();
+      if (testWindow) {
+        testWindow.location.assign(result.composeUrl);
+        setTestComposeUrl("");
+      } else {
+        setTestComposeUrl(result.composeUrl);
+      }
+      setNotice("Test compose is addressed to your own inbox. Gmail will not send until you click Send; this draft stays in review.");
     } catch {
-      setError("Gmail opened, but the draft status could not be updated.");
+      setError("The Gmail test compose could not be prepared. No email was sent.");
     } finally {
       setBusyAction(null);
     }
@@ -539,8 +530,9 @@ function DraftCard({
 
       <div className="review-editor-grid mt-5 grid items-start gap-5">
         <div className="grid gap-4">
-          <label className="review-field-label text-sm font-medium text-slate-700">To
-            <input type="email" required maxLength={254} value={recipientEmail} onChange={(event) => setRecipientEmail(event.target.value)} className="review-input mt-1.5 h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-emerald-700 focus:ring-4 focus:ring-emerald-900/5" />
+          <label className="review-field-label text-sm font-medium text-slate-700">Test recipient
+            <input type="email" required maxLength={254} value={recipientEmail} readOnly className="review-input mt-1.5 h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none" />
+            <span className="mt-1 block text-xs text-slate-500">Testing is restricted to your signed-in address; contact emails are never used as test recipients.</span>
           </label>
           <label className="review-field-label text-sm font-medium text-slate-700">Subject
             <input type="text" required maxLength={200} value={subject} onChange={(event) => setSubject(event.target.value)} className="review-input review-subject-input mt-1.5 h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-emerald-700 focus:ring-4 focus:ring-emerald-900/5" />
@@ -593,7 +585,7 @@ function DraftCard({
                 </button>
               ))}
             </div>
-            <p className="mt-2 text-xs text-slate-500">AI suggestions keep confirmed context and stay editable.</p>
+            <p className="mt-2 text-xs text-slate-500">Local tone edits use the current copy and confirmed shared signals—no paid API key required.</p>
           </div>
           <label className={`inline-flex w-fit items-center gap-2 text-sm font-medium ${hasResume ? "cursor-pointer text-slate-700" : "cursor-not-allowed text-slate-400"}`}>
             <input type="checkbox" checked={attachResume} disabled={!hasResume} onChange={(event) => setAttachResume(event.target.checked)} className="h-4 w-4 accent-emerald-900" />
@@ -614,28 +606,31 @@ function DraftCard({
         {!hasSmtpPassword ? (
           <>
             <button type="button" onClick={openInGmail} disabled={busyAction !== null || toneBusy !== null} className="inline-flex h-11 items-center gap-2 rounded-full bg-emerald-900 px-5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-50">
-              <ExternalLink size={15} />{busyAction === "gmail" ? "Opening…" : "Send via Gmail →"}
+              <ExternalLink size={15} />{busyAction === "gmail" ? "Preparing test…" : "Open Test in Gmail →"}
             </button>
             <button type="button" onClick={onOpenSendingSetup} disabled={busyAction !== null || toneBusy !== null} className="inline-flex h-11 items-center gap-2 rounded-full border border-slate-200 px-5 text-sm font-semibold text-slate-700 transition hover:border-emerald-800 hover:text-emerald-900 disabled:opacity-50">
               <Settings2 size={15} />Auto-Send (SMTP)
             </button>
-            <p className="w-full text-right text-xs text-slate-500">No setup needed with Send via Gmail, or add a 16-letter App Password for automated sending.</p>
+            <button type="button" onClick={() => setNotice("Simulated test complete. Nothing was sent, and no contact was contacted.")} className="inline-flex h-11 items-center gap-2 rounded-full border border-slate-200 px-5 text-sm font-semibold text-slate-700 transition hover:border-emerald-800 hover:text-emerald-900">Simulate Test Send</button>
+            <p className="w-full text-right text-xs text-slate-500">Tests are sent only to your signed-in inbox. SMTP setup is optional.</p>
           </>
         ) : (
           <>
             <button type="button" onClick={openInGmail} disabled={busyAction !== null || toneBusy !== null} className="inline-flex h-11 items-center gap-2 rounded-full border border-slate-200 px-5 text-sm font-semibold text-slate-700 transition hover:border-emerald-800 hover:text-emerald-900 disabled:opacity-50">
-              <ExternalLink size={15} />{busyAction === "gmail" ? "Opening…" : "Open in Gmail"}
+              <ExternalLink size={15} />{busyAction === "gmail" ? "Preparing test…" : "Open Test in Gmail"}
             </button>
+            <button type="button" onClick={() => setNotice("Simulated test complete. Nothing was sent, and no contact was contacted.")} disabled={busyAction !== null || toneBusy !== null} className="inline-flex h-11 items-center gap-2 rounded-full border border-slate-200 px-5 text-sm font-semibold text-slate-700 transition hover:border-emerald-800 hover:text-emerald-900 disabled:opacity-50">Simulate Test Send</button>
             <button type="button" onClick={sendNow} disabled={busyAction !== null || toneBusy !== null} className="inline-flex h-11 items-center gap-2 rounded-full bg-emerald-900 px-5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-50">
-              <Send size={15} />{busyAction === "send" ? "Sending…" : "Send Now"}
+              <Send size={15} />{busyAction === "send" ? "Sending test…" : "Send Test to Me"}
             </button>
             <button type="button" onClick={scheduleDraft} disabled={busyAction !== null || toneBusy !== null} className="inline-flex h-11 items-center gap-2 rounded-full bg-emerald-900 px-5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-50">
-              <CalendarClock size={16} />{busyAction === "schedule" ? "Scheduling…" : "Approve & Schedule"}
+              <CalendarClock size={16} />{busyAction === "schedule" ? "Scheduling test…" : "Schedule Test to Me"}
             </button>
           </>
         )}
       </div>
-      <p className="mt-3 text-right text-xs text-slate-400">Open in Gmail marks the draft sent in WarmPath; complete sending in Gmail.</p>
+      {testComposeUrl && <a href={testComposeUrl} target="_blank" rel="noreferrer" className="mt-3 inline-flex text-sm font-semibold text-emerald-800 underline">Open the test compose in Gmail</a>}
+      <p className="mt-3 text-right text-xs text-slate-500">Test mode only: email delivery and scheduling are restricted to your own signed-in address.</p>
     </article>
   );
 }

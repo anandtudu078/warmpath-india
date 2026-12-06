@@ -6,6 +6,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { AuthControl } from "@/components/AuthControl";
 import { authOptions } from "@/lib/auth";
 import { rankContacts } from "@/lib/contact-matching";
+import { isHiddenUnverifiedContact } from "@/lib/contact-sourcing";
 import { parseProfileTraits } from "@/lib/profile-traits";
 import { prisma } from "@/lib/prisma";
 import { buildContactPreviewRows } from "@/lib/contact-preview";
@@ -47,7 +48,7 @@ async function ContactsContent() {
               </span>
               <div>
                 <h1 className="text-xl font-semibold tracking-tight text-slate-950 sm:text-2xl">Meet people through what you share</h1>
-                <p className="mt-1 max-w-xl text-sm leading-6 text-slate-600">Sign in to match your background with the right people and draft a thoughtful introduction.</p>
+                <p className="mt-1 max-w-xl text-sm leading-6 text-slate-600">Sign in to rank curated startup discovery targets and your own contacts by shared context. The preview below is fictional; its placeholder emails are never used for outreach.</p>
               </div>
             </div>
             <AuthControl isSignedIn={false} />
@@ -64,9 +65,12 @@ async function ContactsContent() {
       select: { extractedTraits: true },
     }),
     prisma.contact.findMany({
-      where: { OR: [{ ownerUserId: null }, { ownerUserId: userId }] },
+      where: {
+        OR: [{ ownerUserId: userId }, { ownerUserId: null }],
+      },
       select: {
         id: true,
+        ownerUserId: true,
         name: true,
         email: true,
         role: true,
@@ -79,6 +83,7 @@ async function ContactsContent() {
         industry: true,
         source: true,
         mxValid: true,
+        emailDrafts: { where: { userId }, select: { id: true }, take: 1 },
       },
     }),
     prisma.emailDraft.groupBy({
@@ -101,7 +106,7 @@ async function ContactsContent() {
   const overview = (
     <OutreachOverview
       hasProfile={Boolean(profile)}
-      warmMatches={0}
+      warmMatches={null}
       pendingReviewCount={pendingReviewCount}
       reviewCount={pendingReviewCount + scheduledCount}
       pipelineCount={sentCount + repliedCount + meetingBookedCount}
@@ -132,7 +137,13 @@ async function ContactsContent() {
     );
   }
   const traits = parseProfileTraits(profile.extractedTraits);
-  const rankedContacts = rankContacts(contacts, traits);
+  const contactsByEmail = new Map<string, Omit<typeof contacts[number], "emailDrafts" | "ownerUserId">>();
+  for (const { emailDrafts, ownerUserId, ...contact } of [...contacts].sort((left, right) => Number(Boolean(right.ownerUserId)) - Number(Boolean(left.ownerUserId)))) {
+    if (isHiddenUnverifiedContact({ ownerUserId, email: contact.email, role: contact.role, tags: contact.tags, hasUserDraft: emailDrafts.length > 0 })) continue;
+    const email = contact.email.trim().toLowerCase();
+    if (!contactsByEmail.has(email)) contactsByEmail.set(email, contact);
+  }
+  const rankedContacts = rankContacts([...contactsByEmail.values()], traits);
   const topMatches = rankedContacts.filter((contact) => contact.score > 0).length;
   const dashboard = (
     <OutreachOverview
@@ -183,7 +194,7 @@ function OutreachOverview({
   repliesAndMeetings,
 }: {
   hasProfile: boolean;
-  warmMatches: number;
+  warmMatches: number | null;
   pendingReviewCount: number;
   reviewCount: number;
   pipelineCount: number;
@@ -221,7 +232,7 @@ function OutreachOverview({
       </nav>
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <KpiCard label="Warm Matches" value={warmMatches} detail="Contacts with a shared signal" />
+        <KpiCard label="Warm Matches" value={warmMatches} detail={warmMatches === null ? "Add your profile to calculate matches" : "Contacts with a shared signal"} />
         <KpiCard label="Drafts Waiting Review" value={pendingReviewCount} detail="Ready for your approval" />
         <KpiCard label="Replies & Meetings" value={repliesAndMeetings} detail="Conversations moving forward" />
       </div>
@@ -229,11 +240,11 @@ function OutreachOverview({
   );
 }
 
-function KpiCard({ label, value, detail }: { label: string; value: number; detail: string }) {
+function KpiCard({ label, value, detail }: { label: string; value: number | null; detail: string }) {
   return (
     <article className="rounded-2xl border border-slate-200 bg-white px-5 py-4">
       <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p>
-      <p className="tabular-nums mt-1 text-2xl font-semibold tracking-tight text-slate-950">{value}</p>
+      <p className="tabular-nums mt-1 text-2xl font-semibold tracking-tight text-slate-950">{value ?? "—"}</p>
       <p className="mt-1 text-xs text-slate-500">{detail}</p>
     </article>
   );
