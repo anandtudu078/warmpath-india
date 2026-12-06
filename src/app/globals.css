@@ -545,6 +545,233 @@ html[data-theme="dark"] .contact-profile-generate:hover { background: var(--acce
   .contact-profile-details { grid-template-columns: minmax(0, 1fr); }
 }
 
+html:has(#how-it-works) { scroll-behavior: smooth; }
+.landing-how-section { margin-top: 4.5rem; }
+.landing-steps-grid { display: grid; gap: 1rem; }
+.landing-step-card { min-height: 13rem; transition: opacity .55s ease, transform .55s cubic-bezier(.2,.8,.2,1); }
+.landing-step-card:nth-child(2) { transition-delay: .08s; }
+.landing-step-card:nth-child(3) { transition-delay: .16s; }
+.landing-steps-grid[data-reveal-ready="true"] .landing-step-card:not(.is-visible) { opacity: 0; transform: translateY(14px); }
+.landing-step-number { color: #849188; font-size: .8rem; font-weight: 800; }
+.landing-step-icon { display: grid; width: 2.5rem; height: 2.5rem; place-items: center; border-radius: .9rem; background: #eaf4ed; color: #2d6a4f; }
+
+.walkthrough-player { width: 100%; max-width: 58rem; margin: 0 auto 2.5rem; }
+.walkthrough-frame { overflow: hidden; border: 1px solid #dfe8e1; border-radius: 1.3rem; background: var(--surface); box-shadow: 0 28px 75px -48px rgba(27,54,41,.42); }
+.walkthrough-window-bar { display: flex; min-height: 3.25rem; align-items: center; gap: 1rem; padding: .65rem 1rem; border-bottom: 1px solid var(--border); background: var(--surface-muted); }
+.walkthrough-window-dots { display: flex; flex: 0 0 auto; gap: .38rem; }
+.walkthrough-window-dots span { width: .62rem; height: .62rem; border-radius: 50%; background: #f27b72; }
+.walkthrough-window-dots span:nth-child(2) { background: #f0bf5b; }
+.walkthrough-window-dots span:nth-child(3) { background: #65bf78; }
+.walkthrough-window-bar > p { min-width: 0; flex: 1; color: var(--muted); font-size: .73rem; font-weight: 650; text-align: center; }
+.walkthrough-window-bar > p span { padding: 0 .25rem; }
+.walkthrough-play-button { display: inline-flex; min-width: 5.3rem; min-height: 2rem; flex: 0 0 auto; align-items: center; justify-content: center; gap: .35rem; border: 1px solid var(--border); border-radius: 9999px; background: var(--surface); color: var(--foreground); cursor: pointer; font-size: .7rem; font-weight: 750; transition: color .18s ease, border-color .18s ease, background-color .18s ease; }
+.walkthrough-play-button:hover { border-color: #9dc5a8; background: #edf6ef; color: #245c40; }
+.walkthrough-play-button:focus-visible,
+.walkthrough-chapter:focus-visible { outline: 3px solid #52b788; outline-offset: 2px; }
+.walkthrough-progress-track { height: 3px; overflow: hidden; background: #e9eee9; }
+.walkthrough-progress-track > span { display: block; width: 100%; height: 100%; transform-origin: left center; background: linear-gradient(90deg, #2d6a4f, #65c58b); will-change: transform; }
+.walkthrough-chapters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .35rem; padding: .85rem 1rem 0; }
+.walkthrough-chapter { min-width: 0; min-height: 2.5rem; padding: .5rem .6rem; border: 0; border-radius: .65rem; background: transparent; color: var(--muted); cursor: pointer; font-size: .72rem; font-weight: 700; text-align: left; transition: color .18s ease, background-color .18s ease; }
+.walkthrough-chapter > span { margin-right: .18rem; color: #91a099; }
+.walkthrough-chapter:hover { background: var(--surface-muted); color: var(--foreground); }
+.walkthrough-chapter.is-active { background: #eaf4ed; color: #245c40; }
+.walkthrough-chapter.is-active > span { color: #2d6a4f; }
+.walkthrough-stage { position: relative; min-height: 19rem; margin: .45rem 1rem 1rem; overflow: hidden; border: 1px solid var(--border); border-radius: 1rem; background: linear-gradient(145deg, #fbfdfb, #f3f7f3); }
+.walkthrough-scene { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; padding: clamp(1rem, 3vw, 1.7rem); opacity: 0; pointer-events: none; transform: translateY(8px); transition: opacity .35s ease, transform .35s ease; }
+.walkthrough-scene.is-active { z-index: 1; opacity: 1; pointer-events: auto; transform: translateY(0); }
+.walkthrough-scene-copy { margin-bottom: 1rem; }
+.walkthrough-scene-kicker { color: #4b8061; font-size: .59rem; font-weight: 850; letter-spacing: .15em; }
+.walkthrough-scene-copy h3 { margin-top: .38rem; color: var(--foreground); font-size: clamp(1.05rem, 2.4vw, 1.35rem); font-weight: 800; letter-spacing: -.035em; line-height: 1.2; }
+.walkthrough-scene-copy p { margin-top: .35rem; color: var(--muted); font-size: .74rem; line-height: 1.5; }
+.walkthrough-resume-card { position: relative; display: flex; min-height: 3.7rem; align-items: center; gap: .75rem; overflow: hidden; padding: .7rem .85rem; border: 1px solid #dfe8e1; border-radius: .85rem; background: var(--surface); box-shadow: 0 8px 22px -18px rgba(27,54,41,.6); }
+.walkthrough-file-icon { display: grid; width: 2.3rem; height: 2.3rem; flex: 0 0 auto; place-items: center; border-radius: .7rem; background: #edf4ee; color: #2d6a4f; }
+.walkthrough-file-copy { display: grid; gap: .16rem; }
+.walkthrough-file-copy strong { color: var(--foreground); font-size: .76rem; }
+.walkthrough-file-copy small { color: var(--muted); font-size: .62rem; }
+.walkthrough-scan-status { display: inline-flex; align-items: center; gap: .25rem; margin-left: auto; color: #31704e; font-size: .65rem; font-weight: 750; }
+.walkthrough-scan-line { position: absolute; inset: 0 auto 0 0; width: 2px; background: #52b788; box-shadow: 0 0 14px 3px rgba(82,183,136,.5); opacity: 0; }
+.walkthrough-scene.is-active .walkthrough-scan-line { animation: walkthrough-scan 1.5s ease-in-out .2s both; }
+.walkthrough-trait-pills { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .8rem; }
+.walkthrough-trait-pills > span { padding: .42rem .65rem; border: 1px solid #dfeae1; border-radius: 9999px; background: #f7faf7; color: #52635a; font-size: .64rem; opacity: 0; transform: translateY(5px); }
+.walkthrough-trait-pills b { margin-right: .2rem; color: #2d6a4f; }
+.walkthrough-scene.is-active .walkthrough-trait-pills > span { animation: walkthrough-pop-in .38s ease forwards; }
+.walkthrough-scene.is-active .walkthrough-trait-pills > span:nth-child(2) { animation-delay: .18s; }
+.walkthrough-scene.is-active .walkthrough-trait-pills > span:nth-child(3) { animation-delay: .34s; }
+.walkthrough-contact-card { display: flex; align-items: center; gap: .8rem; padding: .8rem; border: 1px solid #dfe8e1; border-radius: .95rem; background: var(--surface); box-shadow: 0 12px 30px -23px rgba(27,54,41,.5); opacity: 0; transform: translateX(14px); }
+.walkthrough-scene.is-active .walkthrough-contact-card { animation: walkthrough-slide-in .5s cubic-bezier(.2,.8,.2,1) .12s forwards; }
+.walkthrough-monogram { display: grid; width: 2.8rem; height: 2.8rem; flex: 0 0 auto; place-items: center; border: 1px solid #b4cfbb; border-radius: 50%; background: #edf5ef; color: #2d6a4f; font-size: .78rem; font-weight: 850; }
+.walkthrough-contact-copy { display: grid; min-width: 0; gap: .2rem; }
+.walkthrough-contact-copy strong { color: var(--foreground); font-size: .83rem; }
+.walkthrough-contact-copy > span { color: var(--muted); font-size: .66rem; }
+.walkthrough-contact-copy i { color: #93a099; font-style: normal; }
+.walkthrough-contact-copy small { display: flex; align-items: center; gap: .25rem; margin-top: .12rem; color: #4b8061; font-size: .61rem; font-weight: 700; }
+.walkthrough-warmth-ring,
+.walkthrough-confidence-ring { position: relative; display: grid; flex: 0 0 auto; place-items: center; margin-left: auto; }
+.walkthrough-warmth-ring { width: 3.5rem; height: 3.5rem; }
+.walkthrough-warmth-ring svg,
+.walkthrough-confidence-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.walkthrough-ring-track,
+.walkthrough-ring-fill,
+.walkthrough-confidence-fill { fill: none; stroke-width: 4; }
+.walkthrough-ring-track { stroke: #e7eee8; }
+.walkthrough-ring-fill { stroke: #52b788; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; }
+.walkthrough-scene.is-active .walkthrough-ring-fill { animation: walkthrough-ring 1.2s cubic-bezier(.2,.8,.2,1) .45s forwards; }
+.walkthrough-warmth-ring > span { color: #255d40; font-size: .77rem; font-weight: 850; }
+.walkthrough-warmth-ring > span small { font-size: .5rem; }
+.walkthrough-bridge-pill { display: flex; width: fit-content; max-width: 100%; align-items: center; gap: .4rem; margin: .75rem auto 0; padding: .48rem .7rem; border: 1px solid #cfe5d4; border-radius: 9999px; background: #edf7ef; color: #2c6849; font-size: .65rem; font-weight: 750; opacity: 0; transform: scale(.96); }
+.walkthrough-scene.is-active .walkthrough-bridge-pill { animation: walkthrough-glow-in .45s ease 1.05s forwards; }
+.walkthrough-bridge-pill > span { color: #89a993; }
+.walkthrough-email-card { padding: .75rem .85rem .65rem; border: 1px solid #dfe8e1; border-radius: .85rem; background: var(--surface); box-shadow: 0 10px 28px -22px rgba(27,54,41,.5); }
+.walkthrough-email-heading,
+.walkthrough-email-heading > span { display: flex; align-items: center; gap: .35rem; }
+.walkthrough-email-heading { justify-content: space-between; padding-bottom: .48rem; border-bottom: 1px solid var(--border); }
+.walkthrough-email-heading > span { color: var(--foreground); font-size: .67rem; font-weight: 750; }
+.walkthrough-email-heading > span svg { color: #528166; }
+.walkthrough-email-heading small { color: var(--muted); font-size: .6rem; }
+.walkthrough-email-subject { padding: .45rem 0; border-bottom: 1px solid var(--border); color: var(--foreground); font-size: .65rem; }
+.walkthrough-email-subject b { margin-right: .4rem; color: var(--muted); font-weight: 650; }
+.walkthrough-email-body { min-height: 3.2rem; margin: .48rem 0 .4rem; color: #4b5c53; font-size: .68rem; line-height: 1.55; }
+.walkthrough-caret { display: inline-block; width: 1px; height: .8em; margin-left: 1px; background: #2d6a4f; vertical-align: -.08em; animation: walkthrough-caret .8s steps(2, start) infinite; }
+.walkthrough-email-footer { display: flex; align-items: center; gap: .5rem; }
+.walkthrough-confidence-ring { width: 2.15rem; height: 2.15rem; margin: 0; }
+.walkthrough-confidence-ring .walkthrough-ring-track,
+.walkthrough-confidence-ring .walkthrough-confidence-fill { stroke-width: 5; }
+.walkthrough-confidence-fill { stroke: #52b788; stroke-dasharray: 100; stroke-dashoffset: 100; }
+.walkthrough-scene.is-active .walkthrough-confidence-fill { animation: walkthrough-confidence 1s ease .4s forwards; }
+.walkthrough-confidence-ring > span { color: #2d6a4f; font-size: .56rem; font-weight: 850; }
+.walkthrough-confidence-copy { display: grid; gap: .1rem; }
+.walkthrough-confidence-copy strong { color: var(--foreground); font-size: .62rem; }
+.walkthrough-confidence-copy small { color: var(--muted); font-size: .57rem; }
+.walkthrough-sent-badge { display: inline-flex; align-items: center; gap: .22rem; margin-left: auto; padding: .38rem .48rem; border-radius: 9999px; background: #eaf4ed; color: #2d6a4f; font-size: .58rem; font-weight: 750; opacity: 0; transform: translateY(4px); }
+.walkthrough-scene.is-active .walkthrough-sent-badge { animation: walkthrough-pop-in .35s ease 2.3s forwards; }
+.walkthrough-journey-track { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .3rem; padding-top: .15rem; }
+.walkthrough-journey-line { position: absolute; top: 1rem; left: 8%; width: 84%; height: 2px; background: linear-gradient(90deg, #52b788, #a5d6b3); transform: scaleX(0); transform-origin: left center; }
+.walkthrough-scene.is-active .walkthrough-journey-line { animation: walkthrough-journey-line 1.8s ease .15s forwards; }
+.walkthrough-journey-node { position: relative; z-index: 1; display: flex; min-width: 0; flex-direction: column; align-items: center; text-align: center; opacity: .35; transform: translateY(5px); }
+.walkthrough-scene.is-active .walkthrough-journey-node { animation: walkthrough-node-in .3s ease forwards; }
+.walkthrough-scene.is-active .walkthrough-journey-node:nth-of-type(2) { animation-delay: .45s; }
+.walkthrough-scene.is-active .walkthrough-journey-node:nth-of-type(3) { animation-delay: .85s; }
+.walkthrough-scene.is-active .walkthrough-journey-node:nth-of-type(4) { animation-delay: 1.25s; }
+.walkthrough-journey-icon { display: grid; width: 2rem; height: 2rem; place-items: center; border: 1px solid #cfe3d3; border-radius: 50%; background: #eef7f0; color: #2d6a4f; }
+.walkthrough-journey-node strong { margin-top: .5rem; color: var(--foreground); font-size: .65rem; }
+.walkthrough-journey-node small { margin-top: .15rem; color: var(--muted); font-size: .55rem; line-height: 1.3; }
+.walkthrough-calendar-badge { display: inline-flex; align-items: center; gap: .15rem; margin-top: .35rem; padding: .25rem .4rem; border-radius: 9999px; background: #eaf4ed; color: #2d6a4f; font-size: .5rem; font-weight: 750; }
+.walkthrough-caption { margin-top: .7rem; color: var(--muted); font-size: .68rem; text-align: center; }
+@keyframes walkthrough-scan { 0% { opacity: 0; transform: translateX(0); } 12%, 88% { opacity: 1; } 100% { opacity: 0; transform: translateX(54rem); } }
+@keyframes walkthrough-pop-in { to { opacity: 1; transform: translateY(0); } }
+@keyframes walkthrough-slide-in { to { opacity: 1; transform: translateX(0); } }
+@keyframes walkthrough-ring { to { stroke-dashoffset: 8; } }
+@keyframes walkthrough-confidence { to { stroke-dashoffset: 6; } }
+@keyframes walkthrough-glow-in { to { opacity: 1; transform: scale(1); box-shadow: 0 0 18px rgba(82,183,136,.24); } }
+@keyframes walkthrough-caret { to { opacity: 0; } }
+@keyframes walkthrough-journey-line { to { transform: scaleX(1); } }
+@keyframes walkthrough-node-in { to { opacity: 1; transform: translateY(0); } }
+
+html[data-theme="dark"] .walkthrough-frame { border-color: var(--border); background: var(--surface); }
+html[data-theme="dark"] .walkthrough-window-bar { border-color: var(--border); background: #111615; }
+html[data-theme="dark"] .walkthrough-play-button { border-color: var(--border); background: #1b2220; }
+html[data-theme="dark"] .walkthrough-play-button:hover { border-color: #315a46; background: #20382d; color: #a5ddbd; }
+html[data-theme="dark"] .walkthrough-progress-track { background: #29312d; }
+html[data-theme="dark"] .walkthrough-chapter.is-active { background: #20382d; color: #b4e2c6; }
+html[data-theme="dark"] .walkthrough-chapter.is-active > span,
+html[data-theme="dark"] .walkthrough-scene-kicker { color: #77c99a; }
+html[data-theme="dark"] .walkthrough-stage { border-color: var(--border); background: linear-gradient(145deg, #171c1b, #1a2320); }
+html[data-theme="dark"] .walkthrough-resume-card,
+html[data-theme="dark"] .walkthrough-contact-card,
+html[data-theme="dark"] .walkthrough-email-card { border-color: var(--border); background: #1b2220; }
+html[data-theme="dark"] .walkthrough-file-icon,
+html[data-theme="dark"] .walkthrough-monogram,
+html[data-theme="dark"] .walkthrough-journey-icon { border-color: #315a46; background: #20382d; color: #a5ddbd; }
+html[data-theme="dark"] .walkthrough-scan-status,
+html[data-theme="dark"] .walkthrough-trait-pills b,
+html[data-theme="dark"] .walkthrough-contact-copy small,
+html[data-theme="dark"] .walkthrough-warmth-ring > span,
+html[data-theme="dark"] .walkthrough-confidence-ring > span { color: #a5ddbd; }
+html[data-theme="dark"] .walkthrough-trait-pills > span { border-color: #315a46; background: #1c2921; color: #c2ccc7; }
+html[data-theme="dark"] .walkthrough-bridge-pill,
+html[data-theme="dark"] .walkthrough-sent-badge,
+html[data-theme="dark"] .walkthrough-calendar-badge { border-color: #315a46; background: #20382d; color: #b4e2c6; }
+html[data-theme="dark"] .walkthrough-ring-track { stroke: #35413a; }
+html[data-theme="dark"] .walkthrough-email-body { color: #c2ccc7; }
+html[data-theme="dark"] .walkthrough-caret { background: #77c99a; }
+
+@media (max-width: 639px) {
+  .walkthrough-window-bar { gap: .5rem; padding: .55rem .65rem; }
+  .walkthrough-window-bar > p { font-size: .62rem; }
+  .walkthrough-play-button { min-width: 2.1rem; }
+  .walkthrough-play-button > span { display: none; }
+  .walkthrough-chapters { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: .55rem .65rem 0; }
+  .walkthrough-chapter { min-height: 2.2rem; padding: .42rem .5rem; font-size: .66rem; }
+  .walkthrough-stage { min-height: 21rem; margin: .35rem .65rem .65rem; }
+  .walkthrough-scene { padding: 1rem; }
+  .walkthrough-sent-badge { padding: .32rem .38rem; font-size: .52rem; }
+  .walkthrough-journey-node small { font-size: .5rem; }
+}
+
+html[data-theme="dark"] .walkthrough-caption { color: var(--muted); }
+
+.landing-footer { background: #f1f5f2; }
+.landing-trust-strip { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem 2rem; }
+.landing-trust-strip span { display: inline-flex; align-items: center; gap: .5rem; color: #415149; font-size: .8rem; font-weight: 700; }
+.landing-trust-strip svg { color: #2d6a4f; }
+.landing-final-cta-card { display: flex; align-items: center; justify-content: space-between; gap: 2rem; margin-top: 2rem; padding: clamp(1.5rem, 4vw, 2.5rem); border: 1px solid #dfe8e1; border-radius: 1.75rem; background: linear-gradient(120deg, #fff, #edf5ef); box-shadow: 0 24px 70px -55px rgba(27,54,41,.5); }
+.landing-final-cta-eyebrow { color: #2d6a4f; font-size: .68rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+.landing-final-cta-card h2 { margin-top: .55rem; color: #1d2925; font-size: clamp(1.45rem, 3vw, 2rem); font-weight: 750; letter-spacing: -.035em; line-height: 1.2; }
+.landing-final-cta-card > div > p:last-child { margin-top: .6rem; color: #687770; font-size: .88rem; line-height: 1.6; }
+.landing-final-cta-button { display: inline-flex; min-height: 3rem; flex: 0 0 auto; align-items: center; justify-content: center; gap: .55rem; padding: .75rem 1.25rem; border-radius: 9999px; background: #064e3b; color: #fff; font-size: .88rem; font-weight: 750; transition: background-color .18s ease; }
+.landing-final-cta-button:hover { background: #065f46; }
+.landing-footer-bottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-top: 2rem; padding-top: 1.25rem; border-top: 1px solid #dfe8e1; color: #687770; font-size: .75rem; }
+
+html[data-theme="dark"] .landing-step-icon { background: #20382d; color: #77c99a; }
+html[data-theme="dark"] .landing-step-number { color: var(--muted); }
+html[data-theme="dark"] .landing-footer { background: #111615; }
+html[data-theme="dark"] .landing-trust-strip span { color: #c2ccc7; }
+html[data-theme="dark"] .landing-trust-strip svg,
+html[data-theme="dark"] .landing-final-cta-eyebrow { color: #77c99a; }
+html[data-theme="dark"] .landing-final-cta-card { border-color: var(--border); background: linear-gradient(120deg, #171c1b, #1a2320); }
+html[data-theme="dark"] .landing-final-cta-card h2 { color: var(--foreground); }
+html[data-theme="dark"] .landing-final-cta-card > div > p:last-child,
+html[data-theme="dark"] .landing-footer-bottom { color: var(--muted); }
+html[data-theme="dark"] .landing-footer-bottom { border-color: var(--border); }
+html[data-theme="dark"] .landing-final-cta-button { background: var(--accent); }
+html[data-theme="dark"] .landing-final-cta-button:hover { background: var(--accent-hover); }
+
+@media (min-width: 768px) {
+  .landing-steps-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 639px) {
+  .landing-final-cta-card { align-items: flex-start; flex-direction: column; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:has(#how-it-works) { scroll-behavior: auto; }
+  .landing-step-card { opacity: 1 !important; transform: none !important; transition: none !important; }
+  .walkthrough-progress-track > span,
+  .walkthrough-scene,
+  .walkthrough-play-button,
+  .walkthrough-chapter { transition: none !important; }
+  .walkthrough-scan-line,
+  .walkthrough-trait-pills > span,
+  .walkthrough-contact-card,
+  .walkthrough-ring-fill,
+  .walkthrough-bridge-pill,
+  .walkthrough-confidence-fill,
+  .walkthrough-sent-badge,
+  .walkthrough-caret,
+  .walkthrough-journey-line,
+  .walkthrough-journey-node { animation: none !important; }
+  .walkthrough-trait-pills > span,
+  .walkthrough-contact-card,
+  .walkthrough-bridge-pill,
+  .walkthrough-sent-badge,
+  .walkthrough-journey-node { opacity: 1; transform: none; }
+  .walkthrough-scan-line { opacity: 1; transform: none; box-shadow: none; }
+  .walkthrough-ring-fill { stroke-dashoffset: 8; }
+  .walkthrough-confidence-fill { stroke-dashoffset: 6; }
+  .walkthrough-journey-line { transform: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .contact-profile-backdrop,
   .contact-profile-drawer { animation: none !important; }
