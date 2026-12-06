@@ -108,6 +108,7 @@ async function ReviewContent({ openSendingSetup }: { openSendingSetup: boolean }
             <p className="text-sm font-semibold uppercase tracking-[0.16em] text-emerald-800">Your review queue</p>
             <h1 className="mt-3 text-4xl font-semibold tracking-[-0.04em] text-slate-950 sm:text-5xl">Thoughtful, before it goes.</h1>
             <p className="mt-4 max-w-2xl text-base leading-7 text-slate-600">Edit each note, choose when it can be sent, and approve only what feels right.</p>
+            <p className="mt-3 text-xs leading-5 text-slate-500">For assignment testing, send test emails only to your own address.</p>
           </div>
           <span className="hidden h-14 w-14 shrink-0 place-items-center rounded-2xl bg-emerald-100 text-emerald-900 sm:grid"><MailCheck size={26} /></span>
         </div>

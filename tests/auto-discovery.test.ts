@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   createMxPatternContacts,
+  extractCompanyLeaders,
   extractCompanyContacts,
   extractGitHubCommitEmails,
   isPublicGitHubEmail,
@@ -96,6 +97,17 @@ test("extracts an explicitly published leadership contact from structured data",
     source: "Website",
     mxValid: true,
   }]);
+});
+
+test("extracts public leadership names from structured data even when no email is listed", () => {
+  const html = `<script type="application/ld+json">${JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "Person",
+    name: "Asha Rao",
+    jobTitle: "Chief Technology Officer",
+  })}</script>`;
+
+  assert.deepEqual(extractCompanyLeaders([{ html }]), [{ name: "Asha Rao", role: "Chief Technology Officer", location: "" }]);
 });
 
 test("does not infer an individual's identity from unrelated page emails", () => {

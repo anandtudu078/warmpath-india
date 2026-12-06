@@ -24,7 +24,7 @@ export type AutoDiscoveredContact = {
 };
 
 type CompanyPage = { html: string };
-type Leader = { name: string; role: string; email?: string; location?: string };
+export type AutoDiscoveryLeader = { name: string; role: string; email?: string; location?: string };
 
 const EMAIL_PATTERN = /[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?\.[a-z]{2,}/gi;
 const LEADERSHIP_TITLE = /\b(?:co[- ]?founder|founder|chief\s+(?:executive|technology|technical|financial|operating|product|marketing|people|revenue|information|investment|strategy|legal)\s+officer|ceo|cto|cfo|coo|cpo|cmo|cio|president|managing director|executive director|vice president(?:\s+of\s+[a-z][a-z &/-]{1,35})?|vp(?:\s+of\s+[a-z][a-z &/-]{1,35})?|director|head of\s+[a-z][a-z &/-]{1,35}|partner|principal)\b/i;
@@ -134,8 +134,8 @@ function personName(value: unknown) {
     : "";
 }
 
-function jsonLdPeople(html: string): Leader[] {
-  const people: Leader[] = [];
+function jsonLdPeople(html: string): AutoDiscoveryLeader[] {
+  const people: AutoDiscoveryLeader[] = [];
   const scripts = html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi);
 
   function visit(value: unknown, depth: number) {
@@ -154,11 +154,11 @@ function jsonLdPeople(html: string): Leader[] {
       const email = typeof record.email === "string" ? record.email.replace(/^mailto:/i, "").split("?")[0] : "";
       const name = personName(record.name);
       const role = cleanText(record.jobTitle, 160);
-      if (name && email && role && LEADERSHIP_TITLE.test(role)) {
+      if (name && role && LEADERSHIP_TITLE.test(role)) {
         people.push({
           name,
           role,
-          email: email.toLowerCase(),
+          ...(email ? { email: email.toLowerCase() } : {}),
           location: cleanText(address.addressLocality, 120),
         });
       }
@@ -178,8 +178,8 @@ function jsonLdPeople(html: string): Leader[] {
   return people;
 }
 
-function leadershipMentions(text: string): Leader[] {
-  const mentions: Leader[] = [];
+function leadershipMentions(text: string): AutoDiscoveryLeader[] {
+  const mentions: AutoDiscoveryLeader[] = [];
   const capitalizedName = /[\p{Lu}][\p{L}\p{M}'’.-]*(?:\s+[\p{Lu}][\p{L}\p{M}'’.-]*){1,4}/gu;
 
   for (const line of text.split(/[\n|•]+/).slice(0, 2_000)) {
@@ -195,11 +195,22 @@ function leadershipMentions(text: string): Leader[] {
   return mentions;
 }
 
+export function extractCompanyLeaders(pages: CompanyPage[]): AutoDiscoveryLeader[] {
+  const leaders = new Map<string, AutoDiscoveryLeader>();
+  for (const { html } of pages) {
+    for (const leader of [...jsonLdPeople(html), ...leadershipMentions(htmlToText(html))]) {
+      const key = normalizedName(leader.name);
+      if (key && !leaders.has(key)) leaders.set(key, leader);
+    }
+  }
+  return [...leaders.values()];
+}
+
 function normalizedName(value: string) {
   return value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
-function contactFromLeader(leader: Leader, email: string, target: AutoDiscoveryTarget): AutoDiscoveredContact {
+function contactFromLeader(leader: AutoDiscoveryLeader, email: string, target: AutoDiscoveryTarget): AutoDiscoveredContact {
   return {
     name: leader.name,
     email: email.toLowerCase(),
@@ -267,7 +278,7 @@ export function extractCompanyContacts(pages: CompanyPage[], target: AutoDiscove
       const localPart = email.split("@")[0] ?? "";
       const directPerson = people.find((person) => person.email?.toLowerCase() === email);
       const nameMatchedPerson = allLeaders.find((person) => normalizedName(person.name) === normalizedName(localPart));
-      let contextLeader: Leader | undefined;
+      let contextLeader: AutoDiscoveryLeader | undefined;
 
       if (!directPerson && !nameMatchedPerson) {
         const index = html.toLowerCase().indexOf(email);
