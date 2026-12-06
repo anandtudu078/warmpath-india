@@ -365,7 +365,7 @@ function WarmthRing({ score }: { score: number }) {
         <circle cx="22" cy="22" r={radius} fill="none" stroke="currentColor" strokeWidth="3" className="text-emerald-100" />
         <circle cx="22" cy="22" r={radius} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={circumference * (1 - score / 100)} className="text-emerald-800 transition-all" />
       </svg>
-      <span className="text-xs font-bold text-emerald-950" aria-hidden="true">{score}</span>
+      <span className="tabular-nums text-xs font-bold text-emerald-950" aria-hidden="true">{score}</span>
     </span>
   );
 }

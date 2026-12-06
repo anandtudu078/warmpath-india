@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarClock, Check, Clock3, ExternalLink, Send, Settings2, Sparkles, X } from "lucide-react";
+import { getContactMonogram } from "@/lib/contact-preview";
 import { assessOutreachConfidence } from "@/lib/outreach-confidence";
 import { followUpSteps } from "@/lib/follow-up-sequence";
 
@@ -52,6 +53,7 @@ export function ReviewQueue({ drafts, hasResume, smtpEmail: initialSmtpEmail, ha
   const [endHour, setEndHour] = useState(17);
   const [dailyCap, setDailyCap] = useState(20);
   const [setupOpen, setSetupOpen] = useState(initialSendingSetupOpen);
+  const [selectedDraftId, setSelectedDraftId] = useState(drafts[0]?.id ?? "");
   const [smtpEmail, setSmtpEmail] = useState(initialSmtpEmail);
   const [hasSmtpPassword, setHasSmtpPassword] = useState(initialHasSmtpPassword);
   const [setupAddress, setSetupAddress] = useState(initialSmtpEmail);
@@ -59,6 +61,7 @@ export function ReviewQueue({ drafts, hasResume, smtpEmail: initialSmtpEmail, ha
   const [setupError, setSetupError] = useState("");
   const [setupBusy, setSetupBusy] = useState(false);
   const router = useRouter();
+  const selectedDraft = drafts.find(({ id }) => id === selectedDraftId) ?? drafts[0];
 
   function toggleDay(day: number) {
     setAllowedDays((current) => current.includes(day)
@@ -214,11 +217,51 @@ export function ReviewQueue({ drafts, hasResume, smtpEmail: initialSmtpEmail, ha
         </div>
       </section>
 
-      <div className="space-y-5">
-        {drafts.map((draft) => (
-          <DraftCard key={draft.id} draft={draft} hasResume={hasResume} scheduleSettings={{ allowedDays, startHour, endHour, dailyCap }} onChanged={() => router.refresh()} />
-        ))}
-      </div>
+      <section className="review-studio" aria-label="Draft writing studio">
+        <aside className="review-queue-column" aria-label="Draft queue">
+          <div className="review-queue-heading">
+            <div>
+              <p className="review-queue-kicker">Your letters</p>
+              <h2>Review queue <span className="tabular-nums">{drafts.length}</span></h2>
+            </div>
+            <span className="review-queue-count" aria-hidden="true">{drafts.length}</span>
+          </div>
+          <div className="review-queue-list">
+            {drafts.map((draft) => (
+              <button
+                key={draft.id}
+                type="button"
+                className={`review-queue-item${selectedDraft?.id === draft.id ? " is-selected" : ""}`}
+                aria-current={selectedDraft?.id === draft.id ? "true" : undefined}
+                onClick={() => setSelectedDraftId(draft.id)}
+              >
+                <span className="review-queue-avatar" aria-hidden="true">{getContactMonogram(draft.contact.name)}</span>
+                <span className="review-queue-copy">
+                  <span className="review-queue-person">{draft.contact.name}</span>
+                  <span className="review-queue-role">{draft.contact.role} · {draft.contact.company}</span>
+                  <span className="review-queue-snippet">{draft.subject || draft.body}</span>
+                  <span className="review-queue-meta">
+                    <span className={`review-queue-status${draft.status === "SCHEDULED" ? " is-scheduled" : ""}`}>{draft.status === "SCHEDULED" ? "Scheduled" : "Needs review"}</span>
+                    {draft.badges[0] && <span className="review-queue-match">{draft.badges[0]}</span>}
+                  </span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </aside>
+        <div className="review-editor-column">
+          {drafts.map((draft) => (
+            <div key={draft.id} hidden={draft.id !== selectedDraft?.id}>
+              <DraftCard
+                draft={draft}
+                hasResume={hasResume}
+                scheduleSettings={{ allowedDays, startHour, endHour, dailyCap }}
+                onChanged={() => router.refresh()}
+              />
+            </div>
+          ))}
+        </div>
+      </section>
       </>}
     </div>
   );
@@ -240,7 +283,7 @@ function ConfidenceRing({ score }: { score: number }) {
         <circle cx="28" cy="28" r={radius} fill="none" stroke="currentColor" strokeWidth="4" className="text-slate-200" />
         <circle cx="28" cy="28" r={radius} fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={circumference * (1 - score / 100)} className="text-emerald-800 transition-all duration-300" />
       </svg>
-      <span className="text-sm font-bold text-slate-900">{score}%</span>
+      <span className="tabular-nums text-sm font-bold text-slate-900">{score}%</span>
     </span>
   );
 }
@@ -415,49 +458,52 @@ function DraftCard({
   }
 
   return (
-    <article className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-xl font-semibold tracking-tight text-slate-950">{draft.contact.name}</h2>
-            <span className="rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-900">
+    <article className="review-letter rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+      <div className="review-letter-header">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="review-letter-avatar" aria-hidden="true">{getContactMonogram(draft.contact.name)}</span>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-xl font-semibold tracking-tight text-slate-950">{draft.contact.name}</h2>
+              <span className="rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-900">
               {draft.sequenceStep === 1
                 ? "Initial Email"
                 : followUpSteps.find(({ sequenceStep }) => sequenceStep === draft.sequenceStep)?.label ?? `Follow-up #${draft.sequenceStep - 1}`}
-            </span>
-            <span className={`rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-wide ${draft.status === "SCHEDULED" ? "bg-sky-50 text-sky-800" : "bg-amber-50 text-amber-900"}`}>
-              {draft.status === "SCHEDULED" ? "Scheduled" : "Needs review"}
-            </span>
+              </span>
+              <span className={`rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-wide ${draft.status === "SCHEDULED" ? "bg-sky-50 text-sky-800" : "bg-amber-50 text-amber-900"}`}>
+                {draft.status === "SCHEDULED" ? "Scheduled" : "Needs review"}
+              </span>
+            </div>
+            <p className="mt-1 text-sm text-slate-600">{draft.contact.role} at {draft.contact.company}</p>
+            <p className="mt-1 text-xs text-slate-400">{draft.contact.location} · {draft.contact.school}</p>
           </div>
-          <p className="mt-1 text-sm text-slate-600">{draft.contact.role} at {draft.contact.company}</p>
-          <p className="mt-1 text-xs text-slate-400">{draft.contact.location} · {draft.contact.school}</p>
         </div>
         {draft.scheduledAt && <p className="inline-flex items-center gap-1.5 text-xs font-medium text-sky-800"><Clock3 size={14} />{new Date(draft.scheduledAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</p>}
       </div>
 
-      <p className="mt-4 rounded-2xl bg-emerald-50/80 px-4 py-3 text-sm leading-6 text-emerald-950">{draft.matchReason}</p>
+      <p className="review-match-reason mt-4 rounded-2xl bg-emerald-50/80 px-4 py-3 text-sm leading-6 text-emerald-950">{draft.matchReason}</p>
       {draft.badges.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-2">
           {draft.badges.map((badge) => <span key={badge} className="inline-flex items-center gap-1 rounded-full bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700"><Check size={12} />{badge}</span>)}
         </div>
       )}
 
-      <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(260px,0.8fr)]">
+      <div className="review-editor-grid mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(260px,0.8fr)]">
         <div className="grid gap-4">
-          <label className="text-sm font-medium text-slate-700">Recipient email
-            <input type="email" required maxLength={254} value={recipientEmail} onChange={(event) => setRecipientEmail(event.target.value)} className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-emerald-700 focus:ring-4 focus:ring-emerald-900/5" />
+          <label className="review-field-label text-sm font-medium text-slate-700">To
+            <input type="email" required maxLength={254} value={recipientEmail} onChange={(event) => setRecipientEmail(event.target.value)} className="review-input mt-1.5 h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-emerald-700 focus:ring-4 focus:ring-emerald-900/5" />
           </label>
-          <label className="text-sm font-medium text-slate-700">Subject
-            <input type="text" required maxLength={200} value={subject} onChange={(event) => setSubject(event.target.value)} className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-emerald-700 focus:ring-4 focus:ring-emerald-900/5" />
+          <label className="review-field-label text-sm font-medium text-slate-700">Subject
+            <input type="text" required maxLength={200} value={subject} onChange={(event) => setSubject(event.target.value)} className="review-input review-subject-input mt-1.5 h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-emerald-700 focus:ring-4 focus:ring-emerald-900/5" />
           </label>
-          <label className="text-sm font-medium text-slate-700">Message
-            <textarea required maxLength={20_000} rows={7} value={body} onChange={(event) => setBody(event.target.value)} className="mt-1.5 w-full resize-y rounded-xl border border-slate-200 px-3 py-3 text-sm leading-6 outline-none focus:border-emerald-700 focus:ring-4 focus:ring-emerald-900/5" />
+          <label className="review-field-label text-sm font-medium text-slate-700">Message
+            <textarea required maxLength={20_000} rows={12} value={body} onChange={(event) => setBody(event.target.value)} className="review-input review-body-input mt-1.5 w-full resize-y rounded-xl border border-slate-200 px-4 py-4 text-sm leading-7 outline-none focus:border-emerald-700 focus:ring-4 focus:ring-emerald-900/5" />
           </label>
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Quick tone</p>
             <div className="mt-2 flex flex-wrap gap-2">
               {toneOptions.map(({ tone, label }) => (
-                <button key={tone} type="button" onClick={() => void refineDraft(tone)} disabled={toneBusy !== null || busyAction !== null} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 transition hover:border-emerald-800 hover:text-emerald-900 disabled:cursor-wait disabled:opacity-50">
+                <button key={tone} type="button" onClick={() => void refineDraft(tone)} disabled={toneBusy !== null || busyAction !== null} className="review-tone-chip inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 transition hover:border-emerald-800 hover:text-emerald-900 disabled:cursor-wait disabled:opacity-50">
                   <Sparkles size={13} />{toneBusy === tone ? "Refining…" : label}
                 </button>
               ))}
@@ -472,7 +518,7 @@ function DraftCard({
         </div>
 
         <div className="grid gap-4">
-          <section className="rounded-2xl border border-slate-200 bg-slate-50 p-4" aria-live="polite">
+          <section className="review-side-card rounded-2xl border border-slate-200 bg-slate-50 p-4" aria-live="polite">
             <div className="flex items-center gap-3">
               <ConfidenceRing score={confidence.score} />
               <div>
@@ -480,8 +526,12 @@ function DraftCard({
                 <p className="mt-1 text-xs leading-5 text-slate-500">A quick quality check, not a guarantee of delivery.</p>
               </div>
             </div>
-            <div className="mt-4 space-y-2 border-t border-slate-200 pt-3 text-xs">
-              <ConfidenceCheck passed={confidence.checks.concise} label={`Concise · ${confidence.wordCount}/95 words`} />
+            <div className="review-confidence-pills mt-4 flex flex-wrap gap-2 border-t border-slate-200 pt-3 text-xs">
+              <span className={`review-metric-pill${confidence.checks.concise ? " is-good" : " is-warning"}`}><span className="tabular-nums">{confidence.wordCount}/95</span> words</span>
+              <span className={`review-metric-pill${confidence.checks.cleanLanguage ? " is-good" : " is-warning"}`}>{confidence.spamWords.length} spam triggers</span>
+            </div>
+            <div className="mt-3 space-y-2 text-xs">
+              <ConfidenceCheck passed={confidence.checks.concise} label="Concise email" />
               <ConfidenceCheck passed={confidence.checks.sharedHook} label="Includes a shared connection" />
               <ConfidenceCheck passed={confidence.checks.cleanLanguage} label="No common spam-trigger words" />
             </div>

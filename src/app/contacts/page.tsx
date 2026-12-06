@@ -155,11 +155,11 @@ async function ContactsContent() {
           </div>
           <div className="flex gap-3">
             <div className="rounded-2xl border border-slate-200 bg-white px-5 py-4">
-              <p className="text-2xl font-semibold text-slate-950">{rankedContacts.length}</p>
+              <p className="tabular-nums text-2xl font-semibold text-slate-950">{rankedContacts.length}</p>
               <p className="mt-1 text-xs text-slate-500">people to explore</p>
             </div>
             <div className="rounded-2xl border border-slate-200 bg-white px-5 py-4">
-              <p className="text-2xl font-semibold text-emerald-900">{topMatches}</p>
+              <p className="tabular-nums text-2xl font-semibold text-emerald-900">{topMatches}</p>
               <p className="mt-1 text-xs text-slate-500">with shared signals</p>
             </div>
           </div>
@@ -230,7 +230,7 @@ function KpiCard({ label, value, detail }: { label: string; value: number; detai
   return (
     <article className="rounded-2xl border border-slate-200 bg-white px-5 py-4">
       <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p>
-      <p className="mt-1 text-2xl font-semibold tracking-tight text-slate-950">{value}</p>
+      <p className="tabular-nums mt-1 text-2xl font-semibold tracking-tight text-slate-950">{value}</p>
       <p className="mt-1 text-xs text-slate-500">{detail}</p>
     </article>
   );

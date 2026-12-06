@@ -165,7 +165,7 @@ export function LandingWalkthrough() {
                   <circle className="walkthrough-ring-track" cx="24" cy="24" r="19" />
                   <circle className="walkthrough-ring-fill" cx="24" cy="24" r="19" pathLength="100" />
                 </svg>
-                <span>92<small>%</small></span>
+                <span className="tabular-nums">92<small>%</small></span>
               </div>
             </div>
             <div className="walkthrough-bridge-pill"><Sparkles size={14} /> You <span>→</span> Fintech + Next.js <span>→</span> Priya</div>
@@ -193,9 +193,9 @@ export function LandingWalkthrough() {
                     <circle className="walkthrough-ring-track" cx="19" cy="19" r="15" />
                     <circle className="walkthrough-confidence-fill" cx="19" cy="19" r="15" pathLength="100" />
                   </svg>
-                  <span>94</span>
+                  <span className="tabular-nums">94</span>
                 </div>
-                <span className="walkthrough-confidence-copy"><strong>{sampleDraftWordCount} words</strong><small>0 spam triggers</small></span>
+                <span className="walkthrough-confidence-copy"><strong className="tabular-nums">{sampleDraftWordCount} words</strong><small className="tabular-nums">0 spam triggers</small></span>
                 <span className="walkthrough-sent-badge"><Check size={13} /> Sent via Gmail</span>
               </div>
             </div>

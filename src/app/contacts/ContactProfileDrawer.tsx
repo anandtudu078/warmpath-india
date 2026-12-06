@@ -130,7 +130,7 @@ export function ContactProfileDrawer({
             <div className="contact-profile-identity-copy">
               <h2 id="contact-profile-title">{contact.name}</h2>
               <p>{[contact.role, contact.company].filter(Boolean).join(" · ") || "Role and company not provided"}</p>
-              <span className="contact-profile-score">{contact.score}% warmth match</span>
+              <span className="contact-profile-score tabular-nums">{contact.score}% warmth match</span>
             </div>
           </div>
 

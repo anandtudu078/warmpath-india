@@ -232,7 +232,7 @@ export function PipelineBoard({ drafts }: { drafts: PipelineDraft[] }) {
           const count = drafts.filter((draft) => draft.status === stage.status).length;
           return (
             <div key={stage.status} className="rounded-2xl border border-slate-200 bg-white px-4 py-4 sm:px-5">
-              <p className="text-2xl font-semibold text-slate-950">{count}</p>
+              <p className="tabular-nums text-2xl font-semibold text-slate-950">{count}</p>
               <p className="mt-1 text-sm font-medium text-slate-700">{stage.title}</p>
             </div>
           );
@@ -249,7 +249,7 @@ export function PipelineBoard({ drafts }: { drafts: PipelineDraft[] }) {
                   <h2 id={`pipeline-${stage.status}`} className="text-xl font-semibold text-slate-950">{stage.title}</h2>
                   <p className="mt-1 text-sm text-slate-500">{stage.description}</p>
                 </div>
-                <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">{stageDrafts.length}</span>
+                <span className="tabular-nums rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">{stageDrafts.length}</span>
               </div>
               {stageDrafts.length ? (
                 <div className="grid gap-4 xl:grid-cols-2">

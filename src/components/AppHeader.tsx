@@ -16,6 +16,8 @@ export function AppHeader({ isSignedIn: initialIsSignedIn = false }: { isSignedI
   const isSignedIn = status === "loading" ? initialIsSignedIn : Boolean(session?.user);
   const isLandingPage = pathname === "/";
   const showAppActions = isSignedIn && appRoutes.has(pathname);
+  const storyActive = pathname === "/onboarding" || pathname === "/profile";
+  const connectionsActive = pathname === "/contacts";
   return (
     <header className="app-header-surface">
       <div className="mx-auto flex h-[76px] max-w-7xl items-center justify-between gap-3 px-3 sm:px-8 lg:px-12">
@@ -26,19 +28,19 @@ export function AppHeader({ isSignedIn: initialIsSignedIn = false }: { isSignedI
           <span className="text-lg font-semibold tracking-tight text-slate-950">warmpath</span>
         </Link>
         <nav className="flex min-w-0 items-center justify-end gap-2 sm:gap-5" aria-label="Main navigation">
-          <Link href={isSignedIn ? "/profile" : "/onboarding"} className={`whitespace-nowrap text-sm font-medium text-slate-600 transition hover:text-emerald-900 ${isLandingPage ? "hidden sm:inline" : "hidden lg:inline"}`}>
+          <Link href={isSignedIn ? "/profile" : "/onboarding"} aria-current={storyActive ? "page" : undefined} className={`app-nav-link whitespace-nowrap text-sm font-medium text-slate-600 transition hover:text-emerald-900 ${storyActive ? "is-active" : ""} ${isLandingPage ? "hidden sm:inline" : "hidden lg:inline"}`}>
             Your story
           </Link>
-          <Link href="/contacts" className={`whitespace-nowrap text-sm font-medium text-slate-600 transition hover:text-emerald-900 ${isLandingPage ? "hidden sm:inline" : "hidden lg:inline"}`}>
+          <Link href="/contacts" aria-current={connectionsActive ? "page" : undefined} className={`app-nav-link whitespace-nowrap text-sm font-medium text-slate-600 transition hover:text-emerald-900 ${connectionsActive ? "is-active" : ""} ${isLandingPage ? "hidden sm:inline" : "hidden lg:inline"}`}>
             Connections
           </Link>
           {showAppActions && (
-            <Link href="/review" className="hidden whitespace-nowrap text-sm font-medium text-slate-600 transition hover:text-emerald-900 lg:inline">
+            <Link href="/review" aria-current={pathname === "/review" ? "page" : undefined} className={`app-nav-link hidden whitespace-nowrap text-sm font-medium text-slate-600 transition hover:text-emerald-900 lg:inline ${pathname === "/review" ? "is-active" : ""}`}>
               Review drafts
             </Link>
           )}
           {showAppActions && (
-            <Link href="/pipeline" className="hidden whitespace-nowrap text-sm font-medium text-slate-600 transition hover:text-emerald-900 lg:inline">
+            <Link href="/pipeline" aria-current={pathname === "/pipeline" ? "page" : undefined} className={`app-nav-link hidden whitespace-nowrap text-sm font-medium text-slate-600 transition hover:text-emerald-900 lg:inline ${pathname === "/pipeline" ? "is-active" : ""}`}>
               Pipeline
             </Link>
           )}
