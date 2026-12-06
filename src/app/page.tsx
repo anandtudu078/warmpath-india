@@ -56,13 +56,13 @@ async function HomeContent() {
               <span className="sr-only">Founders, Hiring Managers, Alumni, or CTOs</span>
               <span className="role-window text-emerald-800" aria-hidden="true">
                 <span className="role-window-track">
-                  <span>Founders</span>
-                  <span>Hiring Managers</span>
-                  <span>Alumni</span>
-                  <span>CTOs</span>
-                  <span>Founders</span>
+                  <span>Founders.</span>
+                  <span>Hiring Managers.</span>
+                  <span>Alumni.</span>
+                  <span>CTOs.</span>
+                  <span>Founders.</span>
                 </span>
-              </span>.
+              </span>
             </h1>
             <p className="mt-7 max-w-xl text-lg leading-8 text-slate-600">
               Stop sending ignored cold blasts. WarmPath matches your background to the right decision-makers, drafts grounded outreach you approve, and tracks replies to booked calls.

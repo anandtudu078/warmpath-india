@@ -1,10 +1,18 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Sprout } from "lucide-react";
 import { AuthControl } from "@/components/AuthControl";
 import { HeaderActions } from "@/components/HeaderActions";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
+const appRoutes = new Set(["/onboarding", "/profile", "/contacts", "/review", "/pipeline"]);
+
 export function AppHeader({ isSignedIn }: { isSignedIn: boolean }) {
+  const pathname = usePathname();
+  const isLandingPage = pathname === "/";
+  const showAppActions = isSignedIn && appRoutes.has(pathname);
   return (
     <header className="border-b border-slate-200/80 bg-white/80 backdrop-blur">
       <div className="mx-auto flex h-[76px] max-w-7xl items-center justify-between gap-3 px-3 sm:px-8 lg:px-12">
@@ -15,28 +23,34 @@ export function AppHeader({ isSignedIn }: { isSignedIn: boolean }) {
           <span className="text-lg font-semibold tracking-tight text-slate-950">warmpath</span>
         </Link>
         <nav className="flex min-w-0 items-center justify-end gap-2 sm:gap-5" aria-label="Main navigation">
-          <Link href={isSignedIn ? "/profile" : "/onboarding"} className="hidden whitespace-nowrap text-sm font-medium text-slate-600 transition hover:text-emerald-900 lg:inline">
+          <Link href={isSignedIn ? "/profile" : "/onboarding"} className={`whitespace-nowrap text-sm font-medium text-slate-600 transition hover:text-emerald-900 ${isLandingPage ? "hidden sm:inline" : "hidden lg:inline"}`}>
             Your story
           </Link>
-          <Link href="/contacts" className="hidden whitespace-nowrap text-sm font-medium text-slate-600 transition hover:text-emerald-900 lg:inline">
+          <Link href="/contacts" className={`whitespace-nowrap text-sm font-medium text-slate-600 transition hover:text-emerald-900 ${isLandingPage ? "hidden sm:inline" : "hidden lg:inline"}`}>
             Connections
           </Link>
-          {isSignedIn && (
+          {showAppActions && (
             <Link href="/review" className="hidden whitespace-nowrap text-sm font-medium text-slate-600 transition hover:text-emerald-900 lg:inline">
               Review drafts
             </Link>
           )}
-          {isSignedIn && (
+          {showAppActions && (
             <Link href="/pipeline" className="hidden whitespace-nowrap text-sm font-medium text-slate-600 transition hover:text-emerald-900 lg:inline">
               Pipeline
             </Link>
           )}
-          {isSignedIn ? (
+          {showAppActions ? (
             <HeaderActions />
           ) : (
             <div className="flex shrink-0 items-center gap-2">
               <ThemeToggle />
-              <AuthControl isSignedIn={false} />
+              {isLandingPage && isSignedIn ? (
+                <Link href="/contacts" className="rounded-full bg-emerald-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800">
+                  Open App
+                </Link>
+              ) : (
+                <AuthControl isSignedIn={false} />
+              )}
             </div>
           )}
         </nav>
