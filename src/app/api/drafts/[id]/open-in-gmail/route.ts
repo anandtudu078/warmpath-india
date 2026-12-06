@@ -39,6 +39,10 @@ export async function POST(request: Request, context: RouteContext) {
       id,
       userId: session.user.id,
       status: { in: ["PENDING_REVIEW", "SCHEDULED"] },
+      OR: [
+        { sequenceStep: 1 },
+        { parentDraft: { is: { status: "SENT" } } },
+      ],
     },
     data: {
       recipientEmail,

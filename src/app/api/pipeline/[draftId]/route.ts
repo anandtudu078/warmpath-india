@@ -1,6 +1,7 @@
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
+import { getSequenceRootDraftId } from "@/lib/follow-up-sequence";
 import { prisma } from "@/lib/prisma";
 
 type RouteContext = { params: Promise<{ draftId: string }> };
@@ -61,7 +62,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     const updated = await prisma.$transaction(async (transaction) => {
       const draft = await transaction.emailDraft.findFirst({
         where: { id: draftId, userId },
-        select: { id: true, contactId: true, status: true, scheduledAt: true, sentAt: true },
+        select: { id: true, contactId: true, status: true, scheduledAt: true, sentAt: true, sequenceStep: true, parentDraftId: true },
       });
 
       if (!draft || !pipelineStatuses.includes(draft.status as PipelineStatus)) {
@@ -77,6 +78,20 @@ export async function PATCH(request: Request, context: RouteContext) {
             sentAt: status === "SCHEDULED" ? null : draft.sentAt ?? new Date(),
           },
         });
+
+        if (status === "REPLIED" || status === "MEETING_BOOKED") {
+          const sequenceRootId = getSequenceRootDraftId(draft);
+          await transaction.emailDraft.updateMany({
+            where: {
+              userId,
+              contactId: draft.contactId,
+              parentDraftId: sequenceRootId,
+              id: { not: draft.id },
+              status: { in: ["PENDING_REVIEW", "SCHEDULED"] },
+            },
+            data: { status: "CANCELLED", scheduledAt: null },
+          });
+        }
       }
 
       if (meetingNote) {

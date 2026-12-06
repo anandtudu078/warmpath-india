@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { Prisma } from "@/generated/prisma/client";
 import { authOptions } from "@/lib/auth";
 import { getNextDraftSchedule } from "@/lib/draft-scheduling";
+import { getFollowUpNotBefore } from "@/lib/follow-up-sequence";
 import { prisma } from "@/lib/prisma";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -69,11 +70,34 @@ export async function POST(request: Request, context: RouteContext) {
           userId: session.user.id,
           status: { in: ["PENDING_REVIEW", "SCHEDULED"] },
         },
-        select: { id: true },
+        select: {
+          id: true,
+          contactId: true,
+          sequenceStep: true,
+          followUpDelayDays: true,
+          parentDraft: {
+            select: { id: true, userId: true, contactId: true, sequenceStep: true, status: true, scheduledAt: true, sentAt: true },
+          },
+        },
       });
 
       if (!draft) {
         return null;
+      }
+
+      let schedulingBase = new Date();
+      if (draft.sequenceStep > 1) {
+        const parent = draft.parentDraft;
+        if (!parent || parent.sequenceStep !== 1 || parent.userId !== session.user.id || parent.contactId !== draft.contactId ||
+          !["SENT", "SCHEDULED"].includes(parent.status)) {
+          return null;
+        }
+
+        const notBefore = getFollowUpNotBefore(parent.sentAt ?? parent.scheduledAt, draft.followUpDelayDays);
+        if (!notBefore) {
+          throw new Error("Schedule the initial email before scheduling its follow-ups.");
+        }
+        schedulingBase = new Date(Math.max(schedulingBase.getTime(), notBefore.getTime()));
       }
 
       if (edits.attachResume) {
@@ -99,7 +123,7 @@ export async function POST(request: Request, context: RouteContext) {
         .map((item) => item.status === "SENT" ? item.sentAt : item.scheduledAt)
         .filter((date): date is Date => date !== null);
       const scheduledAt = getNextDraftSchedule({
-        now: new Date(),
+        now: schedulingBase,
         activityTimes,
         allowedDays,
         startHour,
@@ -122,7 +146,7 @@ export async function POST(request: Request, context: RouteContext) {
     return NextResponse.json({ draftId: scheduled.id, scheduledAt: scheduled.scheduledAt });
   } catch (error) {
     const message = error instanceof Error ? error.message : "This draft could not be scheduled.";
-    if (message.includes("resume") || message.includes("No sending slot") ||
+    if (message.includes("resume") || message.includes("initial email") || message.includes("No sending slot") ||
       message.includes("sending window") || error instanceof RangeError) {
       return NextResponse.json({ error: message }, { status: 400 });
     }

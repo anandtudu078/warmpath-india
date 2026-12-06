@@ -24,7 +24,14 @@ export async function POST(request: Request) {
   }
 
   const dueDrafts = await prisma.emailDraft.findMany({
-    where: { status: "SCHEDULED", scheduledAt: { lte: new Date() } },
+    where: {
+      status: "SCHEDULED",
+      scheduledAt: { lte: new Date() },
+      OR: [
+        { parentDraftId: null },
+        { parentDraft: { is: { status: "SENT" } } },
+      ],
+    },
     orderBy: { scheduledAt: "asc" },
     take: 25,
     select: { id: true },

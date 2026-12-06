@@ -4,6 +4,7 @@ import { google } from "googleapis";
 import { createTransport } from "nodemailer";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { isFollowUpParentDispatchable } from "@/lib/follow-up-sequence";
 import { decryptToken, encryptToken } from "@/lib/token-encryption";
 
 type DraftEdits = {
@@ -139,14 +140,27 @@ export async function dispatchDraft({ draftId, userId, edits, dueOnly = false }:
     status: dueOnly ? "SCHEDULED" : { in: ["PENDING_REVIEW", "SCHEDULED"] },
     ...(dueOnly ? { scheduledAt: { lte: now } } : {}),
   };
-  const draftBeforeClaim = await prisma.emailDraft.findFirst({ where });
+  const draftBeforeClaim = await prisma.emailDraft.findFirst({
+    where,
+    include: { parentDraft: { select: { status: true } } },
+  });
 
   if (!draftBeforeClaim) {
     throw new DraftDispatchError("This draft is no longer ready to send.", 409);
   }
 
+  if (draftBeforeClaim.sequenceStep > 1 && !isFollowUpParentDispatchable(draftBeforeClaim.parentDraft?.status ?? null)) {
+    throw new DraftDispatchError("A follow-up can only be sent after its initial email has been sent.", 409);
+  }
+
   const updateResult = await prisma.emailDraft.updateMany({
-    where: { id: draftId, userId: draftBeforeClaim.userId, status: draftBeforeClaim.status, ...(dueOnly ? { scheduledAt: { lte: now } } : {}) },
+    where: {
+      id: draftId,
+      userId: draftBeforeClaim.userId,
+      status: draftBeforeClaim.status,
+      ...(dueOnly ? { scheduledAt: { lte: now } } : {}),
+      ...(draftBeforeClaim.sequenceStep > 1 ? { parentDraft: { is: { status: "SENT" } } } : {}),
+    },
     data: {
       status: "SENDING",
       ...(edits ? {

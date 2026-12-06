@@ -15,6 +15,7 @@ enum EmailDraftStatus {
   SENT
   REPLIED
   MEETING_BOOKED
+  CANCELLED
 }
 
 model User {
@@ -75,23 +76,29 @@ model Contact {
 }
 
 model EmailDraft {
-  id             String           @id @default(cuid())
-  userId         String
-  contactId      String
-  recipientEmail String?
-  subject        String
-  body           String           @db.Text
-  matchReason    String           @db.Text
-  status         EmailDraftStatus @default(PENDING_REVIEW)
-  attachResume   Boolean          @default(false)
-  scheduledAt    DateTime?
-  sentAt         DateTime?
-  gmailThreadId  String?
-  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  contact        Contact          @relation(fields: [contactId], references: [id], onDelete: Cascade)
-  createdAt      DateTime         @default(now())
-  updatedAt      DateTime         @updatedAt
+  id                String           @id @default(cuid())
+  userId            String
+  contactId         String
+  recipientEmail    String?
+  subject           String
+  body              String           @db.Text
+  matchReason       String           @db.Text
+  status            EmailDraftStatus @default(PENDING_REVIEW)
+  sequenceStep      Int              @default(1)
+  parentDraftId     String?
+  followUpDelayDays Int?
+  attachResume      Boolean          @default(false)
+  scheduledAt       DateTime?
+  sentAt            DateTime?
+  gmailThreadId     String?
+  user              User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contact           Contact          @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  parentDraft       EmailDraft?      @relation("EmailDraftSequence", fields: [parentDraftId], references: [id], onDelete: SetNull)
+  followUpDrafts    EmailDraft[]     @relation("EmailDraftSequence")
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
 
+  @@unique([parentDraftId, sequenceStep])
   @@index([userId, status])
   @@index([contactId])
 }

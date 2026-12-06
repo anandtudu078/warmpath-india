@@ -20,8 +20,20 @@ export type EmailDraftModel = runtime.Types.Result.DefaultSelection<Prisma.$Emai
 
 export type AggregateEmailDraft = {
   _count: EmailDraftCountAggregateOutputType | null
+  _avg: EmailDraftAvgAggregateOutputType | null
+  _sum: EmailDraftSumAggregateOutputType | null
   _min: EmailDraftMinAggregateOutputType | null
   _max: EmailDraftMaxAggregateOutputType | null
+}
+
+export type EmailDraftAvgAggregateOutputType = {
+  sequenceStep: number | null
+  followUpDelayDays: number | null
+}
+
+export type EmailDraftSumAggregateOutputType = {
+  sequenceStep: number | null
+  followUpDelayDays: number | null
 }
 
 export type EmailDraftMinAggregateOutputType = {
@@ -33,6 +45,9 @@ export type EmailDraftMinAggregateOutputType = {
   body: string | null
   matchReason: string | null
   status: $Enums.EmailDraftStatus | null
+  sequenceStep: number | null
+  parentDraftId: string | null
+  followUpDelayDays: number | null
   attachResume: boolean | null
   scheduledAt: Date | null
   sentAt: Date | null
@@ -50,6 +65,9 @@ export type EmailDraftMaxAggregateOutputType = {
   body: string | null
   matchReason: string | null
   status: $Enums.EmailDraftStatus | null
+  sequenceStep: number | null
+  parentDraftId: string | null
+  followUpDelayDays: number | null
   attachResume: boolean | null
   scheduledAt: Date | null
   sentAt: Date | null
@@ -67,6 +85,9 @@ export type EmailDraftCountAggregateOutputType = {
   body: number
   matchReason: number
   status: number
+  sequenceStep: number
+  parentDraftId: number
+  followUpDelayDays: number
   attachResume: number
   scheduledAt: number
   sentAt: number
@@ -77,6 +98,16 @@ export type EmailDraftCountAggregateOutputType = {
 }
 
 
+export type EmailDraftAvgAggregateInputType = {
+  sequenceStep?: true
+  followUpDelayDays?: true
+}
+
+export type EmailDraftSumAggregateInputType = {
+  sequenceStep?: true
+  followUpDelayDays?: true
+}
+
 export type EmailDraftMinAggregateInputType = {
   id?: true
   userId?: true
@@ -86,6 +117,9 @@ export type EmailDraftMinAggregateInputType = {
   body?: true
   matchReason?: true
   status?: true
+  sequenceStep?: true
+  parentDraftId?: true
+  followUpDelayDays?: true
   attachResume?: true
   scheduledAt?: true
   sentAt?: true
@@ -103,6 +137,9 @@ export type EmailDraftMaxAggregateInputType = {
   body?: true
   matchReason?: true
   status?: true
+  sequenceStep?: true
+  parentDraftId?: true
+  followUpDelayDays?: true
   attachResume?: true
   scheduledAt?: true
   sentAt?: true
@@ -120,6 +157,9 @@ export type EmailDraftCountAggregateInputType = {
   body?: true
   matchReason?: true
   status?: true
+  sequenceStep?: true
+  parentDraftId?: true
+  followUpDelayDays?: true
   attachResume?: true
   scheduledAt?: true
   sentAt?: true
@@ -167,6 +207,18 @@ export type EmailDraftAggregateArgs<ExtArgs extends runtime.Types.Extensions.Int
   /**
    * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
    * 
+   * Select which fields to average
+  **/
+  _avg?: EmailDraftAvgAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
+   * Select which fields to sum
+  **/
+  _sum?: EmailDraftSumAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
    * Select which fields to find the minimum value
   **/
   _min?: EmailDraftMinAggregateInputType
@@ -197,6 +249,8 @@ export type EmailDraftGroupByArgs<ExtArgs extends runtime.Types.Extensions.Inter
   take?: number
   skip?: number
   _count?: EmailDraftCountAggregateInputType | true
+  _avg?: EmailDraftAvgAggregateInputType
+  _sum?: EmailDraftSumAggregateInputType
   _min?: EmailDraftMinAggregateInputType
   _max?: EmailDraftMaxAggregateInputType
 }
@@ -210,6 +264,9 @@ export type EmailDraftGroupByOutputType = {
   body: string
   matchReason: string
   status: $Enums.EmailDraftStatus
+  sequenceStep: number
+  parentDraftId: string | null
+  followUpDelayDays: number | null
   attachResume: boolean
   scheduledAt: Date | null
   sentAt: Date | null
@@ -217,6 +274,8 @@ export type EmailDraftGroupByOutputType = {
   createdAt: Date
   updatedAt: Date
   _count: EmailDraftCountAggregateOutputType | null
+  _avg: EmailDraftAvgAggregateOutputType | null
+  _sum: EmailDraftSumAggregateOutputType | null
   _min: EmailDraftMinAggregateOutputType | null
   _max: EmailDraftMaxAggregateOutputType | null
 }
@@ -248,6 +307,9 @@ export type EmailDraftWhereInput = {
   body?: Prisma.StringFilter<"EmailDraft"> | string
   matchReason?: Prisma.StringFilter<"EmailDraft"> | string
   status?: Prisma.EnumEmailDraftStatusFilter<"EmailDraft"> | $Enums.EmailDraftStatus
+  sequenceStep?: Prisma.IntFilter<"EmailDraft"> | number
+  parentDraftId?: Prisma.StringNullableFilter<"EmailDraft"> | string | null
+  followUpDelayDays?: Prisma.IntNullableFilter<"EmailDraft"> | number | null
   attachResume?: Prisma.BoolFilter<"EmailDraft"> | boolean
   scheduledAt?: Prisma.DateTimeNullableFilter<"EmailDraft"> | Date | string | null
   sentAt?: Prisma.DateTimeNullableFilter<"EmailDraft"> | Date | string | null
@@ -256,6 +318,8 @@ export type EmailDraftWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<"EmailDraft"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   contact?: Prisma.XOR<Prisma.ContactScalarRelationFilter, Prisma.ContactWhereInput>
+  parentDraft?: Prisma.XOR<Prisma.EmailDraftNullableScalarRelationFilter, Prisma.EmailDraftWhereInput> | null
+  followUpDrafts?: Prisma.EmailDraftListRelationFilter
 }
 
 export type EmailDraftOrderByWithRelationInput = {
@@ -267,6 +331,9 @@ export type EmailDraftOrderByWithRelationInput = {
   body?: Prisma.SortOrder
   matchReason?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  sequenceStep?: Prisma.SortOrder
+  parentDraftId?: Prisma.SortOrderInput | Prisma.SortOrder
+  followUpDelayDays?: Prisma.SortOrderInput | Prisma.SortOrder
   attachResume?: Prisma.SortOrder
   scheduledAt?: Prisma.SortOrderInput | Prisma.SortOrder
   sentAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -275,10 +342,13 @@ export type EmailDraftOrderByWithRelationInput = {
   updatedAt?: Prisma.SortOrder
   user?: Prisma.UserOrderByWithRelationInput
   contact?: Prisma.ContactOrderByWithRelationInput
+  parentDraft?: Prisma.EmailDraftOrderByWithRelationInput
+  followUpDrafts?: Prisma.EmailDraftOrderByRelationAggregateInput
 }
 
 export type EmailDraftWhereUniqueInput = Prisma.AtLeast<{
   id?: string
+  parentDraftId_sequenceStep?: Prisma.EmailDraftParentDraftIdSequenceStepCompoundUniqueInput
   AND?: Prisma.EmailDraftWhereInput | Prisma.EmailDraftWhereInput[]
   OR?: Prisma.EmailDraftWhereInput[]
   NOT?: Prisma.EmailDraftWhereInput | Prisma.EmailDraftWhereInput[]
@@ -289,6 +359,9 @@ export type EmailDraftWhereUniqueInput = Prisma.AtLeast<{
   body?: Prisma.StringFilter<"EmailDraft"> | string
   matchReason?: Prisma.StringFilter<"EmailDraft"> | string
   status?: Prisma.EnumEmailDraftStatusFilter<"EmailDraft"> | $Enums.EmailDraftStatus
+  sequenceStep?: Prisma.IntFilter<"EmailDraft"> | number
+  parentDraftId?: Prisma.StringNullableFilter<"EmailDraft"> | string | null
+  followUpDelayDays?: Prisma.IntNullableFilter<"EmailDraft"> | number | null
   attachResume?: Prisma.BoolFilter<"EmailDraft"> | boolean
   scheduledAt?: Prisma.DateTimeNullableFilter<"EmailDraft"> | Date | string | null
   sentAt?: Prisma.DateTimeNullableFilter<"EmailDraft"> | Date | string | null
@@ -297,7 +370,9 @@ export type EmailDraftWhereUniqueInput = Prisma.AtLeast<{
   updatedAt?: Prisma.DateTimeFilter<"EmailDraft"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   contact?: Prisma.XOR<Prisma.ContactScalarRelationFilter, Prisma.ContactWhereInput>
-}, "id">
+  parentDraft?: Prisma.XOR<Prisma.EmailDraftNullableScalarRelationFilter, Prisma.EmailDraftWhereInput> | null
+  followUpDrafts?: Prisma.EmailDraftListRelationFilter
+}, "id" | "parentDraftId_sequenceStep">
 
 export type EmailDraftOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
@@ -308,6 +383,9 @@ export type EmailDraftOrderByWithAggregationInput = {
   body?: Prisma.SortOrder
   matchReason?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  sequenceStep?: Prisma.SortOrder
+  parentDraftId?: Prisma.SortOrderInput | Prisma.SortOrder
+  followUpDelayDays?: Prisma.SortOrderInput | Prisma.SortOrder
   attachResume?: Prisma.SortOrder
   scheduledAt?: Prisma.SortOrderInput | Prisma.SortOrder
   sentAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -315,8 +393,10 @@ export type EmailDraftOrderByWithAggregationInput = {
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.EmailDraftCountOrderByAggregateInput
+  _avg?: Prisma.EmailDraftAvgOrderByAggregateInput
   _max?: Prisma.EmailDraftMaxOrderByAggregateInput
   _min?: Prisma.EmailDraftMinOrderByAggregateInput
+  _sum?: Prisma.EmailDraftSumOrderByAggregateInput
 }
 
 export type EmailDraftScalarWhereWithAggregatesInput = {
@@ -331,6 +411,9 @@ export type EmailDraftScalarWhereWithAggregatesInput = {
   body?: Prisma.StringWithAggregatesFilter<"EmailDraft"> | string
   matchReason?: Prisma.StringWithAggregatesFilter<"EmailDraft"> | string
   status?: Prisma.EnumEmailDraftStatusWithAggregatesFilter<"EmailDraft"> | $Enums.EmailDraftStatus
+  sequenceStep?: Prisma.IntWithAggregatesFilter<"EmailDraft"> | number
+  parentDraftId?: Prisma.StringNullableWithAggregatesFilter<"EmailDraft"> | string | null
+  followUpDelayDays?: Prisma.IntNullableWithAggregatesFilter<"EmailDraft"> | number | null
   attachResume?: Prisma.BoolWithAggregatesFilter<"EmailDraft"> | boolean
   scheduledAt?: Prisma.DateTimeNullableWithAggregatesFilter<"EmailDraft"> | Date | string | null
   sentAt?: Prisma.DateTimeNullableWithAggregatesFilter<"EmailDraft"> | Date | string | null
@@ -346,6 +429,8 @@ export type EmailDraftCreateInput = {
   body: string
   matchReason: string
   status?: $Enums.EmailDraftStatus
+  sequenceStep?: number
+  followUpDelayDays?: number | null
   attachResume?: boolean
   scheduledAt?: Date | string | null
   sentAt?: Date | string | null
@@ -354,6 +439,8 @@ export type EmailDraftCreateInput = {
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutEmailDraftsInput
   contact: Prisma.ContactCreateNestedOneWithoutEmailDraftsInput
+  parentDraft?: Prisma.EmailDraftCreateNestedOneWithoutFollowUpDraftsInput
+  followUpDrafts?: Prisma.EmailDraftCreateNestedManyWithoutParentDraftInput
 }
 
 export type EmailDraftUncheckedCreateInput = {
@@ -365,12 +452,16 @@ export type EmailDraftUncheckedCreateInput = {
   body: string
   matchReason: string
   status?: $Enums.EmailDraftStatus
+  sequenceStep?: number
+  parentDraftId?: string | null
+  followUpDelayDays?: number | null
   attachResume?: boolean
   scheduledAt?: Date | string | null
   sentAt?: Date | string | null
   gmailThreadId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  followUpDrafts?: Prisma.EmailDraftUncheckedCreateNestedManyWithoutParentDraftInput
 }
 
 export type EmailDraftUpdateInput = {
@@ -380,6 +471,8 @@ export type EmailDraftUpdateInput = {
   body?: Prisma.StringFieldUpdateOperationsInput | string
   matchReason?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumEmailDraftStatusFieldUpdateOperationsInput | $Enums.EmailDraftStatus
+  sequenceStep?: Prisma.IntFieldUpdateOperationsInput | number
+  followUpDelayDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   attachResume?: Prisma.BoolFieldUpdateOperationsInput | boolean
   scheduledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -388,6 +481,8 @@ export type EmailDraftUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutEmailDraftsNestedInput
   contact?: Prisma.ContactUpdateOneRequiredWithoutEmailDraftsNestedInput
+  parentDraft?: Prisma.EmailDraftUpdateOneWithoutFollowUpDraftsNestedInput
+  followUpDrafts?: Prisma.EmailDraftUpdateManyWithoutParentDraftNestedInput
 }
 
 export type EmailDraftUncheckedUpdateInput = {
@@ -399,12 +494,16 @@ export type EmailDraftUncheckedUpdateInput = {
   body?: Prisma.StringFieldUpdateOperationsInput | string
   matchReason?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumEmailDraftStatusFieldUpdateOperationsInput | $Enums.EmailDraftStatus
+  sequenceStep?: Prisma.IntFieldUpdateOperationsInput | number
+  parentDraftId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  followUpDelayDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   attachResume?: Prisma.BoolFieldUpdateOperationsInput | boolean
   scheduledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   gmailThreadId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  followUpDrafts?: Prisma.EmailDraftUncheckedUpdateManyWithoutParentDraftNestedInput
 }
 
 export type EmailDraftCreateManyInput = {
@@ -416,6 +515,9 @@ export type EmailDraftCreateManyInput = {
   body: string
   matchReason: string
   status?: $Enums.EmailDraftStatus
+  sequenceStep?: number
+  parentDraftId?: string | null
+  followUpDelayDays?: number | null
   attachResume?: boolean
   scheduledAt?: Date | string | null
   sentAt?: Date | string | null
@@ -431,6 +533,8 @@ export type EmailDraftUpdateManyMutationInput = {
   body?: Prisma.StringFieldUpdateOperationsInput | string
   matchReason?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumEmailDraftStatusFieldUpdateOperationsInput | $Enums.EmailDraftStatus
+  sequenceStep?: Prisma.IntFieldUpdateOperationsInput | number
+  followUpDelayDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   attachResume?: Prisma.BoolFieldUpdateOperationsInput | boolean
   scheduledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -448,6 +552,9 @@ export type EmailDraftUncheckedUpdateManyInput = {
   body?: Prisma.StringFieldUpdateOperationsInput | string
   matchReason?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumEmailDraftStatusFieldUpdateOperationsInput | $Enums.EmailDraftStatus
+  sequenceStep?: Prisma.IntFieldUpdateOperationsInput | number
+  parentDraftId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  followUpDelayDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   attachResume?: Prisma.BoolFieldUpdateOperationsInput | boolean
   scheduledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -466,6 +573,16 @@ export type EmailDraftOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
 }
 
+export type EmailDraftNullableScalarRelationFilter = {
+  is?: Prisma.EmailDraftWhereInput | null
+  isNot?: Prisma.EmailDraftWhereInput | null
+}
+
+export type EmailDraftParentDraftIdSequenceStepCompoundUniqueInput = {
+  parentDraftId: string
+  sequenceStep: number
+}
+
 export type EmailDraftCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
@@ -475,12 +592,20 @@ export type EmailDraftCountOrderByAggregateInput = {
   body?: Prisma.SortOrder
   matchReason?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  sequenceStep?: Prisma.SortOrder
+  parentDraftId?: Prisma.SortOrder
+  followUpDelayDays?: Prisma.SortOrder
   attachResume?: Prisma.SortOrder
   scheduledAt?: Prisma.SortOrder
   sentAt?: Prisma.SortOrder
   gmailThreadId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+}
+
+export type EmailDraftAvgOrderByAggregateInput = {
+  sequenceStep?: Prisma.SortOrder
+  followUpDelayDays?: Prisma.SortOrder
 }
 
 export type EmailDraftMaxOrderByAggregateInput = {
@@ -492,6 +617,9 @@ export type EmailDraftMaxOrderByAggregateInput = {
   body?: Prisma.SortOrder
   matchReason?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  sequenceStep?: Prisma.SortOrder
+  parentDraftId?: Prisma.SortOrder
+  followUpDelayDays?: Prisma.SortOrder
   attachResume?: Prisma.SortOrder
   scheduledAt?: Prisma.SortOrder
   sentAt?: Prisma.SortOrder
@@ -509,12 +637,20 @@ export type EmailDraftMinOrderByAggregateInput = {
   body?: Prisma.SortOrder
   matchReason?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  sequenceStep?: Prisma.SortOrder
+  parentDraftId?: Prisma.SortOrder
+  followUpDelayDays?: Prisma.SortOrder
   attachResume?: Prisma.SortOrder
   scheduledAt?: Prisma.SortOrder
   sentAt?: Prisma.SortOrder
   gmailThreadId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+}
+
+export type EmailDraftSumOrderByAggregateInput = {
+  sequenceStep?: Prisma.SortOrder
+  followUpDelayDays?: Prisma.SortOrder
 }
 
 export type EmailDraftCreateNestedManyWithoutUserInput = {
@@ -601,12 +737,86 @@ export type EmailDraftUncheckedUpdateManyWithoutContactNestedInput = {
   deleteMany?: Prisma.EmailDraftScalarWhereInput | Prisma.EmailDraftScalarWhereInput[]
 }
 
+export type EmailDraftCreateNestedOneWithoutFollowUpDraftsInput = {
+  create?: Prisma.XOR<Prisma.EmailDraftCreateWithoutFollowUpDraftsInput, Prisma.EmailDraftUncheckedCreateWithoutFollowUpDraftsInput>
+  connectOrCreate?: Prisma.EmailDraftCreateOrConnectWithoutFollowUpDraftsInput
+  connect?: Prisma.EmailDraftWhereUniqueInput
+}
+
+export type EmailDraftCreateNestedManyWithoutParentDraftInput = {
+  create?: Prisma.XOR<Prisma.EmailDraftCreateWithoutParentDraftInput, Prisma.EmailDraftUncheckedCreateWithoutParentDraftInput> | Prisma.EmailDraftCreateWithoutParentDraftInput[] | Prisma.EmailDraftUncheckedCreateWithoutParentDraftInput[]
+  connectOrCreate?: Prisma.EmailDraftCreateOrConnectWithoutParentDraftInput | Prisma.EmailDraftCreateOrConnectWithoutParentDraftInput[]
+  createMany?: Prisma.EmailDraftCreateManyParentDraftInputEnvelope
+  connect?: Prisma.EmailDraftWhereUniqueInput | Prisma.EmailDraftWhereUniqueInput[]
+}
+
+export type EmailDraftUncheckedCreateNestedManyWithoutParentDraftInput = {
+  create?: Prisma.XOR<Prisma.EmailDraftCreateWithoutParentDraftInput, Prisma.EmailDraftUncheckedCreateWithoutParentDraftInput> | Prisma.EmailDraftCreateWithoutParentDraftInput[] | Prisma.EmailDraftUncheckedCreateWithoutParentDraftInput[]
+  connectOrCreate?: Prisma.EmailDraftCreateOrConnectWithoutParentDraftInput | Prisma.EmailDraftCreateOrConnectWithoutParentDraftInput[]
+  createMany?: Prisma.EmailDraftCreateManyParentDraftInputEnvelope
+  connect?: Prisma.EmailDraftWhereUniqueInput | Prisma.EmailDraftWhereUniqueInput[]
+}
+
 export type EnumEmailDraftStatusFieldUpdateOperationsInput = {
   set?: $Enums.EmailDraftStatus
 }
 
+export type IntFieldUpdateOperationsInput = {
+  set?: number
+  increment?: number
+  decrement?: number
+  multiply?: number
+  divide?: number
+}
+
+export type NullableIntFieldUpdateOperationsInput = {
+  set?: number | null
+  increment?: number
+  decrement?: number
+  multiply?: number
+  divide?: number
+}
+
 export type BoolFieldUpdateOperationsInput = {
   set?: boolean
+}
+
+export type EmailDraftUpdateOneWithoutFollowUpDraftsNestedInput = {
+  create?: Prisma.XOR<Prisma.EmailDraftCreateWithoutFollowUpDraftsInput, Prisma.EmailDraftUncheckedCreateWithoutFollowUpDraftsInput>
+  connectOrCreate?: Prisma.EmailDraftCreateOrConnectWithoutFollowUpDraftsInput
+  upsert?: Prisma.EmailDraftUpsertWithoutFollowUpDraftsInput
+  disconnect?: Prisma.EmailDraftWhereInput | boolean
+  delete?: Prisma.EmailDraftWhereInput | boolean
+  connect?: Prisma.EmailDraftWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.EmailDraftUpdateToOneWithWhereWithoutFollowUpDraftsInput, Prisma.EmailDraftUpdateWithoutFollowUpDraftsInput>, Prisma.EmailDraftUncheckedUpdateWithoutFollowUpDraftsInput>
+}
+
+export type EmailDraftUpdateManyWithoutParentDraftNestedInput = {
+  create?: Prisma.XOR<Prisma.EmailDraftCreateWithoutParentDraftInput, Prisma.EmailDraftUncheckedCreateWithoutParentDraftInput> | Prisma.EmailDraftCreateWithoutParentDraftInput[] | Prisma.EmailDraftUncheckedCreateWithoutParentDraftInput[]
+  connectOrCreate?: Prisma.EmailDraftCreateOrConnectWithoutParentDraftInput | Prisma.EmailDraftCreateOrConnectWithoutParentDraftInput[]
+  upsert?: Prisma.EmailDraftUpsertWithWhereUniqueWithoutParentDraftInput | Prisma.EmailDraftUpsertWithWhereUniqueWithoutParentDraftInput[]
+  createMany?: Prisma.EmailDraftCreateManyParentDraftInputEnvelope
+  set?: Prisma.EmailDraftWhereUniqueInput | Prisma.EmailDraftWhereUniqueInput[]
+  disconnect?: Prisma.EmailDraftWhereUniqueInput | Prisma.EmailDraftWhereUniqueInput[]
+  delete?: Prisma.EmailDraftWhereUniqueInput | Prisma.EmailDraftWhereUniqueInput[]
+  connect?: Prisma.EmailDraftWhereUniqueInput | Prisma.EmailDraftWhereUniqueInput[]
+  update?: Prisma.EmailDraftUpdateWithWhereUniqueWithoutParentDraftInput | Prisma.EmailDraftUpdateWithWhereUniqueWithoutParentDraftInput[]
+  updateMany?: Prisma.EmailDraftUpdateManyWithWhereWithoutParentDraftInput | Prisma.EmailDraftUpdateManyWithWhereWithoutParentDraftInput[]
+  deleteMany?: Prisma.EmailDraftScalarWhereInput | Prisma.EmailDraftScalarWhereInput[]
+}
+
+export type EmailDraftUncheckedUpdateManyWithoutParentDraftNestedInput = {
+  create?: Prisma.XOR<Prisma.EmailDraftCreateWithoutParentDraftInput, Prisma.EmailDraftUncheckedCreateWithoutParentDraftInput> | Prisma.EmailDraftCreateWithoutParentDraftInput[] | Prisma.EmailDraftUncheckedCreateWithoutParentDraftInput[]
+  connectOrCreate?: Prisma.EmailDraftCreateOrConnectWithoutParentDraftInput | Prisma.EmailDraftCreateOrConnectWithoutParentDraftInput[]
+  upsert?: Prisma.EmailDraftUpsertWithWhereUniqueWithoutParentDraftInput | Prisma.EmailDraftUpsertWithWhereUniqueWithoutParentDraftInput[]
+  createMany?: Prisma.EmailDraftCreateManyParentDraftInputEnvelope
+  set?: Prisma.EmailDraftWhereUniqueInput | Prisma.EmailDraftWhereUniqueInput[]
+  disconnect?: Prisma.EmailDraftWhereUniqueInput | Prisma.EmailDraftWhereUniqueInput[]
+  delete?: Prisma.EmailDraftWhereUniqueInput | Prisma.EmailDraftWhereUniqueInput[]
+  connect?: Prisma.EmailDraftWhereUniqueInput | Prisma.EmailDraftWhereUniqueInput[]
+  update?: Prisma.EmailDraftUpdateWithWhereUniqueWithoutParentDraftInput | Prisma.EmailDraftUpdateWithWhereUniqueWithoutParentDraftInput[]
+  updateMany?: Prisma.EmailDraftUpdateManyWithWhereWithoutParentDraftInput | Prisma.EmailDraftUpdateManyWithWhereWithoutParentDraftInput[]
+  deleteMany?: Prisma.EmailDraftScalarWhereInput | Prisma.EmailDraftScalarWhereInput[]
 }
 
 export type EmailDraftCreateWithoutUserInput = {
@@ -616,6 +826,8 @@ export type EmailDraftCreateWithoutUserInput = {
   body: string
   matchReason: string
   status?: $Enums.EmailDraftStatus
+  sequenceStep?: number
+  followUpDelayDays?: number | null
   attachResume?: boolean
   scheduledAt?: Date | string | null
   sentAt?: Date | string | null
@@ -623,6 +835,8 @@ export type EmailDraftCreateWithoutUserInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   contact: Prisma.ContactCreateNestedOneWithoutEmailDraftsInput
+  parentDraft?: Prisma.EmailDraftCreateNestedOneWithoutFollowUpDraftsInput
+  followUpDrafts?: Prisma.EmailDraftCreateNestedManyWithoutParentDraftInput
 }
 
 export type EmailDraftUncheckedCreateWithoutUserInput = {
@@ -633,12 +847,16 @@ export type EmailDraftUncheckedCreateWithoutUserInput = {
   body: string
   matchReason: string
   status?: $Enums.EmailDraftStatus
+  sequenceStep?: number
+  parentDraftId?: string | null
+  followUpDelayDays?: number | null
   attachResume?: boolean
   scheduledAt?: Date | string | null
   sentAt?: Date | string | null
   gmailThreadId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  followUpDrafts?: Prisma.EmailDraftUncheckedCreateNestedManyWithoutParentDraftInput
 }
 
 export type EmailDraftCreateOrConnectWithoutUserInput = {
@@ -679,6 +897,9 @@ export type EmailDraftScalarWhereInput = {
   body?: Prisma.StringFilter<"EmailDraft"> | string
   matchReason?: Prisma.StringFilter<"EmailDraft"> | string
   status?: Prisma.EnumEmailDraftStatusFilter<"EmailDraft"> | $Enums.EmailDraftStatus
+  sequenceStep?: Prisma.IntFilter<"EmailDraft"> | number
+  parentDraftId?: Prisma.StringNullableFilter<"EmailDraft"> | string | null
+  followUpDelayDays?: Prisma.IntNullableFilter<"EmailDraft"> | number | null
   attachResume?: Prisma.BoolFilter<"EmailDraft"> | boolean
   scheduledAt?: Prisma.DateTimeNullableFilter<"EmailDraft"> | Date | string | null
   sentAt?: Prisma.DateTimeNullableFilter<"EmailDraft"> | Date | string | null
@@ -694,6 +915,8 @@ export type EmailDraftCreateWithoutContactInput = {
   body: string
   matchReason: string
   status?: $Enums.EmailDraftStatus
+  sequenceStep?: number
+  followUpDelayDays?: number | null
   attachResume?: boolean
   scheduledAt?: Date | string | null
   sentAt?: Date | string | null
@@ -701,6 +924,8 @@ export type EmailDraftCreateWithoutContactInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutEmailDraftsInput
+  parentDraft?: Prisma.EmailDraftCreateNestedOneWithoutFollowUpDraftsInput
+  followUpDrafts?: Prisma.EmailDraftCreateNestedManyWithoutParentDraftInput
 }
 
 export type EmailDraftUncheckedCreateWithoutContactInput = {
@@ -711,12 +936,16 @@ export type EmailDraftUncheckedCreateWithoutContactInput = {
   body: string
   matchReason: string
   status?: $Enums.EmailDraftStatus
+  sequenceStep?: number
+  parentDraftId?: string | null
+  followUpDelayDays?: number | null
   attachResume?: boolean
   scheduledAt?: Date | string | null
   sentAt?: Date | string | null
   gmailThreadId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  followUpDrafts?: Prisma.EmailDraftUncheckedCreateNestedManyWithoutParentDraftInput
 }
 
 export type EmailDraftCreateOrConnectWithoutContactInput = {
@@ -745,6 +974,168 @@ export type EmailDraftUpdateManyWithWhereWithoutContactInput = {
   data: Prisma.XOR<Prisma.EmailDraftUpdateManyMutationInput, Prisma.EmailDraftUncheckedUpdateManyWithoutContactInput>
 }
 
+export type EmailDraftCreateWithoutFollowUpDraftsInput = {
+  id?: string
+  recipientEmail?: string | null
+  subject: string
+  body: string
+  matchReason: string
+  status?: $Enums.EmailDraftStatus
+  sequenceStep?: number
+  followUpDelayDays?: number | null
+  attachResume?: boolean
+  scheduledAt?: Date | string | null
+  sentAt?: Date | string | null
+  gmailThreadId?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  user: Prisma.UserCreateNestedOneWithoutEmailDraftsInput
+  contact: Prisma.ContactCreateNestedOneWithoutEmailDraftsInput
+  parentDraft?: Prisma.EmailDraftCreateNestedOneWithoutFollowUpDraftsInput
+}
+
+export type EmailDraftUncheckedCreateWithoutFollowUpDraftsInput = {
+  id?: string
+  userId: string
+  contactId: string
+  recipientEmail?: string | null
+  subject: string
+  body: string
+  matchReason: string
+  status?: $Enums.EmailDraftStatus
+  sequenceStep?: number
+  parentDraftId?: string | null
+  followUpDelayDays?: number | null
+  attachResume?: boolean
+  scheduledAt?: Date | string | null
+  sentAt?: Date | string | null
+  gmailThreadId?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type EmailDraftCreateOrConnectWithoutFollowUpDraftsInput = {
+  where: Prisma.EmailDraftWhereUniqueInput
+  create: Prisma.XOR<Prisma.EmailDraftCreateWithoutFollowUpDraftsInput, Prisma.EmailDraftUncheckedCreateWithoutFollowUpDraftsInput>
+}
+
+export type EmailDraftCreateWithoutParentDraftInput = {
+  id?: string
+  recipientEmail?: string | null
+  subject: string
+  body: string
+  matchReason: string
+  status?: $Enums.EmailDraftStatus
+  sequenceStep?: number
+  followUpDelayDays?: number | null
+  attachResume?: boolean
+  scheduledAt?: Date | string | null
+  sentAt?: Date | string | null
+  gmailThreadId?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  user: Prisma.UserCreateNestedOneWithoutEmailDraftsInput
+  contact: Prisma.ContactCreateNestedOneWithoutEmailDraftsInput
+  followUpDrafts?: Prisma.EmailDraftCreateNestedManyWithoutParentDraftInput
+}
+
+export type EmailDraftUncheckedCreateWithoutParentDraftInput = {
+  id?: string
+  userId: string
+  contactId: string
+  recipientEmail?: string | null
+  subject: string
+  body: string
+  matchReason: string
+  status?: $Enums.EmailDraftStatus
+  sequenceStep?: number
+  followUpDelayDays?: number | null
+  attachResume?: boolean
+  scheduledAt?: Date | string | null
+  sentAt?: Date | string | null
+  gmailThreadId?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  followUpDrafts?: Prisma.EmailDraftUncheckedCreateNestedManyWithoutParentDraftInput
+}
+
+export type EmailDraftCreateOrConnectWithoutParentDraftInput = {
+  where: Prisma.EmailDraftWhereUniqueInput
+  create: Prisma.XOR<Prisma.EmailDraftCreateWithoutParentDraftInput, Prisma.EmailDraftUncheckedCreateWithoutParentDraftInput>
+}
+
+export type EmailDraftCreateManyParentDraftInputEnvelope = {
+  data: Prisma.EmailDraftCreateManyParentDraftInput | Prisma.EmailDraftCreateManyParentDraftInput[]
+  skipDuplicates?: boolean
+}
+
+export type EmailDraftUpsertWithoutFollowUpDraftsInput = {
+  update: Prisma.XOR<Prisma.EmailDraftUpdateWithoutFollowUpDraftsInput, Prisma.EmailDraftUncheckedUpdateWithoutFollowUpDraftsInput>
+  create: Prisma.XOR<Prisma.EmailDraftCreateWithoutFollowUpDraftsInput, Prisma.EmailDraftUncheckedCreateWithoutFollowUpDraftsInput>
+  where?: Prisma.EmailDraftWhereInput
+}
+
+export type EmailDraftUpdateToOneWithWhereWithoutFollowUpDraftsInput = {
+  where?: Prisma.EmailDraftWhereInput
+  data: Prisma.XOR<Prisma.EmailDraftUpdateWithoutFollowUpDraftsInput, Prisma.EmailDraftUncheckedUpdateWithoutFollowUpDraftsInput>
+}
+
+export type EmailDraftUpdateWithoutFollowUpDraftsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  recipientEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  subject?: Prisma.StringFieldUpdateOperationsInput | string
+  body?: Prisma.StringFieldUpdateOperationsInput | string
+  matchReason?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumEmailDraftStatusFieldUpdateOperationsInput | $Enums.EmailDraftStatus
+  sequenceStep?: Prisma.IntFieldUpdateOperationsInput | number
+  followUpDelayDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  attachResume?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  scheduledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  gmailThreadId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneRequiredWithoutEmailDraftsNestedInput
+  contact?: Prisma.ContactUpdateOneRequiredWithoutEmailDraftsNestedInput
+  parentDraft?: Prisma.EmailDraftUpdateOneWithoutFollowUpDraftsNestedInput
+}
+
+export type EmailDraftUncheckedUpdateWithoutFollowUpDraftsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  contactId?: Prisma.StringFieldUpdateOperationsInput | string
+  recipientEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  subject?: Prisma.StringFieldUpdateOperationsInput | string
+  body?: Prisma.StringFieldUpdateOperationsInput | string
+  matchReason?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumEmailDraftStatusFieldUpdateOperationsInput | $Enums.EmailDraftStatus
+  sequenceStep?: Prisma.IntFieldUpdateOperationsInput | number
+  parentDraftId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  followUpDelayDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  attachResume?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  scheduledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  gmailThreadId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type EmailDraftUpsertWithWhereUniqueWithoutParentDraftInput = {
+  where: Prisma.EmailDraftWhereUniqueInput
+  update: Prisma.XOR<Prisma.EmailDraftUpdateWithoutParentDraftInput, Prisma.EmailDraftUncheckedUpdateWithoutParentDraftInput>
+  create: Prisma.XOR<Prisma.EmailDraftCreateWithoutParentDraftInput, Prisma.EmailDraftUncheckedCreateWithoutParentDraftInput>
+}
+
+export type EmailDraftUpdateWithWhereUniqueWithoutParentDraftInput = {
+  where: Prisma.EmailDraftWhereUniqueInput
+  data: Prisma.XOR<Prisma.EmailDraftUpdateWithoutParentDraftInput, Prisma.EmailDraftUncheckedUpdateWithoutParentDraftInput>
+}
+
+export type EmailDraftUpdateManyWithWhereWithoutParentDraftInput = {
+  where: Prisma.EmailDraftScalarWhereInput
+  data: Prisma.XOR<Prisma.EmailDraftUpdateManyMutationInput, Prisma.EmailDraftUncheckedUpdateManyWithoutParentDraftInput>
+}
+
 export type EmailDraftCreateManyUserInput = {
   id?: string
   contactId: string
@@ -753,6 +1144,9 @@ export type EmailDraftCreateManyUserInput = {
   body: string
   matchReason: string
   status?: $Enums.EmailDraftStatus
+  sequenceStep?: number
+  parentDraftId?: string | null
+  followUpDelayDays?: number | null
   attachResume?: boolean
   scheduledAt?: Date | string | null
   sentAt?: Date | string | null
@@ -768,6 +1162,8 @@ export type EmailDraftUpdateWithoutUserInput = {
   body?: Prisma.StringFieldUpdateOperationsInput | string
   matchReason?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumEmailDraftStatusFieldUpdateOperationsInput | $Enums.EmailDraftStatus
+  sequenceStep?: Prisma.IntFieldUpdateOperationsInput | number
+  followUpDelayDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   attachResume?: Prisma.BoolFieldUpdateOperationsInput | boolean
   scheduledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -775,6 +1171,8 @@ export type EmailDraftUpdateWithoutUserInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   contact?: Prisma.ContactUpdateOneRequiredWithoutEmailDraftsNestedInput
+  parentDraft?: Prisma.EmailDraftUpdateOneWithoutFollowUpDraftsNestedInput
+  followUpDrafts?: Prisma.EmailDraftUpdateManyWithoutParentDraftNestedInput
 }
 
 export type EmailDraftUncheckedUpdateWithoutUserInput = {
@@ -785,12 +1183,16 @@ export type EmailDraftUncheckedUpdateWithoutUserInput = {
   body?: Prisma.StringFieldUpdateOperationsInput | string
   matchReason?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumEmailDraftStatusFieldUpdateOperationsInput | $Enums.EmailDraftStatus
+  sequenceStep?: Prisma.IntFieldUpdateOperationsInput | number
+  parentDraftId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  followUpDelayDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   attachResume?: Prisma.BoolFieldUpdateOperationsInput | boolean
   scheduledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   gmailThreadId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  followUpDrafts?: Prisma.EmailDraftUncheckedUpdateManyWithoutParentDraftNestedInput
 }
 
 export type EmailDraftUncheckedUpdateManyWithoutUserInput = {
@@ -801,6 +1203,9 @@ export type EmailDraftUncheckedUpdateManyWithoutUserInput = {
   body?: Prisma.StringFieldUpdateOperationsInput | string
   matchReason?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumEmailDraftStatusFieldUpdateOperationsInput | $Enums.EmailDraftStatus
+  sequenceStep?: Prisma.IntFieldUpdateOperationsInput | number
+  parentDraftId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  followUpDelayDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   attachResume?: Prisma.BoolFieldUpdateOperationsInput | boolean
   scheduledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -817,6 +1222,9 @@ export type EmailDraftCreateManyContactInput = {
   body: string
   matchReason: string
   status?: $Enums.EmailDraftStatus
+  sequenceStep?: number
+  parentDraftId?: string | null
+  followUpDelayDays?: number | null
   attachResume?: boolean
   scheduledAt?: Date | string | null
   sentAt?: Date | string | null
@@ -832,6 +1240,8 @@ export type EmailDraftUpdateWithoutContactInput = {
   body?: Prisma.StringFieldUpdateOperationsInput | string
   matchReason?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumEmailDraftStatusFieldUpdateOperationsInput | $Enums.EmailDraftStatus
+  sequenceStep?: Prisma.IntFieldUpdateOperationsInput | number
+  followUpDelayDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   attachResume?: Prisma.BoolFieldUpdateOperationsInput | boolean
   scheduledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -839,6 +1249,8 @@ export type EmailDraftUpdateWithoutContactInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutEmailDraftsNestedInput
+  parentDraft?: Prisma.EmailDraftUpdateOneWithoutFollowUpDraftsNestedInput
+  followUpDrafts?: Prisma.EmailDraftUpdateManyWithoutParentDraftNestedInput
 }
 
 export type EmailDraftUncheckedUpdateWithoutContactInput = {
@@ -849,12 +1261,16 @@ export type EmailDraftUncheckedUpdateWithoutContactInput = {
   body?: Prisma.StringFieldUpdateOperationsInput | string
   matchReason?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumEmailDraftStatusFieldUpdateOperationsInput | $Enums.EmailDraftStatus
+  sequenceStep?: Prisma.IntFieldUpdateOperationsInput | number
+  parentDraftId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  followUpDelayDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   attachResume?: Prisma.BoolFieldUpdateOperationsInput | boolean
   scheduledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   gmailThreadId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  followUpDrafts?: Prisma.EmailDraftUncheckedUpdateManyWithoutParentDraftNestedInput
 }
 
 export type EmailDraftUncheckedUpdateManyWithoutContactInput = {
@@ -865,6 +1281,9 @@ export type EmailDraftUncheckedUpdateManyWithoutContactInput = {
   body?: Prisma.StringFieldUpdateOperationsInput | string
   matchReason?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumEmailDraftStatusFieldUpdateOperationsInput | $Enums.EmailDraftStatus
+  sequenceStep?: Prisma.IntFieldUpdateOperationsInput | number
+  parentDraftId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  followUpDelayDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   attachResume?: Prisma.BoolFieldUpdateOperationsInput | boolean
   scheduledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -873,6 +1292,113 @@ export type EmailDraftUncheckedUpdateManyWithoutContactInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
+export type EmailDraftCreateManyParentDraftInput = {
+  id?: string
+  userId: string
+  contactId: string
+  recipientEmail?: string | null
+  subject: string
+  body: string
+  matchReason: string
+  status?: $Enums.EmailDraftStatus
+  sequenceStep?: number
+  followUpDelayDays?: number | null
+  attachResume?: boolean
+  scheduledAt?: Date | string | null
+  sentAt?: Date | string | null
+  gmailThreadId?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type EmailDraftUpdateWithoutParentDraftInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  recipientEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  subject?: Prisma.StringFieldUpdateOperationsInput | string
+  body?: Prisma.StringFieldUpdateOperationsInput | string
+  matchReason?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumEmailDraftStatusFieldUpdateOperationsInput | $Enums.EmailDraftStatus
+  sequenceStep?: Prisma.IntFieldUpdateOperationsInput | number
+  followUpDelayDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  attachResume?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  scheduledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  gmailThreadId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneRequiredWithoutEmailDraftsNestedInput
+  contact?: Prisma.ContactUpdateOneRequiredWithoutEmailDraftsNestedInput
+  followUpDrafts?: Prisma.EmailDraftUpdateManyWithoutParentDraftNestedInput
+}
+
+export type EmailDraftUncheckedUpdateWithoutParentDraftInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  contactId?: Prisma.StringFieldUpdateOperationsInput | string
+  recipientEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  subject?: Prisma.StringFieldUpdateOperationsInput | string
+  body?: Prisma.StringFieldUpdateOperationsInput | string
+  matchReason?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumEmailDraftStatusFieldUpdateOperationsInput | $Enums.EmailDraftStatus
+  sequenceStep?: Prisma.IntFieldUpdateOperationsInput | number
+  followUpDelayDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  attachResume?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  scheduledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  gmailThreadId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  followUpDrafts?: Prisma.EmailDraftUncheckedUpdateManyWithoutParentDraftNestedInput
+}
+
+export type EmailDraftUncheckedUpdateManyWithoutParentDraftInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  contactId?: Prisma.StringFieldUpdateOperationsInput | string
+  recipientEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  subject?: Prisma.StringFieldUpdateOperationsInput | string
+  body?: Prisma.StringFieldUpdateOperationsInput | string
+  matchReason?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumEmailDraftStatusFieldUpdateOperationsInput | $Enums.EmailDraftStatus
+  sequenceStep?: Prisma.IntFieldUpdateOperationsInput | number
+  followUpDelayDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  attachResume?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  scheduledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  gmailThreadId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+
+/**
+ * Count Type EmailDraftCountOutputType
+ */
+
+export type EmailDraftCountOutputType = {
+  followUpDrafts: number
+}
+
+export type EmailDraftCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  followUpDrafts?: boolean | EmailDraftCountOutputTypeCountFollowUpDraftsArgs
+}
+
+/**
+ * EmailDraftCountOutputType without action
+ */
+export type EmailDraftCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the EmailDraftCountOutputType
+   */
+  select?: Prisma.EmailDraftCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * EmailDraftCountOutputType without action
+ */
+export type EmailDraftCountOutputTypeCountFollowUpDraftsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.EmailDraftWhereInput
+}
 
 
 export type EmailDraftSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -884,6 +1410,9 @@ export type EmailDraftSelect<ExtArgs extends runtime.Types.Extensions.InternalAr
   body?: boolean
   matchReason?: boolean
   status?: boolean
+  sequenceStep?: boolean
+  parentDraftId?: boolean
+  followUpDelayDays?: boolean
   attachResume?: boolean
   scheduledAt?: boolean
   sentAt?: boolean
@@ -892,6 +1421,9 @@ export type EmailDraftSelect<ExtArgs extends runtime.Types.Extensions.InternalAr
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   contact?: boolean | Prisma.ContactDefaultArgs<ExtArgs>
+  parentDraft?: boolean | Prisma.EmailDraft$parentDraftArgs<ExtArgs>
+  followUpDrafts?: boolean | Prisma.EmailDraft$followUpDraftsArgs<ExtArgs>
+  _count?: boolean | Prisma.EmailDraftCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["emailDraft"]>
 
 export type EmailDraftSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -903,6 +1435,9 @@ export type EmailDraftSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ex
   body?: boolean
   matchReason?: boolean
   status?: boolean
+  sequenceStep?: boolean
+  parentDraftId?: boolean
+  followUpDelayDays?: boolean
   attachResume?: boolean
   scheduledAt?: boolean
   sentAt?: boolean
@@ -911,6 +1446,7 @@ export type EmailDraftSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ex
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   contact?: boolean | Prisma.ContactDefaultArgs<ExtArgs>
+  parentDraft?: boolean | Prisma.EmailDraft$parentDraftArgs<ExtArgs>
 }, ExtArgs["result"]["emailDraft"]>
 
 export type EmailDraftSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -922,6 +1458,9 @@ export type EmailDraftSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ex
   body?: boolean
   matchReason?: boolean
   status?: boolean
+  sequenceStep?: boolean
+  parentDraftId?: boolean
+  followUpDelayDays?: boolean
   attachResume?: boolean
   scheduledAt?: boolean
   sentAt?: boolean
@@ -930,6 +1469,7 @@ export type EmailDraftSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ex
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   contact?: boolean | Prisma.ContactDefaultArgs<ExtArgs>
+  parentDraft?: boolean | Prisma.EmailDraft$parentDraftArgs<ExtArgs>
 }, ExtArgs["result"]["emailDraft"]>
 
 export type EmailDraftSelectScalar = {
@@ -941,6 +1481,9 @@ export type EmailDraftSelectScalar = {
   body?: boolean
   matchReason?: boolean
   status?: boolean
+  sequenceStep?: boolean
+  parentDraftId?: boolean
+  followUpDelayDays?: boolean
   attachResume?: boolean
   scheduledAt?: boolean
   sentAt?: boolean
@@ -949,18 +1492,23 @@ export type EmailDraftSelectScalar = {
   updatedAt?: boolean
 }
 
-export type EmailDraftOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "contactId" | "recipientEmail" | "subject" | "body" | "matchReason" | "status" | "attachResume" | "scheduledAt" | "sentAt" | "gmailThreadId" | "createdAt" | "updatedAt", ExtArgs["result"]["emailDraft"]>
+export type EmailDraftOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "contactId" | "recipientEmail" | "subject" | "body" | "matchReason" | "status" | "sequenceStep" | "parentDraftId" | "followUpDelayDays" | "attachResume" | "scheduledAt" | "sentAt" | "gmailThreadId" | "createdAt" | "updatedAt", ExtArgs["result"]["emailDraft"]>
 export type EmailDraftInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   contact?: boolean | Prisma.ContactDefaultArgs<ExtArgs>
+  parentDraft?: boolean | Prisma.EmailDraft$parentDraftArgs<ExtArgs>
+  followUpDrafts?: boolean | Prisma.EmailDraft$followUpDraftsArgs<ExtArgs>
+  _count?: boolean | Prisma.EmailDraftCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type EmailDraftIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   contact?: boolean | Prisma.ContactDefaultArgs<ExtArgs>
+  parentDraft?: boolean | Prisma.EmailDraft$parentDraftArgs<ExtArgs>
 }
 export type EmailDraftIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   contact?: boolean | Prisma.ContactDefaultArgs<ExtArgs>
+  parentDraft?: boolean | Prisma.EmailDraft$parentDraftArgs<ExtArgs>
 }
 
 export type $EmailDraftPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -968,6 +1516,8 @@ export type $EmailDraftPayload<ExtArgs extends runtime.Types.Extensions.Internal
   objects: {
     user: Prisma.$UserPayload<ExtArgs>
     contact: Prisma.$ContactPayload<ExtArgs>
+    parentDraft: Prisma.$EmailDraftPayload<ExtArgs> | null
+    followUpDrafts: Prisma.$EmailDraftPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -978,6 +1528,9 @@ export type $EmailDraftPayload<ExtArgs extends runtime.Types.Extensions.Internal
     body: string
     matchReason: string
     status: $Enums.EmailDraftStatus
+    sequenceStep: number
+    parentDraftId: string | null
+    followUpDelayDays: number | null
     attachResume: boolean
     scheduledAt: Date | null
     sentAt: Date | null
@@ -1380,6 +1933,8 @@ export interface Prisma__EmailDraftClient<T, Null = never, ExtArgs extends runti
   readonly [Symbol.toStringTag]: "PrismaPromise"
   user<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   contact<T extends Prisma.ContactDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ContactDefaultArgs<ExtArgs>>): Prisma.Prisma__ContactClient<runtime.Types.Result.GetResult<Prisma.$ContactPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  parentDraft<T extends Prisma.EmailDraft$parentDraftArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.EmailDraft$parentDraftArgs<ExtArgs>>): Prisma.Prisma__EmailDraftClient<runtime.Types.Result.GetResult<Prisma.$EmailDraftPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  followUpDrafts<T extends Prisma.EmailDraft$followUpDraftsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.EmailDraft$followUpDraftsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$EmailDraftPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1417,6 +1972,9 @@ export interface EmailDraftFieldRefs {
   readonly body: Prisma.FieldRef<"EmailDraft", 'String'>
   readonly matchReason: Prisma.FieldRef<"EmailDraft", 'String'>
   readonly status: Prisma.FieldRef<"EmailDraft", 'EmailDraftStatus'>
+  readonly sequenceStep: Prisma.FieldRef<"EmailDraft", 'Int'>
+  readonly parentDraftId: Prisma.FieldRef<"EmailDraft", 'String'>
+  readonly followUpDelayDays: Prisma.FieldRef<"EmailDraft", 'Int'>
   readonly attachResume: Prisma.FieldRef<"EmailDraft", 'Boolean'>
   readonly scheduledAt: Prisma.FieldRef<"EmailDraft", 'DateTime'>
   readonly sentAt: Prisma.FieldRef<"EmailDraft", 'DateTime'>
@@ -1821,6 +2379,49 @@ export type EmailDraftDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.In
    * Limit how many EmailDrafts to delete.
    */
   limit?: number
+}
+
+/**
+ * EmailDraft.parentDraft
+ */
+export type EmailDraft$parentDraftArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the EmailDraft
+   */
+  select?: Prisma.EmailDraftSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the EmailDraft
+   */
+  omit?: Prisma.EmailDraftOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.EmailDraftInclude<ExtArgs> | null
+  where?: Prisma.EmailDraftWhereInput
+}
+
+/**
+ * EmailDraft.followUpDrafts
+ */
+export type EmailDraft$followUpDraftsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the EmailDraft
+   */
+  select?: Prisma.EmailDraftSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the EmailDraft
+   */
+  omit?: Prisma.EmailDraftOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.EmailDraftInclude<ExtArgs> | null
+  where?: Prisma.EmailDraftWhereInput
+  orderBy?: Prisma.EmailDraftOrderByWithRelationInput | Prisma.EmailDraftOrderByWithRelationInput[]
+  cursor?: Prisma.EmailDraftWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.EmailDraftScalarFieldEnum | Prisma.EmailDraftScalarFieldEnum[]
 }
 
 /**

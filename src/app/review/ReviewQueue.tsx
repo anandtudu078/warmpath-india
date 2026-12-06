@@ -4,9 +4,13 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarClock, Check, Clock3, ExternalLink, Send, Settings2, Sparkles, X } from "lucide-react";
 import { assessOutreachConfidence } from "@/lib/outreach-confidence";
+import { followUpSteps } from "@/lib/follow-up-sequence";
 
 type ReviewDraft = {
   id: string;
+  sequenceStep: number;
+  followUpDelayDays: number | null;
+  hasFollowUps: boolean;
   recipientEmail: string;
   subject: string;
   body: string;
@@ -261,7 +265,7 @@ function DraftCard({
   const [subject, setSubject] = useState(draft.subject);
   const [body, setBody] = useState(draft.body);
   const [attachResume, setAttachResume] = useState(draft.attachResume);
-  const [busyAction, setBusyAction] = useState<"schedule" | "send" | "gmail" | null>(null);
+  const [busyAction, setBusyAction] = useState<"schedule" | "send" | "gmail" | "followups" | null>(null);
   const [toneBusy, setToneBusy] = useState<"warmer" | "shorter" | "builder" | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -294,6 +298,29 @@ function DraftCard({
       setError("A network issue interrupted the tone refinement.");
     } finally {
       setToneBusy(null);
+    }
+  }
+
+  async function generateFollowUps() {
+    setBusyAction("followups");
+    setError("");
+    setNotice("");
+
+    try {
+      const response = await fetch(`/api/drafts/${draft.id}/follow-ups`, { method: "POST" });
+      const result = await response.json() as { error?: string; draftIds?: string[] };
+
+      if (!response.ok || result.draftIds?.length !== 2) {
+        setError(result.error ?? "The follow-up drafts could not be generated.");
+        return;
+      }
+
+      setNotice("Day 4 and Day 9 follow-ups are ready for your review.");
+      onChanged();
+    } catch {
+      setError("A network issue interrupted follow-up generation.");
+    } finally {
+      setBusyAction(null);
     }
   }
 
@@ -393,6 +420,11 @@ function DraftCard({
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-xl font-semibold tracking-tight text-slate-950">{draft.contact.name}</h2>
+            <span className="rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-900">
+              {draft.sequenceStep === 1
+                ? "Initial Email"
+                : followUpSteps.find(({ sequenceStep }) => sequenceStep === draft.sequenceStep)?.label ?? `Follow-up #${draft.sequenceStep - 1}`}
+            </span>
             <span className={`rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-wide ${draft.status === "SCHEDULED" ? "bg-sky-50 text-sky-800" : "bg-amber-50 text-amber-900"}`}>
               {draft.status === "SCHEDULED" ? "Scheduled" : "Needs review"}
             </span>
@@ -474,6 +506,11 @@ function DraftCard({
       {(error || notice) && <p role={error ? "alert" : "status"} className={`mt-4 rounded-xl px-4 py-3 text-sm ${error ? "bg-rose-50 text-rose-800" : "bg-emerald-50 text-emerald-900"}`}>{error || notice}</p>}
 
       <div className="mt-5 flex flex-wrap justify-end gap-3">
+        {draft.sequenceStep === 1 && !draft.hasFollowUps && (
+          <button type="button" onClick={generateFollowUps} disabled={busyAction !== null || toneBusy !== null} className="inline-flex h-11 items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-5 text-sm font-semibold text-emerald-900 transition hover:border-emerald-700 hover:bg-emerald-100 disabled:opacity-50">
+            <Sparkles size={15} />{busyAction === "followups" ? "Generating follow-ups…" : "+ Generate Day 4 & Day 9 Follow-Ups"}
+          </button>
+        )}
         <button type="button" onClick={openInGmail} disabled={busyAction !== null || toneBusy !== null} className="inline-flex h-11 items-center gap-2 rounded-full border border-slate-200 px-5 text-sm font-semibold text-slate-700 transition hover:border-emerald-800 hover:text-emerald-900 disabled:opacity-50">
           <ExternalLink size={15} />{busyAction === "gmail" ? "Opening…" : "Open in Gmail"}
         </button>

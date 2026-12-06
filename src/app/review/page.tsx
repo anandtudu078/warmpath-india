@@ -40,6 +40,8 @@ async function ReviewContent({ openSendingSetup }: { openSendingSetup: boolean }
       where: { userId: session.user.id, status: { in: ["PENDING_REVIEW", "SCHEDULED"] } },
       select: {
         id: true,
+        sequenceStep: true,
+        followUpDelayDays: true,
         recipientEmail: true,
         subject: true,
         body: true,
@@ -47,6 +49,7 @@ async function ReviewContent({ openSendingSetup }: { openSendingSetup: boolean }
         status: true,
         scheduledAt: true,
         attachResume: true,
+        followUpDrafts: { select: { id: true } },
         contact: {
           select: {
             id: true,
@@ -79,6 +82,9 @@ async function ReviewContent({ openSendingSetup }: { openSendingSetup: boolean }
   const badgesByContactId = new Map(ranked.map((contact) => [contact.id, contact.badges]));
   const queueDrafts = drafts.map((draft) => ({
     id: draft.id,
+    sequenceStep: draft.sequenceStep,
+    followUpDelayDays: draft.followUpDelayDays,
+    hasFollowUps: draft.followUpDrafts.length > 0,
     recipientEmail: draft.recipientEmail || draft.contact.email,
     subject: draft.subject,
     body: draft.body,
