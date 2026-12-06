@@ -32,6 +32,7 @@ export type ContactMinAggregateOutputType = {
   company: string | null
   location: string | null
   school: string | null
+  bio: string | null
   industry: string | null
   source: string | null
   mxValid: boolean | null
@@ -48,6 +49,7 @@ export type ContactMaxAggregateOutputType = {
   company: string | null
   location: string | null
   school: string | null
+  bio: string | null
   industry: string | null
   source: string | null
   mxValid: boolean | null
@@ -67,6 +69,7 @@ export type ContactCountAggregateOutputType = {
   interests: number
   tags: number
   skills: number
+  bio: number
   industry: number
   source: number
   mxValid: number
@@ -85,6 +88,7 @@ export type ContactMinAggregateInputType = {
   company?: true
   location?: true
   school?: true
+  bio?: true
   industry?: true
   source?: true
   mxValid?: true
@@ -101,6 +105,7 @@ export type ContactMaxAggregateInputType = {
   company?: true
   location?: true
   school?: true
+  bio?: true
   industry?: true
   source?: true
   mxValid?: true
@@ -120,6 +125,7 @@ export type ContactCountAggregateInputType = {
   interests?: true
   tags?: true
   skills?: true
+  bio?: true
   industry?: true
   source?: true
   mxValid?: true
@@ -212,6 +218,7 @@ export type ContactGroupByOutputType = {
   interests: string[]
   tags: string[]
   skills: string[]
+  bio: string | null
   industry: string | null
   source: string | null
   mxValid: boolean | null
@@ -252,6 +259,7 @@ export type ContactWhereInput = {
   interests?: Prisma.StringNullableListFilter<"Contact">
   tags?: Prisma.StringNullableListFilter<"Contact">
   skills?: Prisma.StringNullableListFilter<"Contact">
+  bio?: Prisma.StringNullableFilter<"Contact"> | string | null
   industry?: Prisma.StringNullableFilter<"Contact"> | string | null
   source?: Prisma.StringNullableFilter<"Contact"> | string | null
   mxValid?: Prisma.BoolNullableFilter<"Contact"> | boolean | null
@@ -274,6 +282,7 @@ export type ContactOrderByWithRelationInput = {
   interests?: Prisma.SortOrder
   tags?: Prisma.SortOrder
   skills?: Prisma.SortOrder
+  bio?: Prisma.SortOrderInput | Prisma.SortOrder
   industry?: Prisma.SortOrderInput | Prisma.SortOrder
   source?: Prisma.SortOrderInput | Prisma.SortOrder
   mxValid?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -300,6 +309,7 @@ export type ContactWhereUniqueInput = Prisma.AtLeast<{
   interests?: Prisma.StringNullableListFilter<"Contact">
   tags?: Prisma.StringNullableListFilter<"Contact">
   skills?: Prisma.StringNullableListFilter<"Contact">
+  bio?: Prisma.StringNullableFilter<"Contact"> | string | null
   industry?: Prisma.StringNullableFilter<"Contact"> | string | null
   source?: Prisma.StringNullableFilter<"Contact"> | string | null
   mxValid?: Prisma.BoolNullableFilter<"Contact"> | boolean | null
@@ -322,6 +332,7 @@ export type ContactOrderByWithAggregationInput = {
   interests?: Prisma.SortOrder
   tags?: Prisma.SortOrder
   skills?: Prisma.SortOrder
+  bio?: Prisma.SortOrderInput | Prisma.SortOrder
   industry?: Prisma.SortOrderInput | Prisma.SortOrder
   source?: Prisma.SortOrderInput | Prisma.SortOrder
   mxValid?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -347,6 +358,7 @@ export type ContactScalarWhereWithAggregatesInput = {
   interests?: Prisma.StringNullableListFilter<"Contact">
   tags?: Prisma.StringNullableListFilter<"Contact">
   skills?: Prisma.StringNullableListFilter<"Contact">
+  bio?: Prisma.StringNullableWithAggregatesFilter<"Contact"> | string | null
   industry?: Prisma.StringNullableWithAggregatesFilter<"Contact"> | string | null
   source?: Prisma.StringNullableWithAggregatesFilter<"Contact"> | string | null
   mxValid?: Prisma.BoolNullableWithAggregatesFilter<"Contact"> | boolean | null
@@ -366,6 +378,7 @@ export type ContactCreateInput = {
   interests?: Prisma.ContactCreateinterestsInput | string[]
   tags?: Prisma.ContactCreatetagsInput | string[]
   skills?: Prisma.ContactCreateskillsInput | string[]
+  bio?: string | null
   industry?: string | null
   source?: string | null
   mxValid?: boolean | null
@@ -387,6 +400,7 @@ export type ContactUncheckedCreateInput = {
   interests?: Prisma.ContactCreateinterestsInput | string[]
   tags?: Prisma.ContactCreatetagsInput | string[]
   skills?: Prisma.ContactCreateskillsInput | string[]
+  bio?: string | null
   industry?: string | null
   source?: string | null
   mxValid?: boolean | null
@@ -408,6 +422,7 @@ export type ContactUpdateInput = {
   interests?: Prisma.ContactUpdateinterestsInput | string[]
   tags?: Prisma.ContactUpdatetagsInput | string[]
   skills?: Prisma.ContactUpdateskillsInput | string[]
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   industry?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   source?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mxValid?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -429,6 +444,7 @@ export type ContactUncheckedUpdateInput = {
   interests?: Prisma.ContactUpdateinterestsInput | string[]
   tags?: Prisma.ContactUpdatetagsInput | string[]
   skills?: Prisma.ContactUpdateskillsInput | string[]
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   industry?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   source?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mxValid?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -450,6 +466,7 @@ export type ContactCreateManyInput = {
   interests?: Prisma.ContactCreateinterestsInput | string[]
   tags?: Prisma.ContactCreatetagsInput | string[]
   skills?: Prisma.ContactCreateskillsInput | string[]
+  bio?: string | null
   industry?: string | null
   source?: string | null
   mxValid?: boolean | null
@@ -469,6 +486,7 @@ export type ContactUpdateManyMutationInput = {
   interests?: Prisma.ContactUpdateinterestsInput | string[]
   tags?: Prisma.ContactUpdatetagsInput | string[]
   skills?: Prisma.ContactUpdateskillsInput | string[]
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   industry?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   source?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mxValid?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -487,6 +505,7 @@ export type ContactUncheckedUpdateManyInput = {
   interests?: Prisma.ContactUpdateinterestsInput | string[]
   tags?: Prisma.ContactUpdatetagsInput | string[]
   skills?: Prisma.ContactUpdateskillsInput | string[]
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   industry?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   source?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mxValid?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -529,6 +548,7 @@ export type ContactCountOrderByAggregateInput = {
   interests?: Prisma.SortOrder
   tags?: Prisma.SortOrder
   skills?: Prisma.SortOrder
+  bio?: Prisma.SortOrder
   industry?: Prisma.SortOrder
   source?: Prisma.SortOrder
   mxValid?: Prisma.SortOrder
@@ -545,6 +565,7 @@ export type ContactMaxOrderByAggregateInput = {
   company?: Prisma.SortOrder
   location?: Prisma.SortOrder
   school?: Prisma.SortOrder
+  bio?: Prisma.SortOrder
   industry?: Prisma.SortOrder
   source?: Prisma.SortOrder
   mxValid?: Prisma.SortOrder
@@ -561,6 +582,7 @@ export type ContactMinOrderByAggregateInput = {
   company?: Prisma.SortOrder
   location?: Prisma.SortOrder
   school?: Prisma.SortOrder
+  bio?: Prisma.SortOrder
   industry?: Prisma.SortOrder
   source?: Prisma.SortOrder
   mxValid?: Prisma.SortOrder
@@ -686,6 +708,7 @@ export type ContactCreateWithoutOwnerInput = {
   interests?: Prisma.ContactCreateinterestsInput | string[]
   tags?: Prisma.ContactCreatetagsInput | string[]
   skills?: Prisma.ContactCreateskillsInput | string[]
+  bio?: string | null
   industry?: string | null
   source?: string | null
   mxValid?: boolean | null
@@ -706,6 +729,7 @@ export type ContactUncheckedCreateWithoutOwnerInput = {
   interests?: Prisma.ContactCreateinterestsInput | string[]
   tags?: Prisma.ContactCreatetagsInput | string[]
   skills?: Prisma.ContactCreateskillsInput | string[]
+  bio?: string | null
   industry?: string | null
   source?: string | null
   mxValid?: boolean | null
@@ -755,6 +779,7 @@ export type ContactScalarWhereInput = {
   interests?: Prisma.StringNullableListFilter<"Contact">
   tags?: Prisma.StringNullableListFilter<"Contact">
   skills?: Prisma.StringNullableListFilter<"Contact">
+  bio?: Prisma.StringNullableFilter<"Contact"> | string | null
   industry?: Prisma.StringNullableFilter<"Contact"> | string | null
   source?: Prisma.StringNullableFilter<"Contact"> | string | null
   mxValid?: Prisma.BoolNullableFilter<"Contact"> | boolean | null
@@ -774,6 +799,7 @@ export type ContactCreateWithoutEmailDraftsInput = {
   interests?: Prisma.ContactCreateinterestsInput | string[]
   tags?: Prisma.ContactCreatetagsInput | string[]
   skills?: Prisma.ContactCreateskillsInput | string[]
+  bio?: string | null
   industry?: string | null
   source?: string | null
   mxValid?: boolean | null
@@ -794,6 +820,7 @@ export type ContactUncheckedCreateWithoutEmailDraftsInput = {
   interests?: Prisma.ContactCreateinterestsInput | string[]
   tags?: Prisma.ContactCreatetagsInput | string[]
   skills?: Prisma.ContactCreateskillsInput | string[]
+  bio?: string | null
   industry?: string | null
   source?: string | null
   mxValid?: boolean | null
@@ -830,6 +857,7 @@ export type ContactUpdateWithoutEmailDraftsInput = {
   interests?: Prisma.ContactUpdateinterestsInput | string[]
   tags?: Prisma.ContactUpdatetagsInput | string[]
   skills?: Prisma.ContactUpdateskillsInput | string[]
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   industry?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   source?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mxValid?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -850,6 +878,7 @@ export type ContactUncheckedUpdateWithoutEmailDraftsInput = {
   interests?: Prisma.ContactUpdateinterestsInput | string[]
   tags?: Prisma.ContactUpdatetagsInput | string[]
   skills?: Prisma.ContactUpdateskillsInput | string[]
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   industry?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   source?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mxValid?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -870,6 +899,7 @@ export type ContactCreateWithoutMeetingNotesInput = {
   interests?: Prisma.ContactCreateinterestsInput | string[]
   tags?: Prisma.ContactCreatetagsInput | string[]
   skills?: Prisma.ContactCreateskillsInput | string[]
+  bio?: string | null
   industry?: string | null
   source?: string | null
   mxValid?: boolean | null
@@ -890,6 +920,7 @@ export type ContactUncheckedCreateWithoutMeetingNotesInput = {
   interests?: Prisma.ContactCreateinterestsInput | string[]
   tags?: Prisma.ContactCreatetagsInput | string[]
   skills?: Prisma.ContactCreateskillsInput | string[]
+  bio?: string | null
   industry?: string | null
   source?: string | null
   mxValid?: boolean | null
@@ -926,6 +957,7 @@ export type ContactUpdateWithoutMeetingNotesInput = {
   interests?: Prisma.ContactUpdateinterestsInput | string[]
   tags?: Prisma.ContactUpdatetagsInput | string[]
   skills?: Prisma.ContactUpdateskillsInput | string[]
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   industry?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   source?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mxValid?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -946,6 +978,7 @@ export type ContactUncheckedUpdateWithoutMeetingNotesInput = {
   interests?: Prisma.ContactUpdateinterestsInput | string[]
   tags?: Prisma.ContactUpdatetagsInput | string[]
   skills?: Prisma.ContactUpdateskillsInput | string[]
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   industry?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   source?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mxValid?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -966,6 +999,7 @@ export type ContactCreateManyOwnerInput = {
   interests?: Prisma.ContactCreateinterestsInput | string[]
   tags?: Prisma.ContactCreatetagsInput | string[]
   skills?: Prisma.ContactCreateskillsInput | string[]
+  bio?: string | null
   industry?: string | null
   source?: string | null
   mxValid?: boolean | null
@@ -984,6 +1018,7 @@ export type ContactUpdateWithoutOwnerInput = {
   interests?: Prisma.ContactUpdateinterestsInput | string[]
   tags?: Prisma.ContactUpdatetagsInput | string[]
   skills?: Prisma.ContactUpdateskillsInput | string[]
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   industry?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   source?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mxValid?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -1004,6 +1039,7 @@ export type ContactUncheckedUpdateWithoutOwnerInput = {
   interests?: Prisma.ContactUpdateinterestsInput | string[]
   tags?: Prisma.ContactUpdatetagsInput | string[]
   skills?: Prisma.ContactUpdateskillsInput | string[]
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   industry?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   source?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mxValid?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -1024,6 +1060,7 @@ export type ContactUncheckedUpdateManyWithoutOwnerInput = {
   interests?: Prisma.ContactUpdateinterestsInput | string[]
   tags?: Prisma.ContactUpdatetagsInput | string[]
   skills?: Prisma.ContactUpdateskillsInput | string[]
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   industry?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   source?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mxValid?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -1082,6 +1119,7 @@ export type ContactSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   interests?: boolean
   tags?: boolean
   skills?: boolean
+  bio?: boolean
   industry?: boolean
   source?: boolean
   mxValid?: boolean
@@ -1105,6 +1143,7 @@ export type ContactSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   interests?: boolean
   tags?: boolean
   skills?: boolean
+  bio?: boolean
   industry?: boolean
   source?: boolean
   mxValid?: boolean
@@ -1125,6 +1164,7 @@ export type ContactSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   interests?: boolean
   tags?: boolean
   skills?: boolean
+  bio?: boolean
   industry?: boolean
   source?: boolean
   mxValid?: boolean
@@ -1145,6 +1185,7 @@ export type ContactSelectScalar = {
   interests?: boolean
   tags?: boolean
   skills?: boolean
+  bio?: boolean
   industry?: boolean
   source?: boolean
   mxValid?: boolean
@@ -1153,7 +1194,7 @@ export type ContactSelectScalar = {
   updatedAt?: boolean
 }
 
-export type ContactOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "email" | "role" | "company" | "location" | "school" | "interests" | "tags" | "skills" | "industry" | "source" | "mxValid" | "ownerUserId" | "createdAt" | "updatedAt", ExtArgs["result"]["contact"]>
+export type ContactOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "email" | "role" | "company" | "location" | "school" | "interests" | "tags" | "skills" | "bio" | "industry" | "source" | "mxValid" | "ownerUserId" | "createdAt" | "updatedAt", ExtArgs["result"]["contact"]>
 export type ContactInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   owner?: boolean | Prisma.Contact$ownerArgs<ExtArgs>
   emailDrafts?: boolean | Prisma.Contact$emailDraftsArgs<ExtArgs>
@@ -1185,6 +1226,7 @@ export type $ContactPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     interests: string[]
     tags: string[]
     skills: string[]
+    bio: string | null
     industry: string | null
     source: string | null
     mxValid: boolean | null
@@ -1627,6 +1669,7 @@ export interface ContactFieldRefs {
   readonly interests: Prisma.FieldRef<"Contact", 'String[]'>
   readonly tags: Prisma.FieldRef<"Contact", 'String[]'>
   readonly skills: Prisma.FieldRef<"Contact", 'String[]'>
+  readonly bio: Prisma.FieldRef<"Contact", 'String'>
   readonly industry: Prisma.FieldRef<"Contact", 'String'>
   readonly source: Prisma.FieldRef<"Contact", 'String'>
   readonly mxValid: Prisma.FieldRef<"Contact", 'Boolean'>

@@ -60,6 +60,7 @@ model Contact {
   interests    String[]      @default([])
   tags         String[]      @default([])
   skills       String[]      @default([])
+  bio          String?       @db.Text
   industry     String?
   source       String?
   mxValid      Boolean?

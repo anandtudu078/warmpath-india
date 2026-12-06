@@ -1,12 +1,15 @@
 import "dotenv/config";
 import { createHash } from "node:crypto";
+import { setServers } from "node:dns";
 import { resolve4, resolveMx } from "node:dns/promises";
 import { request as httpsRequest } from "node:https";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
-import { extractCompanyLeaders, extractCompanyContacts, extractGitHubCommitEmails, isPublicGitHubEmail, isPublicProfessionalEmail } from "../src/lib/auto-discovery";
+import { extractCompanyLeaders, extractCompanyContacts, isPublicProfessionalEmail } from "../src/lib/auto-discovery";
 import { detectMxProvider, generateEmailCandidates, isPublicIPv4, sanitizeEmailDomain } from "../src/lib/email-discovery";
-import { mergeStartupTargets, normalizeGitHubProfileContact, normalizeIngestionEmail, normalizeYcCompanies, parseIngestLimit, type IndianStartupTarget, type StartupPerson } from "../src/lib/startup-ingestion";
+import { buildGitHubIndiaSearches, extractGitHubIngestionEmails, extractYcFounderNames, interleaveIngestionContacts, isIngestionPublicEmail, mergeStartupTargets, normalizeGitHubProfileContact, normalizeIngestionEmail, normalizeYcCompanies, parseIngestLimit, resolveMxWithFallback, sanitizeStartupDomain, type IndianStartupTarget, type StartupPerson } from "../src/lib/startup-ingestion";
+
+setServers(["8.8.8.8", "1.1.1.1"]);
 
 const YC_INDEX_URLS = [
   "https://yc-oss.github.io/api/companies/all.json",
@@ -15,6 +18,7 @@ const YC_INDEX_URLS = [
 const YC_INDIA_DIRECTORY_URL = "https://www.ycombinator.com/companies/location/india";
 const GITHUB_API = "https://api.github.com";
 const WEBSITE_TIMEOUT_MS = 2_500;
+const YC_COMPANY_TIMEOUT_MS = 3_000;
 const API_TIMEOUT_MS = 5_000;
 const GRAVATAR_TIMEOUT_MS = 2_000;
 const MAX_RETRIES = 2;
@@ -30,10 +34,14 @@ const REQUEST_HEADERS = {
   "Accept-Encoding": "identity",
   "User-Agent": "WarmPath-IndianStartupIngestion/1.0 (public company-directory data)",
 };
+const ycCompanyPageCache = new Map<string, Promise<string | null>>();
+
+type GitHubDiscoveryStats = { usersFetched: number; publicEmails: Set<string>; rateLimited: boolean };
 
 type ContactCandidate = {
   name: string;
   email: string;
+  bio?: string | null;
   role: string;
   company: string;
   location: string;
@@ -77,15 +85,17 @@ const curatedStartups: IndianStartupTarget[] = [
   { company: "Darwinbox", domain: "darwinbox.com", location: "Hyderabad, India", industry: "HR Technology", tags: ["HR tech", "SaaS", "enterprise"], founders: [{ name: "Rohit Chennamaneni", role: "Co-founder", school: "" }], source: "Curated Indian startup" },
 ];
 
-const personalEmailDomains = new Set([
-  "gmail.com", "googlemail.com", "yahoo.com", "yahoo.in", "outlook.com", "hotmail.com",
-  "live.com", "icloud.com", "me.com", "proton.me", "protonmail.com", "aol.com", "rediffmail.com",
-]);
-
 function safeText(value: unknown, maxLength: number) {
   return typeof value === "string"
     ? value.replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, maxLength)
     : "";
+}
+
+function recordSkipSample(samples: string[], domain: unknown, reason: string) {
+  if (samples.length >= 3) return;
+  const label = typeof domain === "string" && domain.trim() ? domain.trim().slice(0, 160) : "(missing domain)";
+  const sample = `${label}: ${reason}`;
+  if (!samples.includes(sample)) samples.push(sample);
 }
 
 function withTimeout<T>(promise: Promise<T>, timeoutMs: number, fallback: T): Promise<T> {
@@ -134,15 +144,23 @@ async function readResponseText(response: Response, maxBytes: number): Promise<s
   return new TextDecoder().decode(bytes);
 }
 
-async function fetchText(url: string, headers: HeadersInit, timeoutMs: number, maxBytes: number) {
-  for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+async function fetchText(
+  url: string,
+  headers: HeadersInit,
+  timeoutMs: number,
+  maxBytes: number,
+  maxAttempts = MAX_RETRIES + 1,
+  onResponseStatus?: (status: number) => void,
+) {
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const response = await fetch(url, { headers, cache: "no-store", redirect: "error", signal: controller.signal });
+      onResponseStatus?.(response.status);
       if (response.status === 408 || response.status === 429 || response.status >= 500) {
         await response.body?.cancel();
-        if (attempt < MAX_RETRIES) {
+        if (attempt < maxAttempts - 1) {
           await delay(RETRY_DELAY_MS * (attempt + 1));
           continue;
         }
@@ -154,7 +172,7 @@ async function fetchText(url: string, headers: HeadersInit, timeoutMs: number, m
       }
       return await readResponseText(response, maxBytes);
     } catch {
-      if (attempt === MAX_RETRIES) return null;
+      if (attempt === maxAttempts - 1) return null;
       await delay(RETRY_DELAY_MS * (attempt + 1));
     } finally {
       clearTimeout(timeout);
@@ -163,12 +181,29 @@ async function fetchText(url: string, headers: HeadersInit, timeoutMs: number, m
   return null;
 }
 
-async function fetchYcTargets(): Promise<IndianStartupTarget[]> {
+function fetchYcCompanyPage(slug: string): Promise<string | null> {
+  if (!/^[a-z0-9-]{1,120}$/i.test(slug)) return Promise.resolve(null);
+  const normalizedSlug = slug.toLowerCase();
+  const cached = ycCompanyPageCache.get(normalizedSlug);
+  if (cached) return cached;
+
+  const page = fetchText(
+    `https://www.ycombinator.com/companies/${encodeURIComponent(normalizedSlug)}`,
+    REQUEST_HEADERS,
+    YC_COMPANY_TIMEOUT_MS,
+    MAX_COMPANY_PAGE_BYTES,
+    1,
+  );
+  ycCompanyPageCache.set(normalizedSlug, page);
+  return page;
+}
+
+async function fetchYcTargets(skipSamples: string[]): Promise<IndianStartupTarget[]> {
   for (const url of YC_INDEX_URLS) {
     const body = await fetchText(url, { Accept: "application/json", "User-Agent": REQUEST_HEADERS["User-Agent"] }, API_TIMEOUT_MS, MAX_API_RESPONSE_BYTES);
     if (!body) continue;
     try {
-      const targets = normalizeYcCompanies(JSON.parse(body) as unknown);
+      const targets = normalizeYcCompanies(JSON.parse(body) as unknown, (domain) => recordSkipSample(skipSamples, domain, "invalid domain format"));
       if (targets.length > 0) return targets;
     } catch {
       // Try the alternate public mirror when the index response is malformed.
@@ -180,23 +215,33 @@ async function fetchYcTargets(): Promise<IndianStartupTarget[]> {
   const links = [...html.matchAll(/href=["']\/companies\/([a-z0-9-]+)["']/gi)].map((match) => match[1]);
   const targets = new Map<string, IndianStartupTarget>();
 
-  for (const slug of links) {
-    if (!slug) continue;
-    const page = await fetchText(`https://www.ycombinator.com/companies/${encodeURIComponent(slug)}`, REQUEST_HEADERS, API_TIMEOUT_MS, MAX_COMPANY_PAGE_BYTES);
-    if (!page) continue;
+  const companyTargets = await mapWithConcurrency([...new Set(links.filter((slug): slug is string => Boolean(slug)))], 8, async (slug) => {
+    const page = await fetchYcCompanyPage(slug);
+    if (!page) return null;
     const company = safeText(page.match(/<h1[^>]*>\s*([^<]+)/i)?.[1], 180);
     const websiteUrl = page.match(/https?:\\?\/\\?\/[^\s"'<>]+/i)?.[0]?.replace(/\\\//g, "/");
-    const domain = sanitizeEmailDomain(websiteUrl);
-    if (!company || !domain || targets.has(domain)) continue;
-    targets.set(domain, {
+    const domain = sanitizeStartupDomain(websiteUrl);
+    if (!company) return null;
+    if (!domain) {
+      recordSkipSample(skipSamples, websiteUrl, "invalid domain format");
+      return null;
+    }
+    const ycFounders = extractYcFounderNames(page);
+    return {
       company,
       domain,
       location: "India",
       industry: "Technology",
       tags: ["Y Combinator"],
-      founders: [],
+      founders: (ycFounders.length > 0
+        ? ycFounders
+        : extractCompanyLeaders([{ html: page }]).map(({ name, role }) => ({ name, role, school: "" }))),
+      ycSlug: slug,
       source: "Y Combinator directory",
-    });
+    } satisfies IndianStartupTarget;
+  });
+  for (const target of companyTargets) {
+    if (target && !targets.has(target.domain)) targets.set(target.domain, target);
   }
   return [...targets.values()];
 }
@@ -335,7 +380,7 @@ async function hasGravatar(email: string) {
 
 async function verifyDomain(domain: string) {
   const [mxRecords, addresses] = await Promise.all([
-    dnsWithTimeout(() => resolveMx(domain), []),
+    resolveMxWithFallback(domain, () => withTimeout(resolveMx(domain), WEBSITE_TIMEOUT_MS, [])),
     dnsWithTimeout(() => resolve4(domain), []),
   ]);
   const validMxRecords = mxRecords.filter((record) => record.exchange && record.exchange !== ".");
@@ -350,12 +395,13 @@ function startupContact(person: StartupPerson, target: IndianStartupTarget, emai
   return {
     name: person.name,
     email,
+    bio: null,
     role: person.role,
     company: target.company,
     location: target.location || "India",
     school: person.school,
     interests: target.tags.slice(0, 8),
-    tags: ["India", "Startup", target.source, source, ...(source === "MX Pattern (Verified Domain)" ? ["Verify address before outreach"] : [])],
+    tags: ["India", "Startup", target.source, source, ...(source.includes("MX Pattern") ? ["Verify address before outreach"] : [])],
     skills: target.tags.slice(0, 8),
     industry: target.industry,
     source,
@@ -365,11 +411,11 @@ function startupContact(person: StartupPerson, target: IndianStartupTarget, emai
   };
 }
 
-async function discoverStartupContacts(target: IndianStartupTarget): Promise<{ contacts: ContactCandidate[]; mxVerified: boolean; provider: string }> {
+async function discoverStartupContacts(target: IndianStartupTarget): Promise<{ contacts: ContactCandidate[]; mxVerified: boolean; provider: string; skipReason?: string }> {
   const domain = sanitizeEmailDomain(target.domain);
-  if (!domain) return { contacts: [], mxVerified: false, provider: "Unknown" };
+  if (!domain) return { contacts: [], mxVerified: false, provider: "Unknown", skipReason: "invalid domain format" };
   const { valid, provider, addresses } = await verifyDomain(domain);
-  if (!valid) return { contacts: [], mxVerified: false, provider };
+  if (!valid) return { contacts: [], mxVerified: false, provider, skipReason: "MX error or no MX records" };
 
   const publicAddresses = addresses.filter(isPublicIPv4);
   let pages: string[] = [];
@@ -395,6 +441,7 @@ async function discoverStartupContacts(target: IndianStartupTarget): Promise<{ c
     leaderRole: "",
   }).map((contact) => ({
     ...contact,
+    bio: null,
     location: contact.location || target.location,
     interests: target.tags.slice(0, 8),
     tags: [...new Set(["India", "Startup", target.source, "Website (Publicly Listed)"])],
@@ -404,8 +451,18 @@ async function discoverStartupContacts(target: IndianStartupTarget): Promise<{ c
     provider,
   }));
 
-  const leaders = [...leadersByName.values()].slice(0, 3);
+  const ycFounders = target.ycSlug && contacts.length === 0
+    ? extractYcFounderNames(await fetchYcCompanyPage(target.ycSlug) ?? "")
+    : [];
+  const ycFounderNames = new Set(ycFounders.map(({ name }) => normalizedName(name)));
+  for (const founder of ycFounders) {
+    const key = normalizedName(founder.name);
+    if (key) leadersByName.set(key, { name: founder.name, role: "Founder", school: "" });
+  }
+
+  const leaders = [...leadersByName.values()].slice(0, 8);
   for (const person of leaders) {
+    const isYcFounder = ycFounderNames.has(normalizedName(person.name));
     const publicEmail = listedEmailForPerson(pages, person, domain);
     if (publicEmail) {
       contacts.push(startupContact(person, target, publicEmail, "Website (Publicly Listed)", provider));
@@ -418,21 +475,28 @@ async function discoverStartupContacts(target: IndianStartupTarget): Promise<{ c
     const avatarEmails = new Set(avatarChecks.flatMap((result) => result.status === "fulfilled" && result.value.found ? [result.value.email] : []));
     const chosen = candidates.find(({ email }) => avatarEmails.has(email)) ?? candidates.find(({ pattern }) => pattern === "first.last") ?? candidates[0];
     if (chosen) {
-      contacts.push(startupContact(person, target, chosen.email, "MX Pattern (Verified Domain)", provider));
+      contacts.push(startupContact(person, target, chosen.email, isYcFounder ? "YC Founder + MX Pattern" : "YC / MX Pattern", provider));
     }
   }
 
-  return { contacts, mxVerified: true, provider };
+  const skipReason = contacts.length > 0
+    ? undefined
+    : pages.length === 0
+      ? "HTTP error or no accessible company pages"
+      : "No public contacts or named leaders found";
+  return { contacts, mxVerified: true, provider, ...(skipReason ? { skipReason } : {}) };
 }
 
-async function fetchGitHubJson(url: string): Promise<unknown> {
+async function fetchGitHubJson(url: string, stats: GitHubDiscoveryStats): Promise<unknown> {
   const token = process.env.GITHUB_TOKEN?.trim();
   const text = await fetchText(url, {
     Accept: "application/vnd.github+json",
     "X-GitHub-Api-Version": "2022-11-28",
     "User-Agent": REQUEST_HEADERS["User-Agent"],
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  }, API_TIMEOUT_MS, MAX_GITHUB_BODY_BYTES);
+  }, API_TIMEOUT_MS, MAX_GITHUB_BODY_BYTES, MAX_RETRIES + 1, (status) => {
+    if (status === 403 || status === 429) stats.rateLimited = true;
+  });
   if (!text) return null;
   try {
     return JSON.parse(text) as unknown;
@@ -457,75 +521,79 @@ async function mapWithConcurrency<T, R>(values: readonly T[], concurrency: numbe
 
 async function discoverGitHubContacts(limit: number): Promise<ContactCandidate[]> {
   const token = process.env.GITHUB_TOKEN?.trim();
-  const pageCount = Math.min(10, Math.max(1, Math.ceil(limit / 100)));
-  const pages = await Promise.allSettled(Array.from({ length: pageCount }, async (_, index) => {
-    const url = new URL("/search/users", GITHUB_API);
-    url.searchParams.set("q", "location:India followers:>20");
-    url.searchParams.set("per_page", "100");
-    url.searchParams.set("page", String(index + 1));
-    const payload = await fetchGitHubJson(url.toString());
-    const record = payload && typeof payload === "object" ? payload as { items?: unknown } : {};
-    return Array.isArray(record.items) ? record.items : [];
-  }));
-  const logins = [...new Set(pages.flatMap((result) => result.status === "fulfilled" ? result.value : [])
-    .map((item) => (item as GitHubSearchUser)?.login)
-    .filter((login): login is string => typeof login === "string" && /^[a-z\d-]{1,39}$/i.test(login)))];
-  const maxUsers = Math.min(limit, token ? MAX_GITHUB_USERS_WITH_TOKEN : MAX_GITHUB_USERS_WITHOUT_TOKEN);
-  const selectedLogins = logins.slice(0, maxUsers);
-  const mxCache = new Map<string, Promise<{ valid: boolean; provider: string }>>();
+  const stats: GitHubDiscoveryStats = { usersFetched: 0, publicEmails: new Set<string>(), rateLimited: false };
+  try {
+    const pages = await mapWithConcurrency(buildGitHubIndiaSearches(), 5, async ({ query, page, perPage }) => {
+      const url = new URL("/search/users", GITHUB_API);
+      url.searchParams.set("q", query);
+      url.searchParams.set("per_page", String(perPage));
+      url.searchParams.set("page", String(page));
+      const payload = await fetchGitHubJson(url.toString(), stats);
+      const record = payload && typeof payload === "object" ? payload as { items?: unknown } : {};
+      return Array.isArray(record.items) ? record.items : [];
+    });
+    const logins = [...new Set(pages.flat()
+      .map((item) => (item as GitHubSearchUser)?.login)
+      .filter((login): login is string => typeof login === "string" && /^[a-z\d-]{1,39}$/i.test(login)))];
+    const maxUsers = Math.min(limit, token ? MAX_GITHUB_USERS_WITH_TOKEN : MAX_GITHUB_USERS_WITHOUT_TOKEN);
+    const selectedLogins = logins.slice(0, maxUsers);
+    const mxCache = new Map<string, Promise<{ valid: boolean; provider: string }>>();
 
-  return mapWithConcurrency(selectedLogins, 8, async (login) => {
-    const encodedLogin = encodeURIComponent(login);
-    const [profileValue, eventsValue] = await Promise.all([
-      fetchGitHubJson(`${GITHUB_API}/users/${encodedLogin}`),
-      fetchGitHubJson(`${GITHUB_API}/users/${encodedLogin}/events/public?per_page=20`),
-    ]);
-    if (!profileValue || typeof profileValue !== "object") return [];
-    const profile = profileValue as { email?: unknown; name?: string | null; login?: string };
-    const publicEmails = new Set<string>();
-    if (isPublicGitHubEmail(profile.email)) publicEmails.add(String(profile.email).trim().toLowerCase());
-    for (const email of extractGitHubCommitEmails(eventsValue, { name: profile.name, login: profile.login ?? login })) {
-      if (isPublicGitHubEmail(email)) publicEmails.add(email);
-    }
+    const groups = await mapWithConcurrency(selectedLogins, 8, async (login) => {
+      const encodedLogin = encodeURIComponent(login);
+      const [profileValue, eventsValue] = await Promise.all([
+        fetchGitHubJson(`${GITHUB_API}/users/${encodedLogin}`, stats),
+        fetchGitHubJson(`${GITHUB_API}/users/${encodedLogin}/events/public?per_page=20`, stats),
+      ]);
+      if (!profileValue || typeof profileValue !== "object") return [];
+      stats.usersFetched++;
+      const profile = profileValue as { email?: unknown; name?: string | null; login?: string };
+      const publicEmails = new Set(extractGitHubIngestionEmails(profileValue, eventsValue, profile.login ?? login));
+      for (const email of publicEmails) stats.publicEmails.add(email);
 
-    const validEmails: Array<{ email: string; provider: string }> = [];
-    for (const email of publicEmails) {
-      const emailDomain = sanitizeEmailDomain(email.split("@")[1]);
-      if (!emailDomain || personalEmailDomains.has(emailDomain)) continue;
-      let lookup = mxCache.get(emailDomain);
-      if (!lookup) {
-        lookup = dnsWithTimeout(() => resolveMx(emailDomain).then((records) => {
-          const validRecords = records.filter(({ exchange }) => exchange && exchange !== ".");
-          return validRecords.length > 0 ? [{ valid: true, provider: detectMxProvider(validRecords.map(({ exchange }) => exchange)) }] : [];
-        }), []).then((records) => records[0] ?? { valid: false, provider: "Unknown" });
-        mxCache.set(emailDomain, lookup);
+      const validEmails = (await Promise.all([...publicEmails].map(async (email) => {
+        const emailDomain = sanitizeEmailDomain(email.split("@")[1]);
+        if (!emailDomain) return null;
+        let lookup = mxCache.get(emailDomain);
+        if (!lookup) {
+          lookup = resolveMxWithFallback(emailDomain, () => withTimeout(resolveMx(emailDomain), WEBSITE_TIMEOUT_MS, [])).then((records) => {
+            const validRecords = records.filter(({ exchange }) => exchange && exchange !== ".");
+            return validRecords.length > 0 ? [{ valid: true, provider: detectMxProvider(validRecords.map(({ exchange }) => exchange)) }] : [];
+          }).then((records) => records[0] ?? { valid: false, provider: "Unknown" });
+          mxCache.set(emailDomain, lookup);
+        }
+        const mx = await lookup;
+        return mx.valid ? { email, provider: mx.provider } : null;
+      }))).filter((candidate): candidate is { email: string; provider: string } => candidate !== null);
+
+      const contacts: ContactCandidate[] = [];
+      for (const candidate of validEmails) {
+        const contact = normalizeGitHubProfileContact(profileValue, candidate.email);
+        if (!contact) continue;
+        contacts.push({
+          name: contact.name,
+          email: contact.email,
+          bio: contact.bio,
+          role: contact.role,
+          company: contact.company,
+          location: contact.location,
+          school: "",
+          interests: contact.skills,
+          tags: ["India", "GitHub public profile", "MX domain checked"],
+          skills: contact.skills,
+          industry: "Technology",
+          source: "GitHub (Public Email)",
+          mxValid: true,
+          domain: candidate.email.split("@")[1] ?? "",
+          provider: candidate.provider,
+        } satisfies ContactCandidate);
       }
-      const mx = await lookup;
-      if (mx.valid) validEmails.push({ email, provider: mx.provider });
-    }
-
-    for (const candidate of validEmails) {
-      const contact = normalizeGitHubProfileContact(profileValue, candidate.email);
-      if (!contact) continue;
-      return [{
-        name: contact.name,
-        email: contact.email,
-        role: contact.role,
-        company: contact.company,
-        location: contact.location,
-        school: "",
-        interests: ["software engineering", "technology"],
-        tags: ["India", "GitHub public profile", "MX domain checked"],
-        skills: [],
-        industry: "Technology",
-        source: "GitHub (Public Email)",
-        mxValid: true,
-        domain: candidate.email.split("@")[1] ?? "",
-        provider: candidate.provider,
-      } satisfies ContactCandidate];
-    }
-    return [];
-  }).then((groups) => groups.flat());
+      return contacts;
+    });
+    return groups.flat();
+  } finally {
+    console.log(`GitHub India: fetched ${stats.usersFetched} users, found ${stats.publicEmails.size} public emails (rate-limited: ${stats.rateLimited})`);
+  }
 }
 
 function mergeContactCandidates(candidates: ContactCandidate[]) {
@@ -533,7 +601,10 @@ function mergeContactCandidates(candidates: ContactCandidate[]) {
   for (const candidate of candidates) {
     const email = normalizeIngestionEmail(candidate.email);
     const domain = sanitizeEmailDomain(candidate.domain || email.split("@")[1]);
-    if (!domain || !isPublicProfessionalEmail(email) || !candidate.mxValid) continue;
+    const publicEmail = candidate.source.startsWith("GitHub")
+      ? isIngestionPublicEmail(email)
+      : isPublicProfessionalEmail(email);
+    if (!domain || !publicEmail || !candidate.mxValid) continue;
     const current = unique.get(email);
     if (!current) {
       unique.set(email, { ...candidate, email, domain });
@@ -541,6 +612,7 @@ function mergeContactCandidates(candidates: ContactCandidate[]) {
     }
     unique.set(email, {
       ...current,
+      bio: current.bio ?? candidate.bio,
       tags: [...new Set([...current.tags, ...candidate.tags])].slice(0, 12),
       interests: [...new Set([...current.interests, ...candidate.interests])].slice(0, 12),
     });
@@ -560,6 +632,7 @@ async function saveGlobalContacts(prisma: PrismaClient, candidates: ContactCandi
         where: { id: existing.id },
         data: {
           name: contact.name,
+          ...(contact.bio ? { bio: contact.bio } : {}),
           role: contact.role,
           company: contact.company,
           location: contact.location,
@@ -577,6 +650,7 @@ async function saveGlobalContacts(prisma: PrismaClient, candidates: ContactCandi
         data: {
           name: contact.name,
           email: contact.email,
+          ...(contact.bio ? { bio: contact.bio } : {}),
           role: contact.role,
           company: contact.company,
           location: contact.location,
@@ -596,10 +670,14 @@ async function saveGlobalContacts(prisma: PrismaClient, candidates: ContactCandi
 }
 
 function printSummary(input: { requestedLimit: number; startupsProcessed: number; candidatesProcessed: number; skippedInvalidCount: number; saved: ContactCandidate[]; mxVerifiedContacts: number; providerCounts: Map<string, number>; removedDemoCount: number }) {
+  const githubSavedCount = input.saved.filter(({ source }) => source.startsWith("GitHub")).length;
+  const startupSavedCount = input.saved.length - githubSavedCount;
   console.log("\nIndian startup ingestion summary");
   console.log(`  Requested contact limit: ${input.requestedLimit}`);
   console.log(`  Startup domains processed: ${input.startupsProcessed}`);
   console.log(`  Contact candidates processed: ${input.candidatesProcessed}`);
+  console.log(`  Startup-domain contacts saved or updated: ${startupSavedCount}`);
+  console.log(`  GitHub India contacts saved or updated: ${githubSavedCount}`);
   console.log(`  Contacts saved or updated: ${input.saved.length}`);
   console.log(`  MX-verified contacts: ${input.mxVerifiedContacts}`);
   console.log(`  Skipped/invalid/duplicate domains or contacts: ${input.skippedInvalidCount}`);
@@ -629,6 +707,7 @@ async function main() {
   let candidatesProcessed = 0;
   let skippedInvalidCount = 0;
   let saved: ContactCandidate[] = [];
+  const skipSamples: string[] = [];
 
   try {
     const cleanup = await prisma.contact.deleteMany({
@@ -642,7 +721,7 @@ async function main() {
     console.log(`Removed ${removedDemoCount} unused global @example.com demo contacts.`);
 
     const [ycResult, githubResult] = await Promise.allSettled([
-      fetchYcTargets(),
+      fetchYcTargets(skipSamples),
       discoverGitHubContacts(limit),
     ]);
     const ycTargets = ycResult.status === "fulfilled" ? ycResult.value : [];
@@ -653,21 +732,33 @@ async function main() {
     console.log(`Loaded ${ycTargets.length} Y Combinator India targets and ${curatedStartups.length} curated startup records.`);
 
     const targetCount = Math.min(targets.length, limit);
-    const startupResults = await mapWithConcurrency(targets.slice(0, targetCount), 6, discoverStartupContacts);
+    const startupResults = await mapWithConcurrency(targets.slice(0, targetCount), 8, discoverStartupContacts);
+    startupResults.forEach((result, index) => {
+      if (result.skipReason) recordSkipSample(skipSamples, targets[index]?.domain, result.skipReason);
+    });
+    if (skipSamples.length > 0) {
+      console.warn("Sample skipped domains (up to 3):");
+      for (const sample of skipSamples) console.warn(`  - ${sample}`);
+    } else {
+      console.log("No skipped-domain samples to report.");
+    }
     startupsProcessed = startupResults.length;
     mxVerifiedStartupCount = startupResults.filter(({ mxVerified }) => mxVerified).length;
     const startupContacts = startupResults.flatMap(({ contacts }) => contacts);
     const rawCandidates = [...startupContacts, ...githubContacts];
     candidatesProcessed = rawCandidates.length;
     const candidates = mergeContactCandidates(rawCandidates);
-    saved = await saveGlobalContacts(prisma, candidates, limit);
+    const startupCandidates = candidates.filter(({ source }) => !source.startsWith("GitHub"));
+    const githubCandidates = candidates.filter(({ source }) => source.startsWith("GitHub"));
+    const limitedCandidates = interleaveIngestionContacts(startupCandidates, githubCandidates, limit);
+    saved = await saveGlobalContacts(prisma, limitedCandidates, limit);
     for (const contact of saved) {
       providerCounts.set(contact.provider, (providerCounts.get(contact.provider) ?? 0) + 1);
     }
     skippedInvalidCount = startupResults.filter(({ contacts }) => contacts.length === 0).length
       + (rawCandidates.length - candidates.length)
       + (candidates.length - saved.length);
-    console.log(`Verified MX for ${mxVerifiedStartupCount} startup domains and found ${candidates.length} unique candidate contacts.`);
+    console.log(`Verified MX for ${mxVerifiedStartupCount} startup domains and found ${candidates.length} unique candidate contacts (${startupCandidates.length} startup-domain, ${githubCandidates.length} GitHub India).`);
   } finally {
     await prisma.$disconnect();
     printSummary({
