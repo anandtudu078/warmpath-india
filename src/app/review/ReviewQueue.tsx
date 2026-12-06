@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, useSyncExternalStore, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarClock, Check, Clock3, ExternalLink, Send, Settings2, Sparkles, X } from "lucide-react";
 import { getContactMonogram } from "@/lib/contact-preview";
@@ -40,6 +40,10 @@ const toneOptions = [
   { tone: "shorter", label: "Shorter" },
   { tone: "builder", label: "Builder-to-Builder" },
 ] as const;
+
+const subscribeToMount = () => () => {};
+const getMountedSnapshot = () => true;
+const getServerMountedSnapshot = () => false;
 
 export function ReviewQueue({ drafts, hasResume, smtpEmail: initialSmtpEmail, hasSmtpPassword: initialHasSmtpPassword, initialSendingSetupOpen }: {
   drafts: ReviewDraft[];
@@ -295,6 +299,14 @@ function formatHour(hour: number, nextDay = false) {
   return `${displayHour}:00 ${suffix}${nextDay ? " (next day)" : ""}`;
 }
 
+function formatTimestamp(value: string, mounted: boolean) {
+  return new Intl.DateTimeFormat(mounted ? undefined : "en-US", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    ...(mounted ? {} : { timeZone: "UTC" }),
+  }).format(new Date(value));
+}
+
 function ConfidenceRing({ score }: { score: number }) {
   const radius = 23;
   const circumference = 2 * Math.PI * radius;
@@ -330,6 +342,7 @@ function DraftCard({
   onOpenSendingSetup: () => void;
   onChanged: () => void;
 }) {
+  const mounted = useSyncExternalStore(subscribeToMount, getMountedSnapshot, getServerMountedSnapshot);
   const [recipientEmail, setRecipientEmail] = useState(draft.recipientEmail);
   const [subject, setSubject] = useState(draft.subject);
   const [body, setBody] = useState(draft.body);
@@ -420,7 +433,7 @@ function DraftCard({
         return;
       }
 
-      setNotice(`Scheduled for ${new Date(result.scheduledAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}.`);
+      setNotice(`Scheduled for ${formatTimestamp(result.scheduledAt, true)}.`);
       onChanged();
     } catch {
       setError("A network issue interrupted scheduling.");
@@ -514,7 +527,7 @@ function DraftCard({
             <p className="mt-1 text-xs text-slate-400">{draft.contact.location} · {draft.contact.school}</p>
           </div>
         </div>
-        {draft.scheduledAt && <p className="inline-flex items-center gap-1.5 text-xs font-medium text-sky-800"><Clock3 size={14} />{new Date(draft.scheduledAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</p>}
+        {draft.scheduledAt && <time dateTime={draft.scheduledAt} suppressHydrationWarning className="inline-flex items-center gap-1.5 text-xs font-medium text-sky-800"><Clock3 size={14} />{formatTimestamp(draft.scheduledAt, mounted)}</time>}
       </div>
 
       <p className="review-match-reason mt-4 rounded-2xl bg-emerald-50/80 px-4 py-3 text-sm leading-6 text-emerald-950">{draft.matchReason}</p>

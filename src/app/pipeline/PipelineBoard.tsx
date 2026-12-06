@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarDays, Check, Clock3, Download, MessageCircle, Save, X } from "lucide-react";
 import { createGoogleCalendarUrl, createIcsCalendarEvent } from "@/lib/calendar-links";
@@ -31,19 +31,28 @@ const stages: { status: PipelineStatus; title: string; description: string }[] =
   { status: "MEETING_BOOKED", title: "Meeting Booked", description: "Make the most of your chat" },
 ];
 
+const subscribeToMount = () => () => {};
+const getMountedSnapshot = () => true;
+const getServerMountedSnapshot = () => false;
+
 function toLocalDateTimeValue(value: string | null) {
   const date = value ? new Date(value) : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
   const pad = (part: number) => String(part).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-function formatDate(value: string | null) {
+function formatDate(value: string | null, mounted: boolean) {
   if (!value) return null;
-  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+  return new Intl.DateTimeFormat(mounted ? undefined : "en-US", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    ...(mounted ? {} : { timeZone: "UTC" }),
+  }).format(new Date(value));
 }
 
 function PipelineCard({ draft }: { draft: PipelineDraft }) {
   const router = useRouter();
+  const mounted = useSyncExternalStore(subscribeToMount, getMountedSnapshot, getServerMountedSnapshot);
   const [title, setTitle] = useState(draft.meetingNote?.title ?? "");
   const [notes, setNotes] = useState(draft.meetingNote?.notes ?? "");
   const [meetingAt, setMeetingAt] = useState("");
@@ -151,7 +160,7 @@ function PipelineCard({ draft }: { draft: PipelineDraft }) {
           <span className="mt-1 block text-sm text-slate-600">{draft.contact.role} · {draft.contact.company}</span>
           <span className="mt-1 block truncate text-xs text-slate-500">{draft.contact.email} · {draft.contact.location}</span>
         </button>
-        {activityDate && <span className="inline-flex shrink-0 items-center gap-1 text-xs text-slate-500"><Clock3 size={13} />{formatDate(activityDate)}</span>}
+        {activityDate && <time dateTime={activityDate} suppressHydrationWarning className="inline-flex shrink-0 items-center gap-1 text-xs text-slate-500"><Clock3 size={13} />{formatDate(activityDate, mounted)}</time>}
       </div>
 
       <div className="mt-5 grid grid-cols-4 gap-1" role="group" aria-label={`${draft.contact.name} relationship journey`} aria-busy={isUpdating}>
