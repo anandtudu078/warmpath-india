@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { Check, Download, LoaderCircle, ShieldCheck, Trash2, X } from "lucide-react";
@@ -97,6 +97,7 @@ export function AccountSettingsDialog({
   const [account, setAccount] = useState<AccountSettings>(emptyAccount);
   const [security, setSecurity] = useState<SecurityStatus | null>(null);
   const [pastChats, setPastChats] = useState<PastChat[]>([]);
+  const [pastChatsLoaded, setPastChatsLoaded] = useState(false);
   const [pastChatName, setPastChatName] = useState("");
   const [pastChatEmail, setPastChatEmail] = useState("");
   const [confirmation, setConfirmation] = useState("");
@@ -109,10 +110,15 @@ export function AccountSettingsDialog({
   const [showDelete, setShowDelete] = useState(false);
   const [guide, setGuide] = useState<"walkthrough" | "introduction" | null>(null);
   const [guideStep, setGuideStep] = useState(0);
+  const settingsLoadIdentity = useRef("");
 
   useEffect(() => {
-    if (!isOpen) return;
+    const loadIdentity = loginEmail || "signed-in-account";
+    if (!isOpen || settingsLoadIdentity.current === loadIdentity) return;
+    settingsLoadIdentity.current = loadIdentity;
     const controller = new AbortController();
+    let active = true;
+    const timeout = window.setTimeout(() => controller.abort(), 5_000);
     const cachedSettings = readLocalSettings(loginEmail);
     const initialAccount: AccountSettings = {
       name: initialName,
@@ -127,25 +133,21 @@ export function AccountSettingsDialog({
       : "The account database is unavailable. Settings can be edited in this tab, but browser storage is disabled.";
 
     async function loadSettings() {
-      const responses = await Promise.allSettled([
-        fetch("/api/settings", { signal: controller.signal }),
-        fetch("/api/settings/export/status", { signal: controller.signal }),
-        fetch("/api/settings/past-chats", { signal: controller.signal }),
-      ]);
-      if (controller.signal.aborted) return;
       setAccount(fallbackAccount);
       setSecurity(null);
       setExportedAt(fallbackAccount.preferences.lastExportAt);
       setError("");
       setNotice("");
 
-      const settingsFetch = responses[0];
-      if (settingsFetch.status === "rejected") {
-        setNotice(offlineNotice);
+      let settingsResponse: Response;
+      try {
+        settingsResponse = await fetch("/api/settings", { signal: controller.signal });
+      } catch {
+        if (active) setNotice(offlineNotice);
         return;
       }
+      if (!active) return;
 
-      const settingsResponse = settingsFetch.value;
       const settingsResult = await responseJson<{ account?: AccountSettings; security?: SecurityStatus; error?: string }>(settingsResponse);
       if (!settingsResponse.ok || !settingsResult?.account || !settingsResult.security) {
         if (settingsResponse.status >= 500) {
@@ -157,16 +159,6 @@ export function AccountSettingsDialog({
       }
 
       setSecurity(settingsResult.security);
-      const statusFetch = responses[1];
-      if (statusFetch.status === "fulfilled" && statusFetch.value.ok) {
-        const statusResult = await responseJson<{ lastExportAt?: string | null }>(statusFetch.value);
-        setExportedAt(statusResult?.lastExportAt ?? null);
-      }
-      const chatsFetch = responses[2];
-      if (chatsFetch.status === "fulfilled" && chatsFetch.value.ok) {
-        const chatsResult = await responseJson<{ chats?: PastChat[] }>(chatsFetch.value);
-        setPastChats(chatsResult?.chats ?? []);
-      }
 
       if (cachedSettings?.pendingSync) {
         setAccount(cachedSettings.account);
@@ -201,7 +193,11 @@ export function AccountSettingsDialog({
     }
 
     void loadSettings();
-    return () => controller.abort();
+    return () => {
+      active = false;
+      window.clearTimeout(timeout);
+      controller.abort();
+    };
   }, [isOpen, initialName, initialEmail, loginEmail, onAccountUpdated]);
 
   const closeSettings = useCallback(() => {
@@ -258,6 +254,7 @@ export function AccountSettingsDialog({
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(patch),
+        signal: AbortSignal.timeout(5_000),
       });
       const result = await responseJson<{ account?: AccountSettings; updatedDrafts?: number; error?: string }>(response);
       if (!response.ok) {
@@ -286,13 +283,15 @@ export function AccountSettingsDialog({
   }
 
   async function loadPastChats() {
-    setShowPastChats((current) => !current);
-    if (pastChats.length > 0) return;
+    const shouldOpen = !showPastChats;
+    setShowPastChats(shouldOpen);
+    if (!shouldOpen || pastChatsLoaded) return;
     try {
-      const response = await fetch("/api/settings/past-chats");
+      const response = await fetch("/api/settings/past-chats", { signal: AbortSignal.timeout(5_000) });
       const result = await response.json() as { chats?: PastChat[]; error?: string };
       if (!response.ok) throw new Error(result.error ?? "Past chats could not be loaded.");
       setPastChats(result.chats ?? []);
+      setPastChatsLoaded(true);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Past chats could not be loaded.");
     }
@@ -307,6 +306,7 @@ export function AccountSettingsDialog({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name: pastChatName, email: pastChatEmail }),
+        signal: AbortSignal.timeout(5_000),
       });
       const result = await response.json() as { chat?: PastChat; error?: string };
       if (!response.ok || !result.chat) throw new Error(result.error ?? "Past chat could not be saved.");
@@ -328,6 +328,7 @@ export function AccountSettingsDialog({
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id }),
+        signal: AbortSignal.timeout(5_000),
       });
       const result = await response.json() as { error?: string };
       if (!response.ok) throw new Error(result.error ?? "Past chat could not be removed.");
@@ -344,7 +345,7 @@ export function AccountSettingsDialog({
     setBusy("status");
     setError("");
     try {
-      const response = await fetch("/api/settings/export/status", { cache: "no-store" });
+      const response = await fetch("/api/settings/export/status", { cache: "no-store", signal: AbortSignal.timeout(5_000) });
       const result = await response.json() as { lastExportAt?: string | null; error?: string };
       if (!response.ok) throw new Error(result.error ?? "Export status could not be checked.");
       setExportedAt(result.lastExportAt ?? null);
@@ -360,7 +361,7 @@ export function AccountSettingsDialog({
     setBusy("export");
     setError("");
     try {
-      const response = await fetch("/api/settings/export", { cache: "no-store" });
+      const response = await fetch("/api/settings/export", { cache: "no-store", signal: AbortSignal.timeout(5_000) });
       const result = await response.json() as Record<string, unknown> & { error?: string; generatedAt?: string };
       if (!response.ok || !result.generatedAt) throw new Error(result.error ?? "Your data export could not be prepared.");
       let emailTemplate = null;
