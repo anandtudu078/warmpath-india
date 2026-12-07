@@ -1,7 +1,8 @@
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
-import { dispatchDraft, DraftDispatchError } from "@/lib/gmail-dispatch";
+import { dispatchDraft } from "@/lib/gmail-dispatch";
+import { DraftDispatchError } from "@/lib/draft-dispatch-error";
 import { isAllowedOutreachRecipient, isOutreachMode } from "@/lib/outreach-mode";
 import { prisma } from "@/lib/prisma";
 
@@ -73,7 +74,12 @@ export async function POST(request: Request, context: RouteContext) {
     return NextResponse.json({ sent: true, threadId: result.threadId });
   } catch (error) {
     if (error instanceof DraftDispatchError) {
-      return NextResponse.json({ error: error.message }, { status: error.status });
+      return NextResponse.json({
+        error: error.message,
+        ...(error.recoveryAction === "provider-send-failed" ? {
+          recovery: { openInGmail: true, simulateTest: edits.mode === "test" },
+        } : {}),
+      }, { status: error.status });
     }
 
     console.error("Immediate email dispatch failed.", error);

@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
-import { DraftDispatchError, dispatchDraft } from "@/lib/gmail-dispatch";
+import { dispatchDraft } from "@/lib/gmail-dispatch";
+import { DraftDispatchError } from "@/lib/draft-dispatch-error";
 import { prisma } from "@/lib/prisma";
 
 function hasValidSecret(request: Request, secret: string) {

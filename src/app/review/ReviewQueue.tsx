@@ -517,10 +517,21 @@ function DraftCard({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(editedDraft),
       });
-      const result = await response.json() as { error?: string };
+      const result = await response.json().catch(() => null) as {
+        error?: string;
+        sent?: boolean;
+        recovery?: { openInGmail?: boolean; simulateTest?: boolean };
+      } | null;
 
-      if (!response.ok) {
-        setError(result.error ?? "This email could not be sent.");
+      if (!response.ok || !result?.sent) {
+        const recoveryGuidance = result?.recovery?.openInGmail
+          ? result.recovery.simulateTest
+            ? " Use Open Test in Gmail to review and send it yourself, or Simulate Test Send to record no delivery."
+            : " Use Open Contact in Gmail to review and send it manually."
+          : response.status >= 500
+            ? " Use Open in Gmail to send manually, or Simulate Test Send in Test Mode."
+            : "";
+        setError(`${result?.error ?? "This email could not be sent."}${recoveryGuidance}`);
         return;
       }
 

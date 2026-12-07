@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { isFollowUpParentDispatchable } from "@/lib/follow-up-sequence";
 import { isAllowedDispatchRecipient } from "@/lib/outreach-mode";
 import { decryptToken, encryptToken } from "@/lib/token-encryption";
+import { DraftDispatchError, normalizeProviderDispatchError } from "@/lib/draft-dispatch-error";
 
 type DraftEdits = {
   recipientEmail: string;
@@ -21,12 +22,6 @@ type DispatchOptions = {
   edits?: DraftEdits;
   dueOnly?: boolean;
 };
-
-export class DraftDispatchError extends Error {
-  constructor(message: string, public readonly status: number) {
-    super(message);
-  }
-}
 
 function wrapBase64(value: string) {
   return value.match(/.{1,76}/g)?.join("\r\n") ?? "";
@@ -275,13 +270,15 @@ export async function dispatchDraft({ draftId, userId, edits, dueOnly = false }:
       threadId = sentMessage.data.threadId ?? null;
     }
   } catch (error) {
-    await prisma.emailDraft.updateMany({
-      where: { id: draft.id, status: "SENDING" },
-      data: { status: draftBeforeClaim.status },
-    });
-    throw error instanceof DraftDispatchError
-      ? error
-      : new DraftDispatchError("Email could not be sent. Check your Sending Setup or Google connection and try again.", 502);
+    try {
+      await prisma.emailDraft.updateMany({
+        where: { id: draft.id, status: "SENDING" },
+        data: { status: draftBeforeClaim.status },
+      });
+    } catch {
+      console.error("Could not restore draft status after a provider send failure.");
+    }
+    throw normalizeProviderDispatchError(error);
   }
 
   await prisma.emailDraft.update({

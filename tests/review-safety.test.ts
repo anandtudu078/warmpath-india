@@ -6,6 +6,21 @@ import { isAllowedDispatchRecipient, isAllowedOutreachRecipient } from "../src/l
 import { parseProfileTraits } from "../src/lib/profile-traits";
 import { groupReviewDrafts } from "../src/lib/review-queue";
 import { isOwnTestRecipient } from "../src/lib/safe-test-recipient";
+import { DraftDispatchError, normalizeProviderDispatchError } from "../src/lib/draft-dispatch-error";
+
+test("provider send failures become actionable 400 errors instead of upstream failures", () => {
+  const missingScope = normalizeProviderDispatchError(Object.assign(new Error("insufficient authentication scopes"), { code: 403 }));
+  assert.equal(missingScope.status, 400);
+  assert.equal(missingScope.recoveryAction, "provider-send-failed");
+  assert.match(missingScope.message, /check Sent before retrying/i);
+
+  const expiredCredentials = normalizeProviderDispatchError(new DraftDispatchError("Reconnect Google.", 503));
+  assert.equal(expiredCredentials.status, 400);
+  assert.equal(expiredCredentials.recoveryAction, "provider-send-failed");
+
+  const invalidRecipient = new DraftDispatchError("Invalid recipient.", 400);
+  assert.equal(normalizeProviderDispatchError(invalidRecipient), invalidRecipient);
+});
 
 test("test email delivery only accepts the signed-in user's own address", () => {
   assert.equal(isOwnTestRecipient(" Person@Example.com ", "person@example.com"), true);
