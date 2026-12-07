@@ -169,7 +169,7 @@ function PipelineCard({ draft, detailsOpen, onOpenDetails, onCloseDetails, calen
         {activityDate && <time dateTime={activityDate} suppressHydrationWarning className="inline-flex shrink-0 items-center gap-1 text-xs text-slate-500"><Clock3 size={13} />{formatDate(activityDate, mounted)}</time>}
       </div>
 
-      <div className="mt-5 grid grid-cols-4 gap-1" role="group" aria-label={`${draft.contact.name} relationship journey`} aria-busy={isUpdating}>
+      <div className="mt-5 grid grid-cols-2 gap-1 lg:grid-cols-4" role="group" aria-label={`${draft.contact.name} relationship journey`} aria-busy={isUpdating}>
         {stages.map((stage, index) => {
           const current = index === activeStage;
           const completed = index < activeStage;
@@ -184,7 +184,7 @@ function PipelineCard({ draft, detailsOpen, onOpenDetails, onCloseDetails, calen
         })}
       </div>
 
-      <div className="mt-3 flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
+      <div className="mt-3 flex flex-col items-start gap-3 border-t border-slate-100 pt-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="line-clamp-2 text-xs leading-5 text-slate-500">{draft.matchReason}</p>
         <button type="button" onClick={() => onOpenDetails(draft.id)} className="shrink-0 rounded-full bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-emerald-50 hover:text-emerald-900">Details & notes</button>
       </div>

@@ -36,7 +36,7 @@ async function OnboardingContent() {
   return (
     <div className="min-h-screen">
       <AppHeader isSignedIn={Boolean(session?.user)} />
-      <main className="mx-auto max-w-7xl px-6 py-10 sm:px-10 lg:px-12 lg:py-14">
+      <main className="mx-auto w-full min-w-0 max-w-7xl px-4 py-8 sm:px-8 sm:py-10 lg:px-12 lg:py-14">
         {session?.user && profileResult.databaseUnavailable && <DatabaseStatusNotice />}
         <Link href="/" className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-emerald-900">
           <ArrowLeft size={16} /> Back home

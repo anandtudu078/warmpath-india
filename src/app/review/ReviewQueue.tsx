@@ -719,7 +719,7 @@ function DraftCard({
             </div>
           </section>
 
-          <section className="review-mobile-inbox md:hidden" aria-label="Founder Inbox Simulator">
+          <section className="review-mobile-inbox mx-auto w-full max-w-sm lg:hidden" aria-label="Founder Inbox Simulator">
             <div className="flex items-center justify-between gap-3">
               <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Founder Inbox Simulator</h3>
               <span className="text-[10px] font-medium text-emerald-800">Mobile preview</span>

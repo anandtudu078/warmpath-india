@@ -31,7 +31,7 @@ async function ReviewContent({ openSendingSetup, generatedCount, excludedCount }
     return (
       <div className="min-h-screen">
         <AppHeader isSignedIn={false} />
-        <main className="mx-auto max-w-3xl px-6 py-20 text-center sm:px-10">
+        <main className="mx-auto w-full min-w-0 max-w-3xl px-4 py-16 text-center sm:px-8 sm:py-20">
           <section className="rounded-3xl border border-slate-200 bg-white p-10 shadow-sm">
             <h1 className="text-3xl font-semibold tracking-tight text-slate-950">Your drafts are waiting.</h1>
             <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-slate-600">Sign in to review, edit, schedule, or send your outreach.</p>
@@ -144,7 +144,7 @@ async function ReviewContent({ openSendingSetup, generatedCount, excludedCount }
         senderEmail={senderEmail}
         unsentDraftCount={queueDrafts.length}
       />
-      <main className="mx-auto max-w-6xl px-6 py-12 sm:px-10 lg:px-12 lg:py-16">
+      <main className="mx-auto w-full min-w-0 max-w-6xl px-4 py-8 sm:px-8 sm:py-12 lg:px-12 lg:py-16">
         <Link href="/contacts" className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-emerald-900">
           <ArrowLeft size={16} /> Back to connections
         </Link>

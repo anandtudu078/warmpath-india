@@ -69,8 +69,8 @@ export function OutreachOverview({
       )}
       {usingLocalProfile && <p role="status" className="mb-4 rounded-2xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">Saved locally for this session. Your profile signals are being used for matching in this browser.</p>}
       <section className="mb-8 space-y-4" aria-label="Outreach progress and summary">
-        <nav className="overflow-x-auto pb-1" aria-label="Outreach progress">
-          <ol className="flex min-w-[760px] gap-3 md:min-w-0">
+        <nav aria-label="Outreach progress">
+          <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {steps.map((step, index) => (
               <li key={step.title} className="min-w-0 flex-1">
                 <Link

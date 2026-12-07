@@ -32,7 +32,7 @@ async function ProfileContent() {
   return (
     <div className="min-h-screen">
       <AppHeader isSignedIn={Boolean(session?.user)} />
-      <main className="mx-auto max-w-7xl px-6 py-12 sm:px-10 lg:px-12 lg:py-16">
+      <main className="mx-auto w-full min-w-0 max-w-7xl px-4 py-8 sm:px-8 sm:py-12 lg:px-12 lg:py-16">
         <Link href="/contacts" className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-emerald-900">
           <ArrowLeft size={16} /> Back to connections
         </Link>

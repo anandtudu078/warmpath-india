@@ -255,7 +255,7 @@ export function HeaderActions({ templateContacts = [], senderName = "", senderEm
 
   return (
     <>
-      <div className="flex shrink-0 items-center gap-1 sm:gap-2" aria-label="Account actions">
+      <div className="header-actions flex shrink-0 items-center gap-1 sm:gap-2" aria-label="Account actions">
         <button
           ref={notificationButtonRef}
           type="button"
@@ -274,14 +274,15 @@ export function HeaderActions({ templateContacts = [], senderName = "", senderEm
           ref={settingsButtonRef}
           type="button"
           onClick={() => togglePopover("profile")}
-          className={`${actionClassName} max-w-36 truncate px-3 sm:max-w-52 sm:px-4`}
+          className={`${actionClassName} header-profile-trigger max-w-36 truncate px-3 sm:max-w-52 sm:px-4`}
           title={savedAccount?.name || displayName || "Account"}
           aria-label={`Open profile menu for ${savedAccount?.name || displayName || "your account"}`}
           aria-haspopup="menu"
           aria-expanded={popover === "profile"}
           aria-controls="header-settings-menu"
         >
-          <span className="truncate">{savedAccount?.name || displayName || "Account"}</span>
+          <Settings className="header-account-icon" size={16} aria-hidden="true" />
+          <span className="header-account-name truncate">{savedAccount?.name || displayName || "Account"}</span>
         </button>
         <ThemeToggle />
       </div>

@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { Sprout } from "lucide-react";
+import { Menu, Sprout, X } from "lucide-react";
+import { useEffect, useState } from "react";
 import { AuthControl } from "@/components/AuthControl";
 import { HeaderActions, type TemplatePreviewContact } from "@/components/HeaderActions";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -25,13 +26,26 @@ export function AppHeader({
 } = {}) {
   const pathname = usePathname();
   const { data: session, status } = useSession();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const isSignedIn = status === "loading" ? initialIsSignedIn : Boolean(session?.user);
   const isLandingPage = pathname === "/";
   const showAppActions = isSignedIn && appRoutes.has(pathname);
   const storyActive = pathname === "/onboarding" || pathname === "/profile";
   const connectionsActive = pathname === "/contacts";
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") setMobileMenuOpen(false);
+    }
+
+    document.addEventListener("keydown", closeOnEscape);
+    return () => document.removeEventListener("keydown", closeOnEscape);
+  }, [mobileMenuOpen]);
+
   return (
-    <header className={`app-header-surface ${isLandingPage ? "landing-header" : ""}`}>
+    <header className={`app-header-surface relative ${isLandingPage ? "landing-header" : ""}`}>
       <div className="landing-header-inner mx-auto flex h-[76px] max-w-7xl items-center justify-between gap-3 px-3 sm:px-8 lg:px-12">
         <Link href="/" className="flex items-center gap-2.5" aria-label="WarmPath home">
           <span className="grid h-10 w-10 place-items-center rounded-2xl bg-emerald-900 text-white">
@@ -39,7 +53,7 @@ export function AppHeader({
           </span>
           <span className="text-lg font-semibold tracking-tight text-slate-950">warmpath</span>
         </Link>
-        <nav className={`flex min-w-0 items-center justify-end gap-2 sm:gap-5 ${isLandingPage ? "landing-header-nav" : ""}`} aria-label="Main navigation">
+        <nav className={`header-desktop-nav min-w-0 items-center justify-end gap-2 sm:gap-5 ${isLandingPage ? "landing-header-nav" : ""}`} aria-label="Main navigation">
           {isLandingPage ? (
             <>
               <Link href="#your-story" className="app-nav-link whitespace-nowrap text-sm font-medium">Your story</Link>
@@ -68,6 +82,16 @@ export function AppHeader({
             </>
           )}
         </nav>
+        <button
+          type="button"
+          className="header-mobile-toggle"
+          aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+          aria-expanded={mobileMenuOpen}
+          aria-controls="header-mobile-navigation"
+          onClick={() => setMobileMenuOpen((open) => !open)}
+        >
+          {mobileMenuOpen ? <X size={19} aria-hidden="true" /> : <Menu size={19} aria-hidden="true" />}
+        </button>
         {isLandingPage ? (
           <div className="landing-header-actions flex shrink-0 items-center gap-2">
             <ThemeToggle />
@@ -92,6 +116,25 @@ export function AppHeader({
           </div>
         )}
       </div>
+      {mobileMenuOpen && (
+        <nav id="header-mobile-navigation" className="mobile-nav-panel" aria-label="Mobile navigation">
+          {isLandingPage ? (
+            <>
+              <Link href="#your-story" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>Your story</Link>
+              <Link href="/contacts" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>Connections</Link>
+              <Link href="#how-it-works" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>How it works</Link>
+              <Link href="#faq" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>FAQ</Link>
+            </>
+          ) : (
+            <>
+              <Link href={isSignedIn ? "/profile" : "/onboarding"} className={`mobile-nav-link${storyActive ? " is-active" : ""}`} onClick={() => setMobileMenuOpen(false)}>Your story</Link>
+              <Link href="/contacts" className={`mobile-nav-link${connectionsActive ? " is-active" : ""}`} onClick={() => setMobileMenuOpen(false)}>Connections</Link>
+              {showAppActions && <Link href="/review" className={`mobile-nav-link${pathname === "/review" ? " is-active" : ""}`} onClick={() => setMobileMenuOpen(false)}>Review drafts</Link>}
+              {showAppActions && <Link href="/pipeline" className={`mobile-nav-link${pathname === "/pipeline" ? " is-active" : ""}`} onClick={() => setMobileMenuOpen(false)}>Pipeline</Link>}
+            </>
+          )}
+        </nav>
+      )}
     </header>
   );
 }

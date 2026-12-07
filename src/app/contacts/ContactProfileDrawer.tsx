@@ -191,7 +191,7 @@ export function ContactProfileDrawer({
               <ul className="mt-3 space-y-3">
                 {contact.proofMatches.map(({ artifact, signals }) => (
                   <li key={artifact.url} className="proof-artifact-card rounded-2xl p-4">
-                    <a href={artifact.url} target="_blank" rel="noreferrer" className="proof-artifact-link inline-flex items-center gap-2 font-semibold underline-offset-2 hover:underline">
+                    <a href={artifact.url} target="_blank" rel="noreferrer" className="proof-artifact-link inline-flex min-w-0 max-w-full break-all items-center gap-2 font-semibold underline-offset-2 hover:underline">
                       {artifact.name}<ExternalLink size={14} aria-hidden="true" />
                     </a>
                     <p className="mt-1 text-sm leading-6 text-slate-700">{artifact.description || "Public GitHub repository"}</p>

@@ -153,7 +153,7 @@ async function ContactsContent() {
   return (
     <div className="min-h-screen">
       <AppHeader isSignedIn />
-      <main className="mx-auto max-w-7xl px-6 py-12 sm:px-10 lg:px-12 lg:py-16">
+      <main className="mx-auto w-full min-w-0 max-w-7xl px-4 py-8 sm:px-8 sm:py-12 lg:px-12 lg:py-16">
         {!databaseAvailable && <DatabaseStatusNotice />}
         {!preferences.matchingEnabled && <p className="mb-5 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">Profile-based matching signals are off. Turn Matching on in Settings to personalize rankings.</p>}
         {dashboard}
@@ -163,12 +163,12 @@ async function ContactsContent() {
             <h1 className="mt-3 text-4xl font-semibold tracking-[-0.04em] text-slate-950 sm:text-5xl">People with a little more in common.</h1>
             <p className="mt-4 text-base leading-7 text-slate-600">A thoughtful way to find the shared schools, cities, and interests that can make an introduction feel natural.</p>
           </div>
-          <div className="flex gap-3">
-            <div className="rounded-2xl border border-slate-200 bg-white px-5 py-4">
+          <div className="flex min-w-0 flex-wrap gap-3">
+            <div className="min-w-0 flex-1 rounded-2xl border border-slate-200 bg-white px-4 py-4 sm:px-5">
               <p className="tabular-nums text-2xl font-semibold text-slate-950">{rankedContacts.length}</p>
               <p className="mt-1 text-xs text-slate-500">people to explore</p>
             </div>
-            <div className="rounded-2xl border border-slate-200 bg-white px-5 py-4">
+            <div className="min-w-0 flex-1 rounded-2xl border border-slate-200 bg-white px-4 py-4 sm:px-5">
               <p className="tabular-nums text-2xl font-semibold text-emerald-900">{topMatches}</p>
               <p className="mt-1 text-xs text-slate-500">with shared signals</p>
             </div>
