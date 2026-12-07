@@ -2,6 +2,7 @@ import "server-only";
 import type { NextAuthOptions } from "next-auth";
 import GoogleProvider from "next-auth/providers/google";
 import { prisma } from "@/lib/prisma";
+import { withAuthDatabaseFallback } from "@/lib/auth-database-fallback";
 import { encryptToken } from "@/lib/token-encryption";
 
 export const authOptions: NextAuthOptions = {
@@ -31,6 +32,7 @@ export const authOptions: NextAuthOptions = {
       if (account?.provider !== "google" || !user.email) {
         return false;
       }
+      const email = user.email;
 
       const accessTokenEncrypted = account.access_token
         ? encryptToken(account.access_token)
@@ -39,46 +41,64 @@ export const authOptions: NextAuthOptions = {
         ? encryptToken(account.refresh_token)
         : undefined;
 
-      await prisma.user.upsert({
-        where: { email: user.email },
-        create: {
-          email: user.email,
-          name: user.name,
-          googleSubject: account.providerAccountId,
-          accessTokenEncrypted: accessTokenEncrypted ?? null,
-          refreshTokenEncrypted: refreshTokenEncrypted ?? null,
-          tokenExpiresAt: account.expires_at ? new Date(account.expires_at * 1000) : null,
-        },
-        update: {
-          googleSubject: account.providerAccountId,
-          ...(accessTokenEncrypted ? { accessTokenEncrypted } : {}),
-          ...(refreshTokenEncrypted ? { refreshTokenEncrypted } : {}),
-          ...(account.expires_at ? { tokenExpiresAt: new Date(account.expires_at * 1000) } : {}),
-        },
-      });
+      await withAuthDatabaseFallback(
+        () => prisma.user.upsert({
+          where: { email },
+          create: {
+            email,
+            name: user.name,
+            googleSubject: account.providerAccountId,
+            accessTokenEncrypted: accessTokenEncrypted ?? null,
+            refreshTokenEncrypted: refreshTokenEncrypted ?? null,
+            tokenExpiresAt: account.expires_at ? new Date(account.expires_at * 1000) : null,
+          },
+          update: {
+            googleSubject: account.providerAccountId,
+            ...(accessTokenEncrypted ? { accessTokenEncrypted } : {}),
+            ...(refreshTokenEncrypted ? { refreshTokenEncrypted } : {}),
+            ...(account.expires_at ? { tokenExpiresAt: new Date(account.expires_at * 1000) } : {}),
+          },
+        }),
+        "Google user upsert",
+      );
 
       return true;
     },
     async jwt({ token, user, trigger }) {
       if (user?.email) {
-        const accountUser = await prisma.user.findUnique({
-          where: { email: user.email },
-          select: { id: true, name: true },
-        });
+        const email = user.email;
+        token.email = email;
+        if (typeof user.name === "string") token.name = user.name;
+        if (typeof user.image === "string") token.picture = user.image;
+
+        const accountUser = await withAuthDatabaseFallback(
+          () => prisma.user.findUnique({
+            where: { email },
+            select: { id: true, name: true },
+          }),
+          "Google user lookup during sign-in",
+        );
 
         token.userId = accountUser?.id;
         if (accountUser?.name) token.name = accountUser.name;
       } else if (trigger === "update" && typeof token.userId === "string") {
-        const accountUser = await prisma.user.findUnique({
-          where: { id: token.userId },
-          select: { name: true },
-        });
+        const userId = token.userId;
+        const accountUser = await withAuthDatabaseFallback(
+          () => prisma.user.findUnique({
+            where: { id: userId },
+            select: { name: true },
+          }),
+          "User lookup during session update",
+        );
         if (accountUser?.name) token.name = accountUser.name;
       }
 
       return token;
     },
     async session({ session, token }) {
+      if (session.user && typeof token.email === "string") {
+        session.user.email = token.email;
+      }
       if (session.user && typeof token.userId === "string") {
         session.user.id = token.userId;
       }
