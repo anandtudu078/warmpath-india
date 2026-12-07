@@ -6,14 +6,15 @@ export function ContactPreviewMarquee({ rows }: { rows: readonly [ContactPreview
     <section className="contact-preview-section mt-8" aria-labelledby="contact-preview-title">
       <div className="mb-5 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-800">A glimpse of the network</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-800">Explore a curated preview</p>
           <h2 id="contact-preview-title" className="mt-1 text-xl font-semibold tracking-tight text-slate-950 sm:text-2xl">
-            Meet the people your story could connect with.
+            Founders, operators &amp; builders across India.
           </h2>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">Spot shared context that can give a thoughtful introduction a natural starting point.</p>
         </div>
-        <p className="text-xs text-slate-500">Fictional India-focused demo profiles · placeholder emails are masked</p>
+        <p className="text-xs text-slate-500">A preview of startup communities across Indian hubs</p>
       </div>
-      <div className="contact-preview-rows" aria-label="India-based recruiters, founders, technology leaders, and directors in the demo network">
+      <div className="contact-preview-rows" aria-label="Curated founder and operator profile previews from India">
         <PreviewRow contacts={rows[0]} />
         <PreviewRow contacts={rows[1]} reverse />
       </div>
@@ -27,10 +28,11 @@ function PreviewRow({ contacts, reverse = false }: { contacts: ContactPreviewCar
   }
 
   return (
-    <div className="contact-preview-viewport" tabIndex={0} aria-label={`Scroll through ${reverse ? "second" : "first"} row of sample contacts`}>
+    <div className="contact-preview-viewport" tabIndex={0} aria-label={`Preview ${reverse ? "second" : "first"} row of curated profiles; focus or hover to pause`}>
       <div className={`contact-preview-track${reverse ? " contact-preview-track-reverse" : ""}`}>
-        <div className="contact-preview-group">
-          {contacts.map((contact) => (
+        {[false, true].map((isDuplicate) => (
+          <div className="contact-preview-group" key={isDuplicate ? "duplicate" : "primary"} aria-hidden={isDuplicate || undefined}>
+            {contacts.map((contact) => (
               <article className="contact-preview-card" key={`${contact.name}-${contact.company}`}>
                 <div className="contact-preview-heading">
                   <span className="contact-preview-avatar" aria-hidden="true">{contact.initials}</span>
@@ -44,20 +46,21 @@ function PreviewRow({ contacts, reverse = false }: { contacts: ContactPreviewCar
 
                 <div className="contact-preview-facts">
                   <span><MapPin size={13} aria-hidden="true" />{contact.location}</span>
-                  <span><School size={13} aria-hidden="true" />{contact.school}</span>
+                  {contact.school.trim() && <span><School size={13} aria-hidden="true" />{contact.school}</span>}
                 </div>
 
-                <div className="contact-preview-signals" aria-label="Sample shared signals">
+                <div className="contact-preview-signals" role="group" aria-label="Areas of focus">
                   {contact.signals.map((signal) => <span key={signal}>{signal}</span>)}
                 </div>
 
                 <div className="contact-preview-footer">
-                  <span className="contact-preview-email"><LockKeyhole size={12} aria-hidden="true" />{contact.maskedEmail}</span>
-                  <span className="contact-preview-unlock">Sign in to unlock &amp; draft</span>
+                  <span className="contact-preview-email"><LockKeyhole size={12} aria-hidden="true" />{contact.maskedEmail === "Email locked" ? "Email not listed" : contact.maskedEmail}</span>
+                  <span className="contact-preview-unlock">Preview profile</span>
                 </div>
               </article>
-          ))}
-        </div>
+            ))}
+          </div>
+        ))}
       </div>
     </div>
   );

@@ -87,3 +87,21 @@ test("preview rows include unique India-based operators and exclude investors or
   assert.ok(demoContacts.every((contact) => !JSON.stringify(previews).includes(contact.email)));
   assert.ok(previews.every((contact) => contact.signals.length > 0));
 });
+
+test("preview rows balance curated founder profiles without assuming an alumni overlap", () => {
+  const founders = Array.from({ length: 10 }, (_, index): ContactPreviewSource => ({
+    ...demoContacts[1]!,
+    name: `Founder ${index}`,
+    email: `founder${index}@example.com`,
+    company: `Startup ${index}`,
+    role: "Founder",
+    school: "",
+  }));
+  const rows = buildContactPreviewRows(founders);
+  const previews = rows.flat();
+
+  assert.equal(rows[0].length, 4);
+  assert.equal(rows[1].length, 4);
+  assert.equal(new Set(previews.map(({ name }) => name)).size, previews.length);
+  assert.ok(previews.every(({ signals }) => !signals.includes("Alumni")));
+});

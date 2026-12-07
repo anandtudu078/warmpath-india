@@ -172,10 +172,11 @@ body {
 .landing-marquee-outcome { margin-top: auto; padding: .24rem .5rem; background: #f1f5f2; color: #4a6053; font-size: .58rem; }
 
 .contact-preview-rows { display: grid; gap: .8rem; }
-.contact-preview-viewport { overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
+.contact-preview-viewport { overflow: hidden; scrollbar-width: none; }
 .contact-preview-viewport::-webkit-scrollbar { display: none; }
-.contact-preview-track { display: flex; width: max-content; }
-.contact-preview-track-reverse { flex-direction: row-reverse; }
+.contact-preview-viewport:focus-visible { outline: 2px solid #52b788; outline-offset: 3px; border-radius: 1.25rem; }
+.contact-preview-track { display: flex; width: max-content; will-change: transform; animation: contact-preview-marquee-left 46s linear infinite; }
+.contact-preview-track-reverse { animation-name: contact-preview-marquee-right; animation-duration: 52s; }
 .contact-preview-group { display: flex; flex: 0 0 auto; gap: .8rem; padding-right: .8rem; }
 .contact-preview-card { display: flex; flex: 0 0 20rem; flex-direction: column; min-height: 13.5rem; padding: 1rem; border: 1px solid #e1e8e3; border-radius: 1.25rem; background: #fff; box-shadow: 0 12px 30px -26px rgba(20,45,33,.35); scroll-snap-align: start; }
 .contact-preview-heading { display: flex; align-items: center; gap: .7rem; min-width: 0; }
@@ -194,6 +195,10 @@ body {
 .contact-preview-email { display: inline-flex; min-width: 0; align-items: center; gap: .3rem; color: #687770; font-size: .65rem; white-space: nowrap; }
 .contact-preview-email svg { flex: 0 0 auto; }
 .contact-preview-unlock { flex: 0 0 auto; padding: .25rem .45rem; border-radius: 9999px; background: #edf4ee; color: #285d43; font-size: .56rem; font-weight: 750; white-space: nowrap; }
+@keyframes contact-preview-marquee-left { to { transform: translateX(-50%); } }
+@keyframes contact-preview-marquee-right { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+.contact-preview-viewport:hover .contact-preview-track,
+.contact-preview-viewport:focus-within .contact-preview-track { animation-play-state: paused; }
 
 .add-contact-dialog { border: 1px solid var(--border); background: var(--surface); color: var(--foreground); }
 .contact-discovery-panel { padding: 1rem; border: 1px solid var(--border); border-radius: 1rem; background: var(--surface-muted); color: var(--foreground); }
@@ -352,6 +357,9 @@ html[data-theme="dark"] .contact-preview-footer { border-color: var(--border); }
   .role-window-track > span:not(:first-child) { display: none; }
   .landing-marquee-viewport,
   .contact-preview-viewport { overflow-x: auto; }
+  .contact-preview-viewport { scroll-snap-type: x proximity; }
+  .contact-preview-track { width: max-content; }
+  .contact-preview-group[aria-hidden="true"] { display: none; }
 }
 
 button,

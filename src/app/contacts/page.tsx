@@ -10,7 +10,7 @@ import { isHiddenUnverifiedContact } from "@/lib/contact-sourcing";
 import { parseProfileTraits } from "@/lib/profile-traits";
 import { applyUserPreferencesToTraits, parseUserPreferences } from "@/lib/user-settings";
 import { prisma } from "@/lib/prisma";
-import { buildContactPreviewRows, type ContactPreviewSource } from "@/lib/contact-preview";
+import { buildContactPreviewRows } from "@/lib/contact-preview";
 import { getCuratedFallbackContacts } from "@/lib/curated-contacts";
 import { ContactList } from "@/app/contacts/ContactList";
 import { ContactPreviewMarquee } from "@/app/contacts/ContactPreviewMarquee";
@@ -25,31 +25,12 @@ async function ContactsContent() {
   const session = await getServerSession(authOptions);
   const userId = session?.user?.id;
   if (!userId) {
-    const previewResult = await prisma.contact.findMany({
-        where: { ownerUserId: null, email: { endsWith: "@example.com" } },
-        select: {
-          name: true,
-          email: true,
-          role: true,
-          company: true,
-          location: true,
-          school: true,
-          interests: true,
-          tags: true,
-        },
-      }).then((contacts) => ({ contacts, databaseUnavailable: false })).catch(() => ({
-        contacts: [] as ContactPreviewSource[],
-        databaseUnavailable: true,
-      }));
-    const livePreviewRows = buildContactPreviewRows(previewResult.contacts);
-    const directoryUnavailable = previewResult.databaseUnavailable || livePreviewRows.every((row) => row.length === 0);
-    const previewRows = directoryUnavailable ? buildContactPreviewRows(getCuratedFallbackContacts()) : livePreviewRows;
+    const previewRows = buildContactPreviewRows(getCuratedFallbackContacts());
 
     return (
       <div className="min-h-screen">
         <AppHeader isSignedIn={false} />
         <main className="mx-auto max-w-7xl px-6 py-10 sm:px-10 lg:px-12 lg:py-14">
-          {directoryUnavailable && <DatabaseStatusNotice>Live directory records are unavailable right now. Browse these locally curated founder profiles; email addresses are not included.</DatabaseStatusNotice>}
           <section className="flex flex-col items-center justify-between gap-5 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:flex-row sm:p-8">
             <div className="flex items-center gap-4">
               <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-emerald-50 text-emerald-900">
@@ -57,7 +38,7 @@ async function ContactsContent() {
               </span>
               <div>
                 <h1 className="text-xl font-semibold tracking-tight text-slate-950 sm:text-2xl">Meet people through what you share</h1>
-                <p className="mt-1 max-w-xl text-sm leading-6 text-slate-600">Sign in to rank curated startup discovery targets and your own contacts by shared context. The preview below is fictional; its placeholder emails are never used for outreach.</p>
+                <p className="mt-1 max-w-xl text-sm leading-6 text-slate-600">WarmPath compares your story with shared schools, cities, skills, and interests to suggest a natural intro angle. Explore a curated preview of founders, operators, and builders across Indian startup hubs.</p>
               </div>
             </div>
             <AuthControl isSignedIn={false} />

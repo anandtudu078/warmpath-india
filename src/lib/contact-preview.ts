@@ -166,10 +166,10 @@ export function buildGlobalDirectoryPreviews(contacts: readonly GlobalDirectoryC
 
 function toPreviewCard(contact: ContactPreviewSource): ContactPreviewCard {
   const signals = [...new Set([
-    "Alumni",
+    contact.school,
     ...contact.tags.slice(0, 1),
     ...contact.interests.slice(0, 1),
-  ])].slice(0, 3);
+  ].filter((signal) => signal.trim()))].slice(0, 3);
 
   return {
     name: formatContactDisplayText(contact.name),
@@ -193,6 +193,8 @@ export function buildContactPreviewRows(contacts: ContactPreviewSource[]) {
   const usedPeople = new Set<string>();
   const take = (candidates: ContactPreviewSource[], limit: number) => {
     const selected: ContactPreviewSource[] = [];
+    if (limit <= 0) return selected;
+
     for (const contact of candidates) {
       const email = contact.email.trim().toLowerCase();
       const person = normalizedIdentity(contact.name);
@@ -211,7 +213,9 @@ export function buildContactPreviewRows(contacts: ContactPreviewSource[]) {
   const directors = uniqueContacts.filter((contact) => /director/i.test(contact.role));
 
   const rowOneContacts = [...take(recruiters, 1), ...take(founders, 1), ...take(directors, 2)];
+  rowOneContacts.push(...take(uniqueContacts, Math.max(0, 4 - rowOneContacts.length)));
   const rowTwoContacts = [...take(technologyLeaders, 1), ...take(directors, 3)];
+  rowTwoContacts.push(...take(uniqueContacts, Math.max(0, 4 - rowTwoContacts.length)));
 
   return [rowOneContacts.map(toPreviewCard), rowTwoContacts.map(toPreviewCard)] as const;
 }
