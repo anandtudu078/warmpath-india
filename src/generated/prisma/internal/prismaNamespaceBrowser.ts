@@ -56,6 +56,7 @@ export const ModelName = {
   Contact: 'Contact',
   EmailDraft: 'EmailDraft',
   MeetingNote: 'MeetingNote',
+  PastChat: 'PastChat',
   DirectoryProfileRequest: 'DirectoryProfileRequest'
 } as const
 
@@ -79,6 +80,8 @@ export const UserScalarFieldEnum = {
   id: 'id',
   email: 'email',
   name: 'name',
+  outreachEmail: 'outreachEmail',
+  settings: 'settings',
   googleSubject: 'googleSubject',
   accessTokenEncrypted: 'accessTokenEncrypted',
   refreshTokenEncrypted: 'refreshTokenEncrypted',
@@ -167,6 +170,18 @@ export const MeetingNoteScalarFieldEnum = {
 export type MeetingNoteScalarFieldEnum = (typeof MeetingNoteScalarFieldEnum)[keyof typeof MeetingNoteScalarFieldEnum]
 
 
+export const PastChatScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  contactId: 'contactId',
+  email: 'email',
+  name: 'name',
+  createdAt: 'createdAt'
+} as const
+
+export type PastChatScalarFieldEnum = (typeof PastChatScalarFieldEnum)[keyof typeof PastChatScalarFieldEnum]
+
+
 export const DirectoryProfileRequestScalarFieldEnum = {
   id: 'id',
   requestType: 'requestType',
@@ -204,14 +219,6 @@ export const QueryMode = {
 export type QueryMode = (typeof QueryMode)[keyof typeof QueryMode]
 
 
-export const NullsOrder = {
-  first: 'first',
-  last: 'last'
-} as const
-
-export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
-
-
 export const JsonNullValueFilter = {
   DbNull: DbNull,
   JsonNull: JsonNull,
@@ -219,4 +226,12 @@ export const JsonNullValueFilter = {
 } as const
 
 export type JsonNullValueFilter = (typeof JsonNullValueFilter)[keyof typeof JsonNullValueFilter]
+
+
+export const NullsOrder = {
+  first: 'first',
+  last: 'last'
+} as const
+
+export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
 

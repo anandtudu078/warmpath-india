@@ -51,11 +51,12 @@ function formatDate(value: string | null, mounted: boolean) {
   }).format(new Date(value));
 }
 
-function PipelineCard({ draft, detailsOpen, onOpenDetails, onCloseDetails }: {
+function PipelineCard({ draft, detailsOpen, onOpenDetails, onCloseDetails, calendarEnabled }: {
   draft: PipelineDraft;
   detailsOpen: boolean;
   onOpenDetails: (draftId: string) => void;
   onCloseDetails: () => void;
+  calendarEnabled: boolean;
 }) {
   const router = useRouter();
   const mounted = useSyncExternalStore(subscribeToMount, getMountedSnapshot, getServerMountedSnapshot);
@@ -223,12 +224,14 @@ function PipelineCard({ draft, detailsOpen, onOpenDetails, onCloseDetails }: {
               </button>
             </div>
             <div className="mt-5 flex flex-wrap gap-2 border-t border-slate-100 pt-5">
-              <button type="button" onClick={openGoogleCalendar} className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-700 transition hover:border-emerald-800 hover:text-emerald-900">
-                <CalendarDays size={14} /> Add to Google Calendar
-              </button>
-              <button type="button" onClick={downloadCalendarEvent} className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-700 transition hover:border-emerald-800 hover:text-emerald-900">
-                <Download size={14} /> Download .ics
-              </button>
+              {calendarEnabled ? <>
+                <button type="button" onClick={openGoogleCalendar} className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-700 transition hover:border-emerald-800 hover:text-emerald-900">
+                  <CalendarDays size={14} /> Add to Google Calendar
+                </button>
+                <button type="button" onClick={downloadCalendarEvent} className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-700 transition hover:border-emerald-800 hover:text-emerald-900">
+                  <Download size={14} /> Download .ics
+                </button>
+              </> : <p className="text-xs text-slate-500">Calendar actions are disabled in Settings.</p>}
             </div>
             {message && <p role="status" aria-live="polite" className="mt-3 text-xs text-slate-600">{message}</p>}
           </section>
@@ -238,7 +241,7 @@ function PipelineCard({ draft, detailsOpen, onOpenDetails, onCloseDetails }: {
   );
 }
 
-export function PipelineBoard({ drafts }: { drafts: PipelineDraft[] }) {
+export function PipelineBoard({ drafts, calendarEnabled = true }: { drafts: PipelineDraft[]; calendarEnabled?: boolean }) {
   const uniqueDrafts = useMemo(() => deduplicatePipelineDrafts(drafts), [drafts]);
   const [activeDraftId, setActiveDraftId] = useState<string | null>(null);
 
@@ -292,6 +295,7 @@ export function PipelineBoard({ drafts }: { drafts: PipelineDraft[] }) {
                       detailsOpen={activeDraftId === draft.id}
                       onOpenDetails={setActiveDraftId}
                       onCloseDetails={() => setActiveDraftId(null)}
+                      calendarEnabled={calendarEnabled}
                     />
                   ))}
                 </div>

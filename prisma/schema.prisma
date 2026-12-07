@@ -27,6 +27,8 @@ model User {
   id                       String        @id @default(cuid())
   email                    String        @unique
   name                     String?
+  outreachEmail            String?
+  settings                 Json?
   googleSubject            String?       @unique
   accessTokenEncrypted     String?       @db.Text
   refreshTokenEncrypted    String?       @db.Text
@@ -37,6 +39,7 @@ model User {
   ownedContacts            Contact[]     @relation("ContactOwner")
   emailDrafts              EmailDraft[]
   meetingNotes             MeetingNote[]
+  pastChats                PastChat[]
   createdAt                DateTime      @default(now())
   updatedAt                DateTime      @updatedAt
 }
@@ -73,6 +76,7 @@ model Contact {
   owner        User?         @relation("ContactOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
   emailDrafts  EmailDraft[]
   meetingNotes MeetingNote[]
+  pastChats    PastChat[]
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
 
@@ -125,6 +129,21 @@ model MeetingNote {
 
   @@index([userId, meetingAt])
   @@index([contactId, meetingAt])
+}
+
+model PastChat {
+  id        String   @id @default(cuid())
+  userId    String
+  contactId String?
+  email     String
+  name      String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contact   Contact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, email])
+  @@index([userId, createdAt])
+  @@index([contactId])
 }
 
 model DirectoryProfileRequest {

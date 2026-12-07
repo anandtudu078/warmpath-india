@@ -170,14 +170,16 @@ export function ContactList({ contacts, pendingReviewCount, canGenerateDrafts, d
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ contactIds, emailTemplate }),
       });
-      const result = await response.json() as { error?: string };
+      const result = await response.json() as { error?: string; draftIds?: string[]; excludedCount?: number };
 
       if (!response.ok) {
         setError(result.error ?? "Drafts could not be generated.");
         return;
       }
 
-      router.push("/review");
+      const reviewQuery = new URLSearchParams({ generated: String(result.draftIds?.length ?? contactIds.length) });
+      if (result.excludedCount) reviewQuery.set("excluded", String(result.excludedCount));
+      router.push(`/review?${reviewQuery.toString()}`);
     } catch {
       setError("A network issue interrupted draft generation.");
     } finally {

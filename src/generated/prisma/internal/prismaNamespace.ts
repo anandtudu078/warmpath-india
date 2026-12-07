@@ -402,6 +402,7 @@ export const ModelName = {
   Contact: 'Contact',
   EmailDraft: 'EmailDraft',
   MeetingNote: 'MeetingNote',
+  PastChat: 'PastChat',
   DirectoryProfileRequest: 'DirectoryProfileRequest'
 } as const
 
@@ -418,7 +419,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "userProfile" | "contact" | "emailDraft" | "meetingNote" | "directoryProfileRequest"
+    modelProps: "user" | "userProfile" | "contact" | "emailDraft" | "meetingNote" | "pastChat" | "directoryProfileRequest"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -792,6 +793,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    PastChat: {
+      payload: Prisma.$PastChatPayload<ExtArgs>
+      fields: Prisma.PastChatFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.PastChatFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PastChatPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.PastChatFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PastChatPayload>
+        }
+        findFirst: {
+          args: Prisma.PastChatFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PastChatPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.PastChatFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PastChatPayload>
+        }
+        findMany: {
+          args: Prisma.PastChatFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PastChatPayload>[]
+        }
+        create: {
+          args: Prisma.PastChatCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PastChatPayload>
+        }
+        createMany: {
+          args: Prisma.PastChatCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.PastChatCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PastChatPayload>[]
+        }
+        delete: {
+          args: Prisma.PastChatDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PastChatPayload>
+        }
+        update: {
+          args: Prisma.PastChatUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PastChatPayload>
+        }
+        deleteMany: {
+          args: Prisma.PastChatDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.PastChatUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.PastChatUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PastChatPayload>[]
+        }
+        upsert: {
+          args: Prisma.PastChatUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PastChatPayload>
+        }
+        aggregate: {
+          args: Prisma.PastChatAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregatePastChat>
+        }
+        groupBy: {
+          args: Prisma.PastChatGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PastChatGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.PastChatCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PastChatCountAggregateOutputType> | number
+        }
+      }
+    }
     DirectoryProfileRequest: {
       payload: Prisma.$DirectoryProfileRequestPayload<ExtArgs>
       fields: Prisma.DirectoryProfileRequestFieldRefs
@@ -909,6 +984,8 @@ export const UserScalarFieldEnum = {
   id: 'id',
   email: 'email',
   name: 'name',
+  outreachEmail: 'outreachEmail',
+  settings: 'settings',
   googleSubject: 'googleSubject',
   accessTokenEncrypted: 'accessTokenEncrypted',
   refreshTokenEncrypted: 'refreshTokenEncrypted',
@@ -997,6 +1074,18 @@ export const MeetingNoteScalarFieldEnum = {
 export type MeetingNoteScalarFieldEnum = (typeof MeetingNoteScalarFieldEnum)[keyof typeof MeetingNoteScalarFieldEnum]
 
 
+export const PastChatScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  contactId: 'contactId',
+  email: 'email',
+  name: 'name',
+  createdAt: 'createdAt'
+} as const
+
+export type PastChatScalarFieldEnum = (typeof PastChatScalarFieldEnum)[keyof typeof PastChatScalarFieldEnum]
+
+
 export const DirectoryProfileRequestScalarFieldEnum = {
   id: 'id',
   requestType: 'requestType',
@@ -1034,14 +1123,6 @@ export const QueryMode = {
 export type QueryMode = (typeof QueryMode)[keyof typeof QueryMode]
 
 
-export const NullsOrder = {
-  first: 'first',
-  last: 'last'
-} as const
-
-export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
-
-
 export const JsonNullValueFilter = {
   DbNull: DbNull,
   JsonNull: JsonNull,
@@ -1049,6 +1130,14 @@ export const JsonNullValueFilter = {
 } as const
 
 export type JsonNullValueFilter = (typeof JsonNullValueFilter)[keyof typeof JsonNullValueFilter]
+
+
+export const NullsOrder = {
+  first: 'first',
+  last: 'last'
+} as const
+
+export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
 
 
 
@@ -1068,6 +1157,20 @@ export type StringFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 
  * Reference to a field of type 'String[]'
  */
 export type ListStringFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'String[]'>
+    
+
+
+/**
+ * Reference to a field of type 'Json'
+ */
+export type JsonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Json'>
+    
+
+
+/**
+ * Reference to a field of type 'QueryMode'
+ */
+export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QueryMode'>
     
 
 
@@ -1096,20 +1199,6 @@ export type BytesFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, '
  * Reference to a field of type 'Bytes[]'
  */
 export type ListBytesFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Bytes[]'>
-    
-
-
-/**
- * Reference to a field of type 'Json'
- */
-export type JsonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Json'>
-    
-
-
-/**
- * Reference to a field of type 'QueryMode'
- */
-export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QueryMode'>
     
 
 
@@ -1331,6 +1420,7 @@ export type GlobalOmitConfig = {
   contact?: Prisma.ContactOmit
   emailDraft?: Prisma.EmailDraftOmit
   meetingNote?: Prisma.MeetingNoteOmit
+  pastChat?: Prisma.PastChatOmit
   directoryProfileRequest?: Prisma.DirectoryProfileRequestOmit
 }
 

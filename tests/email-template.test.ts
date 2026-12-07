@@ -45,6 +45,7 @@ test("email templates render grounded contact details and custom closings", () =
     company: "Razorpay",
     sharedSignals: ["Industry · Fintech"],
     senderName: "Anand",
+    senderEmail: "anand@example.org",
   });
 
   assert.equal(rendered.subject, "Hello Priya at Razorpay");
@@ -52,6 +53,15 @@ test("email templates render grounded contact details and custom closings", () =
   assert.match(rendered.body, /Could we chat next week\?/);
   assert.match(rendered.body, /Best,\nAnand/);
   assert.doesNotMatch(rendered.body, /\{\{/);
+  const defaultSignature = renderEmailTemplate({
+    settings: DEFAULT_EMAIL_TEMPLATE_SETTINGS,
+    contactName: "Priya Nair",
+    company: "Razorpay",
+    sharedSignals: ["Fintech"],
+    senderName: "Anand",
+    senderEmail: "anand@example.org",
+  });
+  assert.match(defaultSignature.body, /Best,\nAnand\nanand@example\.org/);
 });
 
 test("follow-up templates render distinct Day 4 and Day 9 messages without requiring AI", () => {

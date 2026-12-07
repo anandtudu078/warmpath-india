@@ -6,6 +6,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { AuthControl } from "@/components/AuthControl";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { parseUserPreferences } from "@/lib/user-settings";
 import { PipelineBoard } from "@/app/pipeline/PipelineBoard";
 import { DatabaseStatusNotice } from "@/components/DatabaseStatusNotice";
 
@@ -32,7 +33,8 @@ async function PipelineContent() {
     );
   }
 
-  const draftResult = await prisma.emailDraft.findMany({
+  const [draftResult, settingsResult] = await Promise.all([
+    prisma.emailDraft.findMany({
     where: {
       userId: session.user.id,
       status: { in: ["SCHEDULED", "SENT", "REPLIED", "MEETING_BOOKED"] },
@@ -62,9 +64,12 @@ async function PipelineContent() {
       },
     },
     orderBy: [{ updatedAt: "desc" }, { createdAt: "desc" }],
-    }).then((drafts) => ({ drafts, databaseAvailable: true as const })).catch(() => ({ drafts: null, databaseAvailable: false as const }));
+    }).then((drafts) => ({ drafts, databaseAvailable: true as const })).catch(() => ({ drafts: null, databaseAvailable: false as const })),
+    prisma.user.findUnique({ where: { id: session.user.id }, select: { settings: true } }).catch(() => null),
+  ]);
   const databaseAvailable = draftResult.databaseAvailable;
   const drafts = draftResult.drafts ?? [];
+  const preferences = parseUserPreferences(settingsResult?.settings);
 
   const pipelineDrafts = drafts.map((draft) => ({
     id: draft.id,
@@ -106,7 +111,7 @@ async function PipelineContent() {
           </div>
           <span className="hidden h-14 w-14 shrink-0 place-items-center rounded-2xl bg-emerald-100 text-emerald-900 sm:grid"><GitBranch size={26} /></span>
         </div>
-        <PipelineBoard drafts={pipelineDrafts} />
+        <PipelineBoard drafts={pipelineDrafts} calendarEnabled={preferences.calendarEnabled} />
       </main>
     </div>
   );

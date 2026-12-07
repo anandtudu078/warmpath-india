@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { rankContacts } from "@/lib/contact-matching";
 import { emailWordCount, parseEmailTemplateSettings, renderEmailTemplate } from "@/lib/email-template";
 import { parseProfileTraits } from "@/lib/profile-traits";
+import { applyUserPreferencesToTraits, parseUserPreferences } from "@/lib/user-settings";
 import { prisma } from "@/lib/prisma";
 
 export async function POST(request: Request) {
@@ -25,7 +26,7 @@ export async function POST(request: Request) {
   const settings = parseEmailTemplateSettings(record.emailTemplate);
 
   try {
-    const [profile, drafts] = await Promise.all([
+    const [profile, drafts, user] = await Promise.all([
       prisma.userProfile.findUnique({
         where: { userId: session.user.id },
         select: { extractedTraits: true },
@@ -53,9 +54,10 @@ export async function POST(request: Request) {
           },
         },
       }),
+      prisma.user.findUnique({ where: { id: session.user.id }, select: { name: true, email: true, outreachEmail: true, settings: true } }),
     ]);
 
-    const traits = parseProfileTraits(profile?.extractedTraits);
+    const traits = applyUserPreferencesToTraits(parseProfileTraits(profile?.extractedTraits), parseUserPreferences(user?.settings));
     const rankedById = new Map(rankContacts(drafts.map(({ contact }) => contact), traits).map((contact) => [contact.id, contact]));
     const updates = drafts.map((draft) => {
       const ranked = rankedById.get(draft.contact.id);
@@ -66,7 +68,8 @@ export async function POST(request: Request) {
         company: draft.contact.company,
         sharedSignals: [...(ranked?.badges ?? []), ...(ranked?.sharedSkills ?? []), ...(ranked?.sharedIndustries ?? [])],
         matchReason: draft.matchReason,
-        senderName: session.user.name ?? "",
+        senderName: user?.name ?? session.user.name ?? "",
+        senderEmail: user?.outreachEmail ?? user?.email ?? "",
         kind: followUp ? "FOLLOW_UP" : settings.style,
         followUpStep: draft.sequenceStep === 3 ? 3 : 2,
       });

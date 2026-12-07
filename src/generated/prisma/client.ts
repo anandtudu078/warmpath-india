@@ -67,6 +67,11 @@ export type EmailDraft = Prisma.EmailDraftModel
  */
 export type MeetingNote = Prisma.MeetingNoteModel
 /**
+ * Model PastChat
+ * 
+ */
+export type PastChat = Prisma.PastChatModel
+/**
  * Model DirectoryProfileRequest
  * 
  */

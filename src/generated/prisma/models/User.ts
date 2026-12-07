@@ -28,6 +28,7 @@ export type UserMinAggregateOutputType = {
   id: string | null
   email: string | null
   name: string | null
+  outreachEmail: string | null
   googleSubject: string | null
   accessTokenEncrypted: string | null
   refreshTokenEncrypted: string | null
@@ -42,6 +43,7 @@ export type UserMaxAggregateOutputType = {
   id: string | null
   email: string | null
   name: string | null
+  outreachEmail: string | null
   googleSubject: string | null
   accessTokenEncrypted: string | null
   refreshTokenEncrypted: string | null
@@ -56,6 +58,8 @@ export type UserCountAggregateOutputType = {
   id: number
   email: number
   name: number
+  outreachEmail: number
+  settings: number
   googleSubject: number
   accessTokenEncrypted: number
   refreshTokenEncrypted: number
@@ -72,6 +76,7 @@ export type UserMinAggregateInputType = {
   id?: true
   email?: true
   name?: true
+  outreachEmail?: true
   googleSubject?: true
   accessTokenEncrypted?: true
   refreshTokenEncrypted?: true
@@ -86,6 +91,7 @@ export type UserMaxAggregateInputType = {
   id?: true
   email?: true
   name?: true
+  outreachEmail?: true
   googleSubject?: true
   accessTokenEncrypted?: true
   refreshTokenEncrypted?: true
@@ -100,6 +106,8 @@ export type UserCountAggregateInputType = {
   id?: true
   email?: true
   name?: true
+  outreachEmail?: true
+  settings?: true
   googleSubject?: true
   accessTokenEncrypted?: true
   refreshTokenEncrypted?: true
@@ -187,6 +195,8 @@ export type UserGroupByOutputType = {
   id: string
   email: string
   name: string | null
+  outreachEmail: string | null
+  settings: runtime.JsonValue | null
   googleSubject: string | null
   accessTokenEncrypted: string | null
   refreshTokenEncrypted: string | null
@@ -222,6 +232,8 @@ export type UserWhereInput = {
   id?: Prisma.StringFilter<"User"> | string
   email?: Prisma.StringFilter<"User"> | string
   name?: Prisma.StringNullableFilter<"User"> | string | null
+  outreachEmail?: Prisma.StringNullableFilter<"User"> | string | null
+  settings?: Prisma.JsonNullableFilter<"User">
   googleSubject?: Prisma.StringNullableFilter<"User"> | string | null
   accessTokenEncrypted?: Prisma.StringNullableFilter<"User"> | string | null
   refreshTokenEncrypted?: Prisma.StringNullableFilter<"User"> | string | null
@@ -234,12 +246,15 @@ export type UserWhereInput = {
   ownedContacts?: Prisma.ContactListRelationFilter
   emailDrafts?: Prisma.EmailDraftListRelationFilter
   meetingNotes?: Prisma.MeetingNoteListRelationFilter
+  pastChats?: Prisma.PastChatListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   email?: Prisma.SortOrder
   name?: Prisma.SortOrderInput | Prisma.SortOrder
+  outreachEmail?: Prisma.SortOrderInput | Prisma.SortOrder
+  settings?: Prisma.SortOrderInput | Prisma.SortOrder
   googleSubject?: Prisma.SortOrderInput | Prisma.SortOrder
   accessTokenEncrypted?: Prisma.SortOrderInput | Prisma.SortOrder
   refreshTokenEncrypted?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -252,6 +267,7 @@ export type UserOrderByWithRelationInput = {
   ownedContacts?: Prisma.ContactOrderByRelationAggregateInput
   emailDrafts?: Prisma.EmailDraftOrderByRelationAggregateInput
   meetingNotes?: Prisma.MeetingNoteOrderByRelationAggregateInput
+  pastChats?: Prisma.PastChatOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -262,6 +278,8 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   OR?: Prisma.UserWhereInput[]
   NOT?: Prisma.UserWhereInput | Prisma.UserWhereInput[]
   name?: Prisma.StringNullableFilter<"User"> | string | null
+  outreachEmail?: Prisma.StringNullableFilter<"User"> | string | null
+  settings?: Prisma.JsonNullableFilter<"User">
   accessTokenEncrypted?: Prisma.StringNullableFilter<"User"> | string | null
   refreshTokenEncrypted?: Prisma.StringNullableFilter<"User"> | string | null
   smtpEmail?: Prisma.StringNullableFilter<"User"> | string | null
@@ -273,12 +291,15 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   ownedContacts?: Prisma.ContactListRelationFilter
   emailDrafts?: Prisma.EmailDraftListRelationFilter
   meetingNotes?: Prisma.MeetingNoteListRelationFilter
+  pastChats?: Prisma.PastChatListRelationFilter
 }, "id" | "email" | "googleSubject">
 
 export type UserOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   email?: Prisma.SortOrder
   name?: Prisma.SortOrderInput | Prisma.SortOrder
+  outreachEmail?: Prisma.SortOrderInput | Prisma.SortOrder
+  settings?: Prisma.SortOrderInput | Prisma.SortOrder
   googleSubject?: Prisma.SortOrderInput | Prisma.SortOrder
   accessTokenEncrypted?: Prisma.SortOrderInput | Prisma.SortOrder
   refreshTokenEncrypted?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -299,6 +320,8 @@ export type UserScalarWhereWithAggregatesInput = {
   id?: Prisma.StringWithAggregatesFilter<"User"> | string
   email?: Prisma.StringWithAggregatesFilter<"User"> | string
   name?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
+  outreachEmail?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
+  settings?: Prisma.JsonNullableWithAggregatesFilter<"User">
   googleSubject?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   accessTokenEncrypted?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   refreshTokenEncrypted?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
@@ -313,6 +336,8 @@ export type UserCreateInput = {
   id?: string
   email: string
   name?: string | null
+  outreachEmail?: string | null
+  settings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   googleSubject?: string | null
   accessTokenEncrypted?: string | null
   refreshTokenEncrypted?: string | null
@@ -325,12 +350,15 @@ export type UserCreateInput = {
   ownedContacts?: Prisma.ContactCreateNestedManyWithoutOwnerInput
   emailDrafts?: Prisma.EmailDraftCreateNestedManyWithoutUserInput
   meetingNotes?: Prisma.MeetingNoteCreateNestedManyWithoutUserInput
+  pastChats?: Prisma.PastChatCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateInput = {
   id?: string
   email: string
   name?: string | null
+  outreachEmail?: string | null
+  settings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   googleSubject?: string | null
   accessTokenEncrypted?: string | null
   refreshTokenEncrypted?: string | null
@@ -343,12 +371,15 @@ export type UserUncheckedCreateInput = {
   ownedContacts?: Prisma.ContactUncheckedCreateNestedManyWithoutOwnerInput
   emailDrafts?: Prisma.EmailDraftUncheckedCreateNestedManyWithoutUserInput
   meetingNotes?: Prisma.MeetingNoteUncheckedCreateNestedManyWithoutUserInput
+  pastChats?: Prisma.PastChatUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  outreachEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  settings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   googleSubject?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   refreshTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -361,12 +392,15 @@ export type UserUpdateInput = {
   ownedContacts?: Prisma.ContactUpdateManyWithoutOwnerNestedInput
   emailDrafts?: Prisma.EmailDraftUpdateManyWithoutUserNestedInput
   meetingNotes?: Prisma.MeetingNoteUpdateManyWithoutUserNestedInput
+  pastChats?: Prisma.PastChatUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  outreachEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  settings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   googleSubject?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   refreshTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -379,12 +413,15 @@ export type UserUncheckedUpdateInput = {
   ownedContacts?: Prisma.ContactUncheckedUpdateManyWithoutOwnerNestedInput
   emailDrafts?: Prisma.EmailDraftUncheckedUpdateManyWithoutUserNestedInput
   meetingNotes?: Prisma.MeetingNoteUncheckedUpdateManyWithoutUserNestedInput
+  pastChats?: Prisma.PastChatUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateManyInput = {
   id?: string
   email: string
   name?: string | null
+  outreachEmail?: string | null
+  settings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   googleSubject?: string | null
   accessTokenEncrypted?: string | null
   refreshTokenEncrypted?: string | null
@@ -399,6 +436,8 @@ export type UserUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  outreachEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  settings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   googleSubject?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   refreshTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -413,6 +452,8 @@ export type UserUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  outreachEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  settings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   googleSubject?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   refreshTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -427,6 +468,8 @@ export type UserCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   email?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  outreachEmail?: Prisma.SortOrder
+  settings?: Prisma.SortOrder
   googleSubject?: Prisma.SortOrder
   accessTokenEncrypted?: Prisma.SortOrder
   refreshTokenEncrypted?: Prisma.SortOrder
@@ -441,6 +484,7 @@ export type UserMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   email?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  outreachEmail?: Prisma.SortOrder
   googleSubject?: Prisma.SortOrder
   accessTokenEncrypted?: Prisma.SortOrder
   refreshTokenEncrypted?: Prisma.SortOrder
@@ -455,6 +499,7 @@ export type UserMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   email?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  outreachEmail?: Prisma.SortOrder
   googleSubject?: Prisma.SortOrder
   accessTokenEncrypted?: Prisma.SortOrder
   refreshTokenEncrypted?: Prisma.SortOrder
@@ -549,10 +594,26 @@ export type UserUpdateOneRequiredWithoutMeetingNotesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutMeetingNotesInput, Prisma.UserUpdateWithoutMeetingNotesInput>, Prisma.UserUncheckedUpdateWithoutMeetingNotesInput>
 }
 
+export type UserCreateNestedOneWithoutPastChatsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutPastChatsInput, Prisma.UserUncheckedCreateWithoutPastChatsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutPastChatsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutPastChatsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutPastChatsInput, Prisma.UserUncheckedCreateWithoutPastChatsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutPastChatsInput
+  upsert?: Prisma.UserUpsertWithoutPastChatsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutPastChatsInput, Prisma.UserUpdateWithoutPastChatsInput>, Prisma.UserUncheckedUpdateWithoutPastChatsInput>
+}
+
 export type UserCreateWithoutProfileInput = {
   id?: string
   email: string
   name?: string | null
+  outreachEmail?: string | null
+  settings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   googleSubject?: string | null
   accessTokenEncrypted?: string | null
   refreshTokenEncrypted?: string | null
@@ -564,12 +625,15 @@ export type UserCreateWithoutProfileInput = {
   ownedContacts?: Prisma.ContactCreateNestedManyWithoutOwnerInput
   emailDrafts?: Prisma.EmailDraftCreateNestedManyWithoutUserInput
   meetingNotes?: Prisma.MeetingNoteCreateNestedManyWithoutUserInput
+  pastChats?: Prisma.PastChatCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutProfileInput = {
   id?: string
   email: string
   name?: string | null
+  outreachEmail?: string | null
+  settings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   googleSubject?: string | null
   accessTokenEncrypted?: string | null
   refreshTokenEncrypted?: string | null
@@ -581,6 +645,7 @@ export type UserUncheckedCreateWithoutProfileInput = {
   ownedContacts?: Prisma.ContactUncheckedCreateNestedManyWithoutOwnerInput
   emailDrafts?: Prisma.EmailDraftUncheckedCreateNestedManyWithoutUserInput
   meetingNotes?: Prisma.MeetingNoteUncheckedCreateNestedManyWithoutUserInput
+  pastChats?: Prisma.PastChatUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutProfileInput = {
@@ -603,6 +668,8 @@ export type UserUpdateWithoutProfileInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  outreachEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  settings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   googleSubject?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   refreshTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -614,12 +681,15 @@ export type UserUpdateWithoutProfileInput = {
   ownedContacts?: Prisma.ContactUpdateManyWithoutOwnerNestedInput
   emailDrafts?: Prisma.EmailDraftUpdateManyWithoutUserNestedInput
   meetingNotes?: Prisma.MeetingNoteUpdateManyWithoutUserNestedInput
+  pastChats?: Prisma.PastChatUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutProfileInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  outreachEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  settings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   googleSubject?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   refreshTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -631,12 +701,15 @@ export type UserUncheckedUpdateWithoutProfileInput = {
   ownedContacts?: Prisma.ContactUncheckedUpdateManyWithoutOwnerNestedInput
   emailDrafts?: Prisma.EmailDraftUncheckedUpdateManyWithoutUserNestedInput
   meetingNotes?: Prisma.MeetingNoteUncheckedUpdateManyWithoutUserNestedInput
+  pastChats?: Prisma.PastChatUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutOwnedContactsInput = {
   id?: string
   email: string
   name?: string | null
+  outreachEmail?: string | null
+  settings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   googleSubject?: string | null
   accessTokenEncrypted?: string | null
   refreshTokenEncrypted?: string | null
@@ -648,12 +721,15 @@ export type UserCreateWithoutOwnedContactsInput = {
   profile?: Prisma.UserProfileCreateNestedOneWithoutUserInput
   emailDrafts?: Prisma.EmailDraftCreateNestedManyWithoutUserInput
   meetingNotes?: Prisma.MeetingNoteCreateNestedManyWithoutUserInput
+  pastChats?: Prisma.PastChatCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutOwnedContactsInput = {
   id?: string
   email: string
   name?: string | null
+  outreachEmail?: string | null
+  settings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   googleSubject?: string | null
   accessTokenEncrypted?: string | null
   refreshTokenEncrypted?: string | null
@@ -665,6 +741,7 @@ export type UserUncheckedCreateWithoutOwnedContactsInput = {
   profile?: Prisma.UserProfileUncheckedCreateNestedOneWithoutUserInput
   emailDrafts?: Prisma.EmailDraftUncheckedCreateNestedManyWithoutUserInput
   meetingNotes?: Prisma.MeetingNoteUncheckedCreateNestedManyWithoutUserInput
+  pastChats?: Prisma.PastChatUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutOwnedContactsInput = {
@@ -687,6 +764,8 @@ export type UserUpdateWithoutOwnedContactsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  outreachEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  settings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   googleSubject?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   refreshTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -698,12 +777,15 @@ export type UserUpdateWithoutOwnedContactsInput = {
   profile?: Prisma.UserProfileUpdateOneWithoutUserNestedInput
   emailDrafts?: Prisma.EmailDraftUpdateManyWithoutUserNestedInput
   meetingNotes?: Prisma.MeetingNoteUpdateManyWithoutUserNestedInput
+  pastChats?: Prisma.PastChatUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutOwnedContactsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  outreachEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  settings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   googleSubject?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   refreshTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -715,12 +797,15 @@ export type UserUncheckedUpdateWithoutOwnedContactsInput = {
   profile?: Prisma.UserProfileUncheckedUpdateOneWithoutUserNestedInput
   emailDrafts?: Prisma.EmailDraftUncheckedUpdateManyWithoutUserNestedInput
   meetingNotes?: Prisma.MeetingNoteUncheckedUpdateManyWithoutUserNestedInput
+  pastChats?: Prisma.PastChatUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutEmailDraftsInput = {
   id?: string
   email: string
   name?: string | null
+  outreachEmail?: string | null
+  settings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   googleSubject?: string | null
   accessTokenEncrypted?: string | null
   refreshTokenEncrypted?: string | null
@@ -732,12 +817,15 @@ export type UserCreateWithoutEmailDraftsInput = {
   profile?: Prisma.UserProfileCreateNestedOneWithoutUserInput
   ownedContacts?: Prisma.ContactCreateNestedManyWithoutOwnerInput
   meetingNotes?: Prisma.MeetingNoteCreateNestedManyWithoutUserInput
+  pastChats?: Prisma.PastChatCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutEmailDraftsInput = {
   id?: string
   email: string
   name?: string | null
+  outreachEmail?: string | null
+  settings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   googleSubject?: string | null
   accessTokenEncrypted?: string | null
   refreshTokenEncrypted?: string | null
@@ -749,6 +837,7 @@ export type UserUncheckedCreateWithoutEmailDraftsInput = {
   profile?: Prisma.UserProfileUncheckedCreateNestedOneWithoutUserInput
   ownedContacts?: Prisma.ContactUncheckedCreateNestedManyWithoutOwnerInput
   meetingNotes?: Prisma.MeetingNoteUncheckedCreateNestedManyWithoutUserInput
+  pastChats?: Prisma.PastChatUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutEmailDraftsInput = {
@@ -771,6 +860,8 @@ export type UserUpdateWithoutEmailDraftsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  outreachEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  settings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   googleSubject?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   refreshTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -782,12 +873,15 @@ export type UserUpdateWithoutEmailDraftsInput = {
   profile?: Prisma.UserProfileUpdateOneWithoutUserNestedInput
   ownedContacts?: Prisma.ContactUpdateManyWithoutOwnerNestedInput
   meetingNotes?: Prisma.MeetingNoteUpdateManyWithoutUserNestedInput
+  pastChats?: Prisma.PastChatUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutEmailDraftsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  outreachEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  settings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   googleSubject?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   refreshTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -799,12 +893,15 @@ export type UserUncheckedUpdateWithoutEmailDraftsInput = {
   profile?: Prisma.UserProfileUncheckedUpdateOneWithoutUserNestedInput
   ownedContacts?: Prisma.ContactUncheckedUpdateManyWithoutOwnerNestedInput
   meetingNotes?: Prisma.MeetingNoteUncheckedUpdateManyWithoutUserNestedInput
+  pastChats?: Prisma.PastChatUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutMeetingNotesInput = {
   id?: string
   email: string
   name?: string | null
+  outreachEmail?: string | null
+  settings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   googleSubject?: string | null
   accessTokenEncrypted?: string | null
   refreshTokenEncrypted?: string | null
@@ -816,12 +913,15 @@ export type UserCreateWithoutMeetingNotesInput = {
   profile?: Prisma.UserProfileCreateNestedOneWithoutUserInput
   ownedContacts?: Prisma.ContactCreateNestedManyWithoutOwnerInput
   emailDrafts?: Prisma.EmailDraftCreateNestedManyWithoutUserInput
+  pastChats?: Prisma.PastChatCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutMeetingNotesInput = {
   id?: string
   email: string
   name?: string | null
+  outreachEmail?: string | null
+  settings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   googleSubject?: string | null
   accessTokenEncrypted?: string | null
   refreshTokenEncrypted?: string | null
@@ -833,6 +933,7 @@ export type UserUncheckedCreateWithoutMeetingNotesInput = {
   profile?: Prisma.UserProfileUncheckedCreateNestedOneWithoutUserInput
   ownedContacts?: Prisma.ContactUncheckedCreateNestedManyWithoutOwnerInput
   emailDrafts?: Prisma.EmailDraftUncheckedCreateNestedManyWithoutUserInput
+  pastChats?: Prisma.PastChatUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutMeetingNotesInput = {
@@ -855,6 +956,8 @@ export type UserUpdateWithoutMeetingNotesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  outreachEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  settings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   googleSubject?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   refreshTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -866,12 +969,15 @@ export type UserUpdateWithoutMeetingNotesInput = {
   profile?: Prisma.UserProfileUpdateOneWithoutUserNestedInput
   ownedContacts?: Prisma.ContactUpdateManyWithoutOwnerNestedInput
   emailDrafts?: Prisma.EmailDraftUpdateManyWithoutUserNestedInput
+  pastChats?: Prisma.PastChatUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutMeetingNotesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  outreachEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  settings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   googleSubject?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   refreshTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -883,6 +989,103 @@ export type UserUncheckedUpdateWithoutMeetingNotesInput = {
   profile?: Prisma.UserProfileUncheckedUpdateOneWithoutUserNestedInput
   ownedContacts?: Prisma.ContactUncheckedUpdateManyWithoutOwnerNestedInput
   emailDrafts?: Prisma.EmailDraftUncheckedUpdateManyWithoutUserNestedInput
+  pastChats?: Prisma.PastChatUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutPastChatsInput = {
+  id?: string
+  email: string
+  name?: string | null
+  outreachEmail?: string | null
+  settings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  googleSubject?: string | null
+  accessTokenEncrypted?: string | null
+  refreshTokenEncrypted?: string | null
+  smtpEmail?: string | null
+  smtpAppPasswordEncrypted?: string | null
+  tokenExpiresAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  profile?: Prisma.UserProfileCreateNestedOneWithoutUserInput
+  ownedContacts?: Prisma.ContactCreateNestedManyWithoutOwnerInput
+  emailDrafts?: Prisma.EmailDraftCreateNestedManyWithoutUserInput
+  meetingNotes?: Prisma.MeetingNoteCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutPastChatsInput = {
+  id?: string
+  email: string
+  name?: string | null
+  outreachEmail?: string | null
+  settings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  googleSubject?: string | null
+  accessTokenEncrypted?: string | null
+  refreshTokenEncrypted?: string | null
+  smtpEmail?: string | null
+  smtpAppPasswordEncrypted?: string | null
+  tokenExpiresAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  profile?: Prisma.UserProfileUncheckedCreateNestedOneWithoutUserInput
+  ownedContacts?: Prisma.ContactUncheckedCreateNestedManyWithoutOwnerInput
+  emailDrafts?: Prisma.EmailDraftUncheckedCreateNestedManyWithoutUserInput
+  meetingNotes?: Prisma.MeetingNoteUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutPastChatsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutPastChatsInput, Prisma.UserUncheckedCreateWithoutPastChatsInput>
+}
+
+export type UserUpsertWithoutPastChatsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutPastChatsInput, Prisma.UserUncheckedUpdateWithoutPastChatsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutPastChatsInput, Prisma.UserUncheckedCreateWithoutPastChatsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutPastChatsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutPastChatsInput, Prisma.UserUncheckedUpdateWithoutPastChatsInput>
+}
+
+export type UserUpdateWithoutPastChatsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  outreachEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  settings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  googleSubject?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  accessTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  refreshTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  smtpEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  smtpAppPasswordEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  profile?: Prisma.UserProfileUpdateOneWithoutUserNestedInput
+  ownedContacts?: Prisma.ContactUpdateManyWithoutOwnerNestedInput
+  emailDrafts?: Prisma.EmailDraftUpdateManyWithoutUserNestedInput
+  meetingNotes?: Prisma.MeetingNoteUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutPastChatsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  outreachEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  settings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  googleSubject?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  accessTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  refreshTokenEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  smtpEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  smtpAppPasswordEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  profile?: Prisma.UserProfileUncheckedUpdateOneWithoutUserNestedInput
+  ownedContacts?: Prisma.ContactUncheckedUpdateManyWithoutOwnerNestedInput
+  emailDrafts?: Prisma.EmailDraftUncheckedUpdateManyWithoutUserNestedInput
+  meetingNotes?: Prisma.MeetingNoteUncheckedUpdateManyWithoutUserNestedInput
 }
 
 
@@ -894,12 +1097,14 @@ export type UserCountOutputType = {
   ownedContacts: number
   emailDrafts: number
   meetingNotes: number
+  pastChats: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   ownedContacts?: boolean | UserCountOutputTypeCountOwnedContactsArgs
   emailDrafts?: boolean | UserCountOutputTypeCountEmailDraftsArgs
   meetingNotes?: boolean | UserCountOutputTypeCountMeetingNotesArgs
+  pastChats?: boolean | UserCountOutputTypeCountPastChatsArgs
 }
 
 /**
@@ -933,11 +1138,20 @@ export type UserCountOutputTypeCountMeetingNotesArgs<ExtArgs extends runtime.Typ
   where?: Prisma.MeetingNoteWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountPastChatsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PastChatWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   email?: boolean
   name?: boolean
+  outreachEmail?: boolean
+  settings?: boolean
   googleSubject?: boolean
   accessTokenEncrypted?: boolean
   refreshTokenEncrypted?: boolean
@@ -950,6 +1164,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   ownedContacts?: boolean | Prisma.User$ownedContactsArgs<ExtArgs>
   emailDrafts?: boolean | Prisma.User$emailDraftsArgs<ExtArgs>
   meetingNotes?: boolean | Prisma.User$meetingNotesArgs<ExtArgs>
+  pastChats?: boolean | Prisma.User$pastChatsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -957,6 +1172,8 @@ export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   id?: boolean
   email?: boolean
   name?: boolean
+  outreachEmail?: boolean
+  settings?: boolean
   googleSubject?: boolean
   accessTokenEncrypted?: boolean
   refreshTokenEncrypted?: boolean
@@ -971,6 +1188,8 @@ export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   id?: boolean
   email?: boolean
   name?: boolean
+  outreachEmail?: boolean
+  settings?: boolean
   googleSubject?: boolean
   accessTokenEncrypted?: boolean
   refreshTokenEncrypted?: boolean
@@ -985,6 +1204,8 @@ export type UserSelectScalar = {
   id?: boolean
   email?: boolean
   name?: boolean
+  outreachEmail?: boolean
+  settings?: boolean
   googleSubject?: boolean
   accessTokenEncrypted?: boolean
   refreshTokenEncrypted?: boolean
@@ -995,12 +1216,13 @@ export type UserSelectScalar = {
   updatedAt?: boolean
 }
 
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "name" | "googleSubject" | "accessTokenEncrypted" | "refreshTokenEncrypted" | "smtpEmail" | "smtpAppPasswordEncrypted" | "tokenExpiresAt" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "name" | "outreachEmail" | "settings" | "googleSubject" | "accessTokenEncrypted" | "refreshTokenEncrypted" | "smtpEmail" | "smtpAppPasswordEncrypted" | "tokenExpiresAt" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   profile?: boolean | Prisma.User$profileArgs<ExtArgs>
   ownedContacts?: boolean | Prisma.User$ownedContactsArgs<ExtArgs>
   emailDrafts?: boolean | Prisma.User$emailDraftsArgs<ExtArgs>
   meetingNotes?: boolean | Prisma.User$meetingNotesArgs<ExtArgs>
+  pastChats?: boolean | Prisma.User$pastChatsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -1013,11 +1235,14 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     ownedContacts: Prisma.$ContactPayload<ExtArgs>[]
     emailDrafts: Prisma.$EmailDraftPayload<ExtArgs>[]
     meetingNotes: Prisma.$MeetingNotePayload<ExtArgs>[]
+    pastChats: Prisma.$PastChatPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     email: string
     name: string | null
+    outreachEmail: string | null
+    settings: runtime.JsonValue | null
     googleSubject: string | null
     accessTokenEncrypted: string | null
     refreshTokenEncrypted: string | null
@@ -1424,6 +1649,7 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   ownedContacts<T extends Prisma.User$ownedContactsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$ownedContactsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ContactPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   emailDrafts<T extends Prisma.User$emailDraftsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$emailDraftsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$EmailDraftPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   meetingNotes<T extends Prisma.User$meetingNotesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$meetingNotesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$MeetingNotePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  pastChats<T extends Prisma.User$pastChatsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$pastChatsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PastChatPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1456,6 +1682,8 @@ export interface UserFieldRefs {
   readonly id: Prisma.FieldRef<"User", 'String'>
   readonly email: Prisma.FieldRef<"User", 'String'>
   readonly name: Prisma.FieldRef<"User", 'String'>
+  readonly outreachEmail: Prisma.FieldRef<"User", 'String'>
+  readonly settings: Prisma.FieldRef<"User", 'Json'>
   readonly googleSubject: Prisma.FieldRef<"User", 'String'>
   readonly accessTokenEncrypted: Prisma.FieldRef<"User", 'String'>
   readonly refreshTokenEncrypted: Prisma.FieldRef<"User", 'String'>
@@ -1945,6 +2173,30 @@ export type User$meetingNotesArgs<ExtArgs extends runtime.Types.Extensions.Inter
   take?: number
   skip?: number
   distinct?: Prisma.MeetingNoteScalarFieldEnum | Prisma.MeetingNoteScalarFieldEnum[]
+}
+
+/**
+ * User.pastChats
+ */
+export type User$pastChatsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PastChat
+   */
+  select?: Prisma.PastChatSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the PastChat
+   */
+  omit?: Prisma.PastChatOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PastChatInclude<ExtArgs> | null
+  where?: Prisma.PastChatWhereInput
+  orderBy?: Prisma.PastChatOrderByWithRelationInput | Prisma.PastChatOrderByWithRelationInput[]
+  cursor?: Prisma.PastChatWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PastChatScalarFieldEnum | Prisma.PastChatScalarFieldEnum[]
 }
 
 /**

@@ -14,11 +14,13 @@ export function AppHeader({
   isSignedIn: initialIsSignedIn = false,
   templateContacts,
   senderName,
+  senderEmail,
   unsentDraftCount,
 }: {
   isSignedIn?: boolean;
   templateContacts?: TemplatePreviewContact[];
   senderName?: string;
+  senderEmail?: string;
   unsentDraftCount?: number;
 } = {}) {
   const pathname = usePathname();
@@ -76,7 +78,13 @@ export function AppHeader({
             )}
           </div>
         ) : showAppActions ? (
-          <HeaderActions templateContacts={templateContacts} senderName={senderName} unsentDraftCount={unsentDraftCount} />
+          <HeaderActions
+            templateContacts={templateContacts}
+            senderName={senderName ?? session?.user?.name ?? ""}
+            senderEmail={senderEmail ?? session?.user?.email ?? ""}
+            displayName={session?.user?.name ?? senderName ?? ""}
+            unsentDraftCount={unsentDraftCount}
+          />
         ) : (
           <div className="flex shrink-0 items-center gap-2">
             <ThemeToggle />

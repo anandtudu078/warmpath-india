@@ -50,7 +50,6 @@ export const authOptions: NextAuthOptions = {
           tokenExpiresAt: account.expires_at ? new Date(account.expires_at * 1000) : null,
         },
         update: {
-          name: user.name,
           googleSubject: account.providerAccountId,
           ...(accessTokenEncrypted ? { accessTokenEncrypted } : {}),
           ...(refreshTokenEncrypted ? { refreshTokenEncrypted } : {}),
@@ -60,14 +59,21 @@ export const authOptions: NextAuthOptions = {
 
       return true;
     },
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger }) {
       if (user?.email) {
         const accountUser = await prisma.user.findUnique({
           where: { email: user.email },
-          select: { id: true },
+          select: { id: true, name: true },
         });
 
         token.userId = accountUser?.id;
+        if (accountUser?.name) token.name = accountUser.name;
+      } else if (trigger === "update" && typeof token.userId === "string") {
+        const accountUser = await prisma.user.findUnique({
+          where: { id: token.userId },
+          select: { name: true },
+        });
+        if (accountUser?.name) token.name = accountUser.name;
       }
 
       return token;
@@ -75,6 +81,9 @@ export const authOptions: NextAuthOptions = {
     async session({ session, token }) {
       if (session.user && typeof token.userId === "string") {
         session.user.id = token.userId;
+      }
+      if (session.user && typeof token.name === "string") {
+        session.user.name = token.name;
       }
 
       return session;

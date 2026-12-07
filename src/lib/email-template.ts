@@ -12,6 +12,7 @@ export const EMAIL_TEMPLATE_VARIABLES = [
   "{{sharedSignal}}",
   "{{connectionLine}}",
   "{{senderName}}",
+  "{{senderEmail}}",
   "{{cta}}",
   "{{signOff}}",
   "{{followUpContext}}",
@@ -120,6 +121,7 @@ export function renderEmailTemplate({
   sharedSignals = [],
   matchReason = "",
   senderName = "",
+  senderEmail = "",
   kind,
   followUpStep = 2,
 }: {
@@ -129,6 +131,7 @@ export function renderEmailTemplate({
   sharedSignals?: string[];
   matchReason?: string;
   senderName?: string;
+  senderEmail?: string;
   kind?: EmailTemplateKind;
   followUpStep?: 2 | 3;
 }): EmailTemplateContent {
@@ -141,6 +144,7 @@ export function renderEmailTemplate({
   const safeCompany = company.trim() || "your organization";
   const signalText = sharedSignal || `your work at ${safeCompany}`;
   const safeSenderName = senderName.trim() || "Your name";
+  const safeSenderEmail = senderEmail.trim();
   const coreValues: Record<string, string> = {
     firstName: contactName.trim().split(/\s+/)[0] || "there",
     company: safeCompany,
@@ -149,6 +153,7 @@ export function renderEmailTemplate({
       ? `I noticed we share a thread around ${signalText}.`
       : `I am reaching out for a brief introduction about your work at ${safeCompany}.`,
     senderName: safeSenderName,
+    senderEmail: safeSenderEmail,
     followUpContext: followUpStep === 3
       ? `One last note in case a conversation about ${signalText} would be useful. If not, I completely understand.`
       : `I wanted to briefly follow up on my note about ${signalText}. No rush if now is not a good time.`,
@@ -156,7 +161,7 @@ export function renderEmailTemplate({
   const cta = settings.cta ? renderTokens(settings.cta, coreValues) : "";
   const signOff = settings.signOff
     ? renderTokens(settings.signOff, coreValues)
-    : `Best,\n${safeSenderName}`;
+    : `Best,\n${safeSenderName}${safeSenderEmail ? `\n${safeSenderEmail}` : ""}`;
   const values = { ...coreValues, cta, signOff };
   const template = settings.templates[templateKind];
   const bodyTemplate = template.body;

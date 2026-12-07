@@ -8,6 +8,7 @@ import { authOptions } from "@/lib/auth";
 import { rankContacts } from "@/lib/contact-matching";
 import { isHiddenUnverifiedContact } from "@/lib/contact-sourcing";
 import { parseProfileTraits } from "@/lib/profile-traits";
+import { applyUserPreferencesToTraits, parseUserPreferences } from "@/lib/user-settings";
 import { prisma } from "@/lib/prisma";
 import { buildContactPreviewRows, type ContactPreviewSource } from "@/lib/contact-preview";
 import { getCuratedFallbackContacts } from "@/lib/curated-contacts";
@@ -67,7 +68,7 @@ async function ContactsContent() {
     );
   }
 
-  const [profileResult, contactsResult, draftGroupsResult] = await Promise.allSettled([
+  const [profileResult, contactsResult, draftGroupsResult, settingsResult] = await Promise.allSettled([
     prisma.userProfile.findUnique({
       where: { userId },
       select: { extractedTraits: true },
@@ -102,8 +103,9 @@ async function ContactsContent() {
       },
       _count: { _all: true },
     }),
+    prisma.user.findUnique({ where: { id: userId }, select: { settings: true } }),
   ]);
-  const databaseAvailable = [profileResult, contactsResult, draftGroupsResult].every((result) => result.status === "fulfilled");
+  const databaseAvailable = [profileResult, contactsResult, draftGroupsResult, settingsResult].every((result) => result.status === "fulfilled");
   const profile = profileResult.status === "fulfilled" ? profileResult.value : null;
   const savedContacts = contactsResult.status === "fulfilled" ? contactsResult.value : [];
   const draftGroups = draftGroupsResult.status === "fulfilled" ? draftGroupsResult.value : [];
@@ -117,7 +119,8 @@ async function ContactsContent() {
   const sentCount = draftCount("SENT");
   const repliedCount = draftCount("REPLIED");
   const meetingBookedCount = draftCount("MEETING_BOOKED");
-  const traits = parseProfileTraits(profile?.extractedTraits);
+  const preferences = settingsResult.status === "fulfilled" ? parseUserPreferences(settingsResult.value?.settings) : parseUserPreferences(null);
+  const traits = applyUserPreferencesToTraits(parseProfileTraits(profile?.extractedTraits), preferences);
   const contactsByEmail = new Map<string, Omit<typeof contacts[number], "emailDrafts" | "ownerUserId">>();
   for (const { emailDrafts, ownerUserId, ...contact } of [...contacts].sort((left, right) => Number(Boolean(right.ownerUserId)) - Number(Boolean(left.ownerUserId)))) {
     if (isHiddenUnverifiedContact({ ownerUserId, email: contact.email, role: contact.role, tags: contact.tags, hasUserDraft: emailDrafts.length > 0 })) continue;
@@ -143,6 +146,7 @@ async function ContactsContent() {
       <AppHeader isSignedIn />
       <main className="mx-auto max-w-7xl px-6 py-12 sm:px-10 lg:px-12 lg:py-16">
         {!databaseAvailable && <DatabaseStatusNotice />}
+        {!preferences.matchingEnabled && <p className="mb-5 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">Profile-based matching signals are off. Turn Matching on in Settings to personalize rankings.</p>}
         {dashboard}
         {!profile && (
           <section className="mb-8 flex flex-col items-start justify-between gap-4 rounded-3xl border border-emerald-100 bg-emerald-50/70 p-6 sm:flex-row sm:items-center">

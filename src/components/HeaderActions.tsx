@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
-import { signOut } from "next-auth/react";
+import { signOut, useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { Bell, ChevronRight, CircleHelp, LogOut, Mail, Settings, UserRound, X } from "lucide-react";
+import { Bell, ChevronRight, CircleHelp, LogOut, Mail, Settings, X } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { AccountSettingsDialog } from "@/components/AccountSettingsDialog";
 import {
   DEFAULT_EMAIL_TEMPLATE_SETTINGS,
   EMAIL_TEMPLATE_STORAGE_KEY,
@@ -35,7 +36,7 @@ type HeaderNotification = {
   contact: { name: string; role: string; company: string };
 };
 
-type HeaderPopover = "settings" | "notifications";
+type HeaderPopover = "profile" | "notifications";
 
 export type TemplatePreviewContact = {
   id: string;
@@ -57,14 +58,17 @@ const samplePreviewContact: TemplatePreviewContact = {
   badges: ["Industry · Fintech", "Skill · Next.js"],
 };
 
-export function HeaderActions({ templateContacts = [], senderName = "", unsentDraftCount = 0 }: {
+export function HeaderActions({ templateContacts = [], senderName = "", senderEmail = "", displayName = "", unsentDraftCount = 0 }: {
   templateContacts?: TemplatePreviewContact[];
   senderName?: string;
+  senderEmail?: string;
+  displayName?: string;
   unsentDraftCount?: number;
 } = {}) {
   const [popover, setPopover] = useState<HeaderPopover | null>(null);
   const [popoverPosition, setPopoverPosition] = useState<{ top: number; right: number } | null>(null);
   const [dialog, setDialog] = useState<"template" | "help" | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [settings, setSettings] = useState<EmailTemplateSettings>(DEFAULT_EMAIL_TEMPLATE_SETTINGS);
   const [activeTemplateKind, setActiveTemplateKind] = useState<EmailTemplateKind>(DEFAULT_EMAIL_TEMPLATE_SETTINGS.style);
   const [previewContactId, setPreviewContactId] = useState("");
@@ -78,7 +82,9 @@ export function HeaderActions({ templateContacts = [], senderName = "", unsentDr
   const [notificationUserId, setNotificationUserId] = useState("");
   const [notificationsLoading, setNotificationsLoading] = useState(true);
   const [notificationsError, setNotificationsError] = useState("");
+  const [savedAccount, setSavedAccount] = useState<{ name: string; email: string } | null>(null);
   const router = useRouter();
+  const { update } = useSession();
   const settingsButtonRef = useRef<HTMLButtonElement>(null);
   const notificationButtonRef = useRef<HTMLButtonElement>(null);
   const settingsMenuRef = useRef<HTMLDivElement>(null);
@@ -135,7 +141,20 @@ export function HeaderActions({ templateContacts = [], senderName = "", unsentDr
   }, []);
 
   useEffect(() => {
-    if (!popover && !dialog) {
+    const controller = new AbortController();
+    fetch("/api/settings", { signal: controller.signal })
+      .then(async (response) => {
+        const result = await response.json() as { account?: { name?: string; email?: string } };
+        if (response.ok && result.account) {
+          setSavedAccount({ name: result.account.name ?? "", email: result.account.email ?? "" });
+        }
+      })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    if (!popover && !dialog && !settingsOpen) {
       return;
     }
 
@@ -143,6 +162,8 @@ export function HeaderActions({ templateContacts = [], senderName = "", unsentDr
       if (event.key === "Escape") {
         if (dialog) {
           setDialog(null);
+        } else if (settingsOpen) {
+          setSettingsOpen(false);
         } else {
           setPopover(null);
         }
@@ -154,7 +175,7 @@ export function HeaderActions({ templateContacts = [], senderName = "", unsentDr
       const inSettings = settingsButtonRef.current?.contains(target) || settingsMenuRef.current?.contains(target);
       const inNotifications = notificationButtonRef.current?.contains(target) || notificationsMenuRef.current?.contains(target);
 
-      if ((popover === "settings" && !inSettings) || (popover === "notifications" && !inNotifications)) {
+      if ((popover === "profile" && !inSettings) || (popover === "notifications" && !inNotifications)) {
         setPopover(null);
       }
     }
@@ -166,7 +187,7 @@ export function HeaderActions({ templateContacts = [], senderName = "", unsentDr
       document.removeEventListener("keydown", closeOnEscape);
       document.removeEventListener("pointerdown", closeOnOutsideClick);
     };
-  }, [dialog, popover]);
+  }, [dialog, popover, settingsOpen]);
 
   useEffect(() => {
     if (!popover) {
@@ -174,7 +195,7 @@ export function HeaderActions({ templateContacts = [], senderName = "", unsentDr
     }
 
     function updatePosition() {
-      const anchor = popover === "settings" ? settingsButtonRef.current : notificationButtonRef.current;
+      const anchor = popover === "profile" ? settingsButtonRef.current : notificationButtonRef.current;
       if (!anchor) {
         return;
       }
@@ -226,13 +247,20 @@ export function HeaderActions({ templateContacts = [], senderName = "", unsentDr
     setDialog("help");
   }
 
+  function signOutCurrentBrowser() {
+    setPopover(null);
+    setSettingsOpen(false);
+    setSaveMessage("Signing out of this browser…");
+    window.setTimeout(() => void signOut({ callbackUrl: "/" }), 250);
+  }
+
   function togglePopover(nextPopover: HeaderPopover) {
     if (popover === nextPopover) {
       setPopover(null);
       return;
     }
 
-    const anchor = nextPopover === "settings" ? settingsButtonRef.current : notificationButtonRef.current;
+    const anchor = nextPopover === "profile" ? settingsButtonRef.current : notificationButtonRef.current;
     if (anchor) {
       const rect = anchor.getBoundingClientRect();
       setPopoverPosition({ top: rect.bottom + 8, right: Math.max(8, window.innerWidth - rect.right) });
@@ -343,7 +371,8 @@ export function HeaderActions({ templateContacts = [], senderName = "", unsentDr
     company: previewContact.company,
     sharedSignals: previewContact.badges,
     matchReason: previewContact.matchReason,
-    senderName,
+    senderName: savedAccount?.name || senderName,
+    senderEmail: savedAccount?.email || senderEmail,
     kind: activeTemplateKind,
     followUpStep: previewFollowUpStep,
   });
@@ -377,52 +406,52 @@ export function HeaderActions({ templateContacts = [], senderName = "", unsentDr
         <button
           ref={settingsButtonRef}
           type="button"
-          onClick={() => togglePopover("settings")}
-          className={actionClassName}
-          title="Settings"
-          aria-label="Settings"
+          onClick={() => togglePopover("profile")}
+          className={`${actionClassName} max-w-36 truncate px-3 sm:max-w-52 sm:px-4`}
+          title={savedAccount?.name || displayName || "Account"}
+          aria-label={`Open profile menu for ${savedAccount?.name || displayName || "your account"}`}
           aria-haspopup="menu"
-          aria-expanded={popover === "settings"}
+          aria-expanded={popover === "profile"}
           aria-controls="header-settings-menu"
         >
-          <Settings size={16} aria-hidden="true" />
-          <span className="hidden xl:inline">Settings</span>
+          <span className="truncate">{savedAccount?.name || displayName || "Account"}</span>
         </button>
         <ThemeToggle />
-        <button type="button" onClick={() => void signOut({ callbackUrl: "/" })} className={actionClassName} title="Sign out" aria-label="Sign out">
-          <LogOut size={16} aria-hidden="true" />
-          <span className="hidden xl:inline">Sign out</span>
-        </button>
       </div>
 
       {popover && popoverPosition && portalTarget && createPortal(
-        popover === "settings" ? (
+        popover === "profile" ? (
           <div
             ref={settingsMenuRef}
             id="header-settings-menu"
             role="menu"
             aria-label="Settings"
             style={{ top: popoverPosition.top, right: popoverPosition.right }}
-            className="fixed z-[90] w-64 overflow-hidden rounded-2xl border border-slate-200 bg-white p-2 shadow-xl"
+            className="fixed z-[90] w-64 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-2 text-[var(--foreground)] shadow-xl"
           >
-            <Link href="/profile" role="menuitem" onClick={() => setPopover(null)} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-emerald-50 hover:text-emerald-950">
-              <UserRound size={17} aria-hidden="true" />
-              <span className="flex-1">Edit Profile &amp; Resume</span>
+            <button type="button" role="menuitem" onClick={() => { setPopover(null); setSettingsOpen(true); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-[var(--foreground)] transition hover:bg-[var(--surface-muted)]">
+              <Settings size={17} aria-hidden="true" />
+              <span className="flex-1">Settings</span>
               <ChevronRight size={15} aria-hidden="true" />
-            </Link>
-            <button type="button" role="menuitem" onClick={openTemplate} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-slate-700 transition hover:bg-emerald-50 hover:text-emerald-950">
+            </button>
+            <button type="button" role="menuitem" onClick={openTemplate} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-[var(--foreground)] transition hover:bg-[var(--surface-muted)]">
               <Mail size={17} aria-hidden="true" />
               <span className="flex-1">Email Template</span>
               <ChevronRight size={15} aria-hidden="true" />
             </button>
-            <Link href="/review?setup=1" role="menuitem" onClick={() => setPopover(null)} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-emerald-50 hover:text-emerald-950">
+            <Link href="/review?setup=1" role="menuitem" onClick={() => setPopover(null)} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-[var(--foreground)] transition hover:bg-[var(--surface-muted)]">
               <Settings size={17} aria-hidden="true" />
               <span className="flex-1">Sending Setup</span>
               <ChevronRight size={15} aria-hidden="true" />
             </Link>
-            <button type="button" role="menuitem" onClick={openHelp} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-slate-700 transition hover:bg-emerald-50 hover:text-emerald-950">
+            <button type="button" role="menuitem" onClick={openHelp} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-[var(--foreground)] transition hover:bg-[var(--surface-muted)]">
               <CircleHelp size={17} aria-hidden="true" />
-              <span className="flex-1">Help &amp; Guide</span>
+              <span className="flex-1">Help</span>
+              <ChevronRight size={15} aria-hidden="true" />
+            </button>
+            <button type="button" role="menuitem" onClick={signOutCurrentBrowser} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-slate-700 transition hover:bg-rose-50 hover:text-rose-900">
+              <LogOut size={17} aria-hidden="true" />
+              <span className="flex-1">Sign out</span>
               <ChevronRight size={15} aria-hidden="true" />
             </button>
           </div>
@@ -642,6 +671,15 @@ export function HeaderActions({ templateContacts = [], senderName = "", unsentDr
         </p>,
         portalTarget,
       )}
+      <AccountSettingsDialog
+        isOpen={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        onAccountUpdated={async (account) => {
+          setSavedAccount(account);
+          await update({ name: account.name });
+        }}
+        onSignOut={signOutCurrentBrowser}
+      />
     </>
   );
 }

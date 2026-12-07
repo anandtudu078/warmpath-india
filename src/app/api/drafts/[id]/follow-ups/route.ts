@@ -37,23 +37,26 @@ export async function POST(request: Request, context: RouteContext) {
   }
 
   const { id } = await context.params;
-  const parent = await prisma.emailDraft.findFirst({
-    where: { id, userId },
-    select: {
-      id: true,
-      contactId: true,
-      sequenceStep: true,
-      status: true,
-      recipientEmail: true,
-      subject: true,
-      body: true,
-      matchReason: true,
-      contact: { select: { name: true, role: true, company: true, email: true, mxValid: true } },
-      followUpDrafts: { select: { id: true } },
-    },
-  });
+  const [parent, user] = await Promise.all([
+    prisma.emailDraft.findFirst({
+      where: { id, userId },
+      select: {
+        id: true,
+        contactId: true,
+        sequenceStep: true,
+        status: true,
+        recipientEmail: true,
+        subject: true,
+        body: true,
+        matchReason: true,
+        contact: { select: { name: true, role: true, company: true, email: true, mxValid: true } },
+        followUpDrafts: { select: { id: true } },
+      },
+    }),
+    prisma.user.findUnique({ where: { id: userId }, select: { email: true, name: true, outreachEmail: true } }),
+  ]);
 
-  if (!parent || parent.sequenceStep !== 1 || !["PENDING_REVIEW", "SCHEDULED", "SENT"].includes(parent.status)) {
+  if (!parent || !user || parent.sequenceStep !== 1 || !["PENDING_REVIEW", "SCHEDULED", "SENT"].includes(parent.status)) {
     return NextResponse.json({ error: "This initial email is not available for a follow-up sequence." }, { status: 404 });
   }
 
@@ -64,7 +67,7 @@ export async function POST(request: Request, context: RouteContext) {
   if (!isAllowedOutreachRecipient({
     mode,
     recipientEmail,
-    accountEmail: session.user.email,
+    accountEmail: user.email,
     contactEmail: parent.contact.email,
     contactMxValid: parent.contact.mxValid,
   })) {
@@ -82,7 +85,8 @@ export async function POST(request: Request, context: RouteContext) {
       company: parent.contact.company,
       sharedSignals,
       matchReason: parent.matchReason,
-      senderName: session.user.name ?? "",
+      senderName: user.name ?? session.user.name ?? "",
+      senderEmail: user.outreachEmail ?? user.email,
       kind: "FOLLOW_UP",
       followUpStep: step.sequenceStep === 3 ? 3 : 2,
     }),
@@ -110,11 +114,11 @@ export async function POST(request: Request, context: RouteContext) {
         select: { id: true, contactId: true, matchReason: true, contact: { select: { email: true, mxValid: true } } },
       });
       if (!currentParent) return null;
-      const currentRecipient = mode === "test" ? session.user.email ?? "" : currentParent.contact.email;
+      const currentRecipient = mode === "test" ? user.email : currentParent.contact.email;
       if (!isAllowedOutreachRecipient({
         mode,
         recipientEmail: currentRecipient,
-        accountEmail: session.user.email,
+        accountEmail: user.email,
         contactEmail: currentParent.contact.email,
         contactMxValid: currentParent.contact.mxValid,
       })) return null;

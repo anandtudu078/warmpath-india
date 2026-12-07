@@ -269,6 +269,7 @@ export type ContactWhereInput = {
   owner?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   emailDrafts?: Prisma.EmailDraftListRelationFilter
   meetingNotes?: Prisma.MeetingNoteListRelationFilter
+  pastChats?: Prisma.PastChatListRelationFilter
 }
 
 export type ContactOrderByWithRelationInput = {
@@ -292,6 +293,7 @@ export type ContactOrderByWithRelationInput = {
   owner?: Prisma.UserOrderByWithRelationInput
   emailDrafts?: Prisma.EmailDraftOrderByRelationAggregateInput
   meetingNotes?: Prisma.MeetingNoteOrderByRelationAggregateInput
+  pastChats?: Prisma.PastChatOrderByRelationAggregateInput
 }
 
 export type ContactWhereUniqueInput = Prisma.AtLeast<{
@@ -319,6 +321,7 @@ export type ContactWhereUniqueInput = Prisma.AtLeast<{
   owner?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   emailDrafts?: Prisma.EmailDraftListRelationFilter
   meetingNotes?: Prisma.MeetingNoteListRelationFilter
+  pastChats?: Prisma.PastChatListRelationFilter
 }, "id" | "ownerUserId_email">
 
 export type ContactOrderByWithAggregationInput = {
@@ -387,6 +390,7 @@ export type ContactCreateInput = {
   owner?: Prisma.UserCreateNestedOneWithoutOwnedContactsInput
   emailDrafts?: Prisma.EmailDraftCreateNestedManyWithoutContactInput
   meetingNotes?: Prisma.MeetingNoteCreateNestedManyWithoutContactInput
+  pastChats?: Prisma.PastChatCreateNestedManyWithoutContactInput
 }
 
 export type ContactUncheckedCreateInput = {
@@ -409,6 +413,7 @@ export type ContactUncheckedCreateInput = {
   updatedAt?: Date | string
   emailDrafts?: Prisma.EmailDraftUncheckedCreateNestedManyWithoutContactInput
   meetingNotes?: Prisma.MeetingNoteUncheckedCreateNestedManyWithoutContactInput
+  pastChats?: Prisma.PastChatUncheckedCreateNestedManyWithoutContactInput
 }
 
 export type ContactUpdateInput = {
@@ -431,6 +436,7 @@ export type ContactUpdateInput = {
   owner?: Prisma.UserUpdateOneWithoutOwnedContactsNestedInput
   emailDrafts?: Prisma.EmailDraftUpdateManyWithoutContactNestedInput
   meetingNotes?: Prisma.MeetingNoteUpdateManyWithoutContactNestedInput
+  pastChats?: Prisma.PastChatUpdateManyWithoutContactNestedInput
 }
 
 export type ContactUncheckedUpdateInput = {
@@ -453,6 +459,7 @@ export type ContactUncheckedUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   emailDrafts?: Prisma.EmailDraftUncheckedUpdateManyWithoutContactNestedInput
   meetingNotes?: Prisma.MeetingNoteUncheckedUpdateManyWithoutContactNestedInput
+  pastChats?: Prisma.PastChatUncheckedUpdateManyWithoutContactNestedInput
 }
 
 export type ContactCreateManyInput = {
@@ -596,6 +603,11 @@ export type ContactScalarRelationFilter = {
   isNot?: Prisma.ContactWhereInput
 }
 
+export type ContactNullableScalarRelationFilter = {
+  is?: Prisma.ContactWhereInput | null
+  isNot?: Prisma.ContactWhereInput | null
+}
+
 export type ContactCreateNestedManyWithoutOwnerInput = {
   create?: Prisma.XOR<Prisma.ContactCreateWithoutOwnerInput, Prisma.ContactUncheckedCreateWithoutOwnerInput> | Prisma.ContactCreateWithoutOwnerInput[] | Prisma.ContactUncheckedCreateWithoutOwnerInput[]
   connectOrCreate?: Prisma.ContactCreateOrConnectWithoutOwnerInput | Prisma.ContactCreateOrConnectWithoutOwnerInput[]
@@ -697,6 +709,22 @@ export type ContactUpdateOneRequiredWithoutMeetingNotesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.ContactUpdateToOneWithWhereWithoutMeetingNotesInput, Prisma.ContactUpdateWithoutMeetingNotesInput>, Prisma.ContactUncheckedUpdateWithoutMeetingNotesInput>
 }
 
+export type ContactCreateNestedOneWithoutPastChatsInput = {
+  create?: Prisma.XOR<Prisma.ContactCreateWithoutPastChatsInput, Prisma.ContactUncheckedCreateWithoutPastChatsInput>
+  connectOrCreate?: Prisma.ContactCreateOrConnectWithoutPastChatsInput
+  connect?: Prisma.ContactWhereUniqueInput
+}
+
+export type ContactUpdateOneWithoutPastChatsNestedInput = {
+  create?: Prisma.XOR<Prisma.ContactCreateWithoutPastChatsInput, Prisma.ContactUncheckedCreateWithoutPastChatsInput>
+  connectOrCreate?: Prisma.ContactCreateOrConnectWithoutPastChatsInput
+  upsert?: Prisma.ContactUpsertWithoutPastChatsInput
+  disconnect?: Prisma.ContactWhereInput | boolean
+  delete?: Prisma.ContactWhereInput | boolean
+  connect?: Prisma.ContactWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ContactUpdateToOneWithWhereWithoutPastChatsInput, Prisma.ContactUpdateWithoutPastChatsInput>, Prisma.ContactUncheckedUpdateWithoutPastChatsInput>
+}
+
 export type ContactCreateWithoutOwnerInput = {
   id?: string
   name: string
@@ -716,6 +744,7 @@ export type ContactCreateWithoutOwnerInput = {
   updatedAt?: Date | string
   emailDrafts?: Prisma.EmailDraftCreateNestedManyWithoutContactInput
   meetingNotes?: Prisma.MeetingNoteCreateNestedManyWithoutContactInput
+  pastChats?: Prisma.PastChatCreateNestedManyWithoutContactInput
 }
 
 export type ContactUncheckedCreateWithoutOwnerInput = {
@@ -737,6 +766,7 @@ export type ContactUncheckedCreateWithoutOwnerInput = {
   updatedAt?: Date | string
   emailDrafts?: Prisma.EmailDraftUncheckedCreateNestedManyWithoutContactInput
   meetingNotes?: Prisma.MeetingNoteUncheckedCreateNestedManyWithoutContactInput
+  pastChats?: Prisma.PastChatUncheckedCreateNestedManyWithoutContactInput
 }
 
 export type ContactCreateOrConnectWithoutOwnerInput = {
@@ -807,6 +837,7 @@ export type ContactCreateWithoutEmailDraftsInput = {
   updatedAt?: Date | string
   owner?: Prisma.UserCreateNestedOneWithoutOwnedContactsInput
   meetingNotes?: Prisma.MeetingNoteCreateNestedManyWithoutContactInput
+  pastChats?: Prisma.PastChatCreateNestedManyWithoutContactInput
 }
 
 export type ContactUncheckedCreateWithoutEmailDraftsInput = {
@@ -828,6 +859,7 @@ export type ContactUncheckedCreateWithoutEmailDraftsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   meetingNotes?: Prisma.MeetingNoteUncheckedCreateNestedManyWithoutContactInput
+  pastChats?: Prisma.PastChatUncheckedCreateNestedManyWithoutContactInput
 }
 
 export type ContactCreateOrConnectWithoutEmailDraftsInput = {
@@ -865,6 +897,7 @@ export type ContactUpdateWithoutEmailDraftsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   owner?: Prisma.UserUpdateOneWithoutOwnedContactsNestedInput
   meetingNotes?: Prisma.MeetingNoteUpdateManyWithoutContactNestedInput
+  pastChats?: Prisma.PastChatUpdateManyWithoutContactNestedInput
 }
 
 export type ContactUncheckedUpdateWithoutEmailDraftsInput = {
@@ -886,6 +919,7 @@ export type ContactUncheckedUpdateWithoutEmailDraftsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   meetingNotes?: Prisma.MeetingNoteUncheckedUpdateManyWithoutContactNestedInput
+  pastChats?: Prisma.PastChatUncheckedUpdateManyWithoutContactNestedInput
 }
 
 export type ContactCreateWithoutMeetingNotesInput = {
@@ -907,6 +941,7 @@ export type ContactCreateWithoutMeetingNotesInput = {
   updatedAt?: Date | string
   owner?: Prisma.UserCreateNestedOneWithoutOwnedContactsInput
   emailDrafts?: Prisma.EmailDraftCreateNestedManyWithoutContactInput
+  pastChats?: Prisma.PastChatCreateNestedManyWithoutContactInput
 }
 
 export type ContactUncheckedCreateWithoutMeetingNotesInput = {
@@ -928,6 +963,7 @@ export type ContactUncheckedCreateWithoutMeetingNotesInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   emailDrafts?: Prisma.EmailDraftUncheckedCreateNestedManyWithoutContactInput
+  pastChats?: Prisma.PastChatUncheckedCreateNestedManyWithoutContactInput
 }
 
 export type ContactCreateOrConnectWithoutMeetingNotesInput = {
@@ -965,6 +1001,7 @@ export type ContactUpdateWithoutMeetingNotesInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   owner?: Prisma.UserUpdateOneWithoutOwnedContactsNestedInput
   emailDrafts?: Prisma.EmailDraftUpdateManyWithoutContactNestedInput
+  pastChats?: Prisma.PastChatUpdateManyWithoutContactNestedInput
 }
 
 export type ContactUncheckedUpdateWithoutMeetingNotesInput = {
@@ -986,6 +1023,111 @@ export type ContactUncheckedUpdateWithoutMeetingNotesInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   emailDrafts?: Prisma.EmailDraftUncheckedUpdateManyWithoutContactNestedInput
+  pastChats?: Prisma.PastChatUncheckedUpdateManyWithoutContactNestedInput
+}
+
+export type ContactCreateWithoutPastChatsInput = {
+  id?: string
+  name: string
+  email: string
+  role: string
+  company: string
+  location: string
+  school: string
+  interests?: Prisma.ContactCreateinterestsInput | string[]
+  tags?: Prisma.ContactCreatetagsInput | string[]
+  skills?: Prisma.ContactCreateskillsInput | string[]
+  bio?: string | null
+  industry?: string | null
+  source?: string | null
+  mxValid?: boolean | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  owner?: Prisma.UserCreateNestedOneWithoutOwnedContactsInput
+  emailDrafts?: Prisma.EmailDraftCreateNestedManyWithoutContactInput
+  meetingNotes?: Prisma.MeetingNoteCreateNestedManyWithoutContactInput
+}
+
+export type ContactUncheckedCreateWithoutPastChatsInput = {
+  id?: string
+  name: string
+  email: string
+  role: string
+  company: string
+  location: string
+  school: string
+  interests?: Prisma.ContactCreateinterestsInput | string[]
+  tags?: Prisma.ContactCreatetagsInput | string[]
+  skills?: Prisma.ContactCreateskillsInput | string[]
+  bio?: string | null
+  industry?: string | null
+  source?: string | null
+  mxValid?: boolean | null
+  ownerUserId?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  emailDrafts?: Prisma.EmailDraftUncheckedCreateNestedManyWithoutContactInput
+  meetingNotes?: Prisma.MeetingNoteUncheckedCreateNestedManyWithoutContactInput
+}
+
+export type ContactCreateOrConnectWithoutPastChatsInput = {
+  where: Prisma.ContactWhereUniqueInput
+  create: Prisma.XOR<Prisma.ContactCreateWithoutPastChatsInput, Prisma.ContactUncheckedCreateWithoutPastChatsInput>
+}
+
+export type ContactUpsertWithoutPastChatsInput = {
+  update: Prisma.XOR<Prisma.ContactUpdateWithoutPastChatsInput, Prisma.ContactUncheckedUpdateWithoutPastChatsInput>
+  create: Prisma.XOR<Prisma.ContactCreateWithoutPastChatsInput, Prisma.ContactUncheckedCreateWithoutPastChatsInput>
+  where?: Prisma.ContactWhereInput
+}
+
+export type ContactUpdateToOneWithWhereWithoutPastChatsInput = {
+  where?: Prisma.ContactWhereInput
+  data: Prisma.XOR<Prisma.ContactUpdateWithoutPastChatsInput, Prisma.ContactUncheckedUpdateWithoutPastChatsInput>
+}
+
+export type ContactUpdateWithoutPastChatsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.StringFieldUpdateOperationsInput | string
+  company?: Prisma.StringFieldUpdateOperationsInput | string
+  location?: Prisma.StringFieldUpdateOperationsInput | string
+  school?: Prisma.StringFieldUpdateOperationsInput | string
+  interests?: Prisma.ContactUpdateinterestsInput | string[]
+  tags?: Prisma.ContactUpdatetagsInput | string[]
+  skills?: Prisma.ContactUpdateskillsInput | string[]
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  industry?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  source?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mxValid?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  owner?: Prisma.UserUpdateOneWithoutOwnedContactsNestedInput
+  emailDrafts?: Prisma.EmailDraftUpdateManyWithoutContactNestedInput
+  meetingNotes?: Prisma.MeetingNoteUpdateManyWithoutContactNestedInput
+}
+
+export type ContactUncheckedUpdateWithoutPastChatsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.StringFieldUpdateOperationsInput | string
+  company?: Prisma.StringFieldUpdateOperationsInput | string
+  location?: Prisma.StringFieldUpdateOperationsInput | string
+  school?: Prisma.StringFieldUpdateOperationsInput | string
+  interests?: Prisma.ContactUpdateinterestsInput | string[]
+  tags?: Prisma.ContactUpdatetagsInput | string[]
+  skills?: Prisma.ContactUpdateskillsInput | string[]
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  industry?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  source?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mxValid?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  ownerUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  emailDrafts?: Prisma.EmailDraftUncheckedUpdateManyWithoutContactNestedInput
+  meetingNotes?: Prisma.MeetingNoteUncheckedUpdateManyWithoutContactNestedInput
 }
 
 export type ContactCreateManyOwnerInput = {
@@ -1026,6 +1168,7 @@ export type ContactUpdateWithoutOwnerInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   emailDrafts?: Prisma.EmailDraftUpdateManyWithoutContactNestedInput
   meetingNotes?: Prisma.MeetingNoteUpdateManyWithoutContactNestedInput
+  pastChats?: Prisma.PastChatUpdateManyWithoutContactNestedInput
 }
 
 export type ContactUncheckedUpdateWithoutOwnerInput = {
@@ -1047,6 +1190,7 @@ export type ContactUncheckedUpdateWithoutOwnerInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   emailDrafts?: Prisma.EmailDraftUncheckedUpdateManyWithoutContactNestedInput
   meetingNotes?: Prisma.MeetingNoteUncheckedUpdateManyWithoutContactNestedInput
+  pastChats?: Prisma.PastChatUncheckedUpdateManyWithoutContactNestedInput
 }
 
 export type ContactUncheckedUpdateManyWithoutOwnerInput = {
@@ -1076,11 +1220,13 @@ export type ContactUncheckedUpdateManyWithoutOwnerInput = {
 export type ContactCountOutputType = {
   emailDrafts: number
   meetingNotes: number
+  pastChats: number
 }
 
 export type ContactCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   emailDrafts?: boolean | ContactCountOutputTypeCountEmailDraftsArgs
   meetingNotes?: boolean | ContactCountOutputTypeCountMeetingNotesArgs
+  pastChats?: boolean | ContactCountOutputTypeCountPastChatsArgs
 }
 
 /**
@@ -1107,6 +1253,13 @@ export type ContactCountOutputTypeCountMeetingNotesArgs<ExtArgs extends runtime.
   where?: Prisma.MeetingNoteWhereInput
 }
 
+/**
+ * ContactCountOutputType without action
+ */
+export type ContactCountOutputTypeCountPastChatsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PastChatWhereInput
+}
+
 
 export type ContactSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1129,6 +1282,7 @@ export type ContactSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   owner?: boolean | Prisma.Contact$ownerArgs<ExtArgs>
   emailDrafts?: boolean | Prisma.Contact$emailDraftsArgs<ExtArgs>
   meetingNotes?: boolean | Prisma.Contact$meetingNotesArgs<ExtArgs>
+  pastChats?: boolean | Prisma.Contact$pastChatsArgs<ExtArgs>
   _count?: boolean | Prisma.ContactCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["contact"]>
 
@@ -1199,6 +1353,7 @@ export type ContactInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs
   owner?: boolean | Prisma.Contact$ownerArgs<ExtArgs>
   emailDrafts?: boolean | Prisma.Contact$emailDraftsArgs<ExtArgs>
   meetingNotes?: boolean | Prisma.Contact$meetingNotesArgs<ExtArgs>
+  pastChats?: boolean | Prisma.Contact$pastChatsArgs<ExtArgs>
   _count?: boolean | Prisma.ContactCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type ContactIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1214,6 +1369,7 @@ export type $ContactPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     owner: Prisma.$UserPayload<ExtArgs> | null
     emailDrafts: Prisma.$EmailDraftPayload<ExtArgs>[]
     meetingNotes: Prisma.$MeetingNotePayload<ExtArgs>[]
+    pastChats: Prisma.$PastChatPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1630,6 +1786,7 @@ export interface Prisma__ContactClient<T, Null = never, ExtArgs extends runtime.
   owner<T extends Prisma.Contact$ownerArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Contact$ownerArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   emailDrafts<T extends Prisma.Contact$emailDraftsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Contact$emailDraftsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$EmailDraftPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   meetingNotes<T extends Prisma.Contact$meetingNotesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Contact$meetingNotesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$MeetingNotePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  pastChats<T extends Prisma.Contact$pastChatsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Contact$pastChatsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PastChatPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2141,6 +2298,30 @@ export type Contact$meetingNotesArgs<ExtArgs extends runtime.Types.Extensions.In
   take?: number
   skip?: number
   distinct?: Prisma.MeetingNoteScalarFieldEnum | Prisma.MeetingNoteScalarFieldEnum[]
+}
+
+/**
+ * Contact.pastChats
+ */
+export type Contact$pastChatsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PastChat
+   */
+  select?: Prisma.PastChatSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the PastChat
+   */
+  omit?: Prisma.PastChatOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PastChatInclude<ExtArgs> | null
+  where?: Prisma.PastChatWhereInput
+  orderBy?: Prisma.PastChatOrderByWithRelationInput | Prisma.PastChatOrderByWithRelationInput[]
+  cursor?: Prisma.PastChatWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PastChatScalarFieldEnum | Prisma.PastChatScalarFieldEnum[]
 }
 
 /**

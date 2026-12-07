@@ -7,19 +7,22 @@ import { AuthControl } from "@/components/AuthControl";
 import { authOptions } from "@/lib/auth";
 import { rankContacts } from "@/lib/contact-matching";
 import { parseProfileTraits } from "@/lib/profile-traits";
+import { applyUserPreferencesToTraits, parseUserPreferences } from "@/lib/user-settings";
 import { prisma } from "@/lib/prisma";
 import { groupReviewDrafts } from "@/lib/review-queue";
 import { isOwnTestRecipient } from "@/lib/safe-test-recipient";
 import { ReviewQueue } from "@/app/review/ReviewQueue";
 import { DatabaseStatusNotice } from "@/components/DatabaseStatusNotice";
 
-export default async function ReviewPage({ searchParams }: { searchParams: Promise<{ setup?: string | string[] }> }) {
+export default async function ReviewPage({ searchParams }: { searchParams: Promise<{ setup?: string | string[]; generated?: string | string[]; excluded?: string | string[] }> }) {
   const query = await searchParams;
   const openSendingSetup = query.setup === "1";
-  return <ReviewContent openSendingSetup={openSendingSetup} />;
+  const generatedCount = typeof query.generated === "string" && /^\d+$/.test(query.generated) ? Number(query.generated) : null;
+  const excludedCount = typeof query.excluded === "string" && /^\d+$/.test(query.excluded) ? Number(query.excluded) : 0;
+  return <ReviewContent openSendingSetup={openSendingSetup} generatedCount={generatedCount} excludedCount={excludedCount} />;
 }
 
-async function ReviewContent({ openSendingSetup }: { openSendingSetup: boolean }) {
+async function ReviewContent({ openSendingSetup, generatedCount, excludedCount }: { openSendingSetup: boolean; generatedCount: number | null; excludedCount: number }) {
   await connection();
   const session = await getServerSession(authOptions);
 
@@ -38,7 +41,7 @@ async function ReviewContent({ openSendingSetup }: { openSendingSetup: boolean }
     );
   }
 
-  const [draftsResult, profileResult, sendingSetupResult] = await Promise.allSettled([
+  const [draftsResult, profileResult, sendingSetupResult, accountResult] = await Promise.allSettled([
     prisma.emailDraft.findMany({
       where: { userId: session.user.id, status: { in: ["PENDING_REVIEW", "SCHEDULED"] } },
       select: {
@@ -80,12 +83,20 @@ async function ReviewContent({ openSendingSetup }: { openSendingSetup: boolean }
       where: { id: session.user.id, smtpAppPasswordEncrypted: { not: null } },
       select: { smtpEmail: true },
     }),
+    prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { name: true, email: true, outreachEmail: true, settings: true },
+    }),
   ]);
-  const databaseAvailable = draftsResult.status === "fulfilled" && profileResult.status === "fulfilled" && sendingSetupResult.status === "fulfilled";
+  const databaseAvailable = draftsResult.status === "fulfilled" && profileResult.status === "fulfilled" && sendingSetupResult.status === "fulfilled" && accountResult.status === "fulfilled";
   const drafts = draftsResult.status === "fulfilled" ? draftsResult.value : [];
   const profile = profileResult.status === "fulfilled" ? profileResult.value : null;
   const sendingSetup = sendingSetupResult.status === "fulfilled" ? sendingSetupResult.value : null;
-  const traits = parseProfileTraits(profile?.extractedTraits);
+  const account = accountResult.status === "fulfilled" ? accountResult.value : null;
+  const accountEmail = account?.email ?? session.user.email ?? "";
+  const senderEmail = account?.outreachEmail ?? account?.email ?? "";
+  const preferences = parseUserPreferences(account?.settings);
+  const traits = applyUserPreferencesToTraits(parseProfileTraits(profile?.extractedTraits), preferences);
   const ranked = rankContacts(drafts.map(({ contact }) => contact), traits);
   const badgesByContactId = new Map(ranked.map((contact) => [contact.id, contact.badges]));
   const queueDrafts = drafts.map((draft) => ({
@@ -93,7 +104,7 @@ async function ReviewContent({ openSendingSetup }: { openSendingSetup: boolean }
     sequenceStep: draft.sequenceStep,
     followUpDelayDays: draft.followUpDelayDays,
     hasFollowUps: draft.followUpDrafts.length > 0,
-    deliveryMode: draft.status === "SCHEDULED" && !isOwnTestRecipient(draft.recipientEmail ?? "", session.user.email) &&
+    deliveryMode: draft.status === "SCHEDULED" && !isOwnTestRecipient(draft.recipientEmail ?? "", accountEmail) &&
       draft.contact.mxValid === true && draft.recipientEmail?.trim().toLowerCase() === draft.contact.email.trim().toLowerCase()
       ? "live" as const
       : "test" as const,
@@ -124,7 +135,8 @@ async function ReviewContent({ openSendingSetup }: { openSendingSetup: boolean }
       <AppHeader
         isSignedIn
         templateContacts={templatePreviewContacts}
-        senderName={session.user.name ?? ""}
+        senderName={account?.name ?? session.user.name ?? ""}
+        senderEmail={senderEmail}
         unsentDraftCount={queueDrafts.length}
       />
       <main className="mx-auto max-w-6xl px-6 py-12 sm:px-10 lg:px-12 lg:py-16">
@@ -132,6 +144,7 @@ async function ReviewContent({ openSendingSetup }: { openSendingSetup: boolean }
           <ArrowLeft size={16} /> Back to connections
         </Link>
         {!databaseAvailable && <DatabaseStatusNotice />}
+        {generatedCount !== null && <p role="status" className="mt-5 rounded-2xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-950">Created {generatedCount} draft{generatedCount === 1 ? "" : "s"}.{excludedCount > 0 ? ` Skipped ${excludedCount} contact${excludedCount === 1 ? "" : "s"} because you marked them as past chats.` : ""}</p>}
         <div className="mt-7 flex items-end justify-between gap-5">
           <div>
             <p className="text-sm font-semibold uppercase tracking-[0.16em] text-emerald-800">Your review queue</p>
@@ -144,7 +157,7 @@ async function ReviewContent({ openSendingSetup }: { openSendingSetup: boolean }
 
         <ReviewQueue
           drafts={queueDrafts}
-          accountEmail={session.user.email ?? ""}
+          accountEmail={accountEmail}
           hasResume={Boolean(profile?.resumeFileName)}
           smtpEmail={sendingSetup?.smtpEmail ?? ""}
           hasSmtpPassword={Boolean(sendingSetup)}
