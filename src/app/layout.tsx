@@ -38,7 +38,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           }}
         />
       </head>
-      <body className="min-h-full flex flex-col overflow-x-hidden">
+      <body className="min-h-full flex flex-col">
         <AuthSessionProvider>{children}</AuthSessionProvider>
       </body>
     </html>

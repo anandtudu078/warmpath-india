@@ -1040,7 +1040,8 @@ html[data-theme="dark"] .review-queue-item.is-selected { border-color: #52b788; 
 
 .story-deck-track {
   position: relative;
-  height: 220vh;
+  height: 180vh;
+  height: 180svh;
 }
 
 .story-deck-sticky {
@@ -1327,6 +1328,7 @@ html[data-theme="dark"] .story-footer-brand { color: var(--story-ink); }
 
 @media (max-width: 640px) {
   .story-hero { padding: 1.5rem .85rem .65rem; }
+  .story-deck-track { height: 165vh; height: 165svh; }
   .story-deck-sticky { top: 5rem; padding: .65rem .85rem .45rem; }
   .story-hero-copy h1 { max-width: 480px; font-size: clamp(2.35rem, 11vw, 3.45rem); }
   .story-hero-subtitle { max-width: 420px; margin-top: .7rem; font-size: .83rem; line-height: 1.5; }
@@ -1624,7 +1626,7 @@ html[data-theme="dark"] .database-status-notice { border-color: #514831; backgro
 html,
 body {
   max-width: 100%;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 main,
