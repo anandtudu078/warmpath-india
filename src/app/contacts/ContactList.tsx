@@ -1,17 +1,24 @@
 "use client";
 
-import { useMemo, useRef, useState, type FormEvent, type ChangeEvent } from "react";
+import { useCallback, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ChangeEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Building2, Check, MapPin, Plus, School, Search, Sparkles, Upload, X } from "lucide-react";
-import type { RankedContact } from "@/lib/contact-matching";
+import { rankContacts, type RankedContact } from "@/lib/contact-matching";
 import { getContactMonogram } from "@/lib/contact-preview";
 import { DISCOVERY_FOCUSES, matchesContactRegion, matchesContactRole, type ContactRegionFilter, type DiscoveryFocus } from "@/lib/contact-region";
 import { DEFAULT_EMAIL_TEMPLATE_SETTINGS, EMAIL_TEMPLATE_STORAGE_KEY, parseEmailTemplateSettings } from "@/lib/email-template";
+import type { ProfileTraits } from "@/lib/profile-traits";
+import { parseLocalProfileSnapshotValue, readLocalProfileSnapshotValue, subscribeToLocalProfileSnapshot } from "@/lib/profile-local-storage";
+import { applyUserPreferencesToTraits, type UserPreferences } from "@/lib/user-settings";
 import { ContactProfileDrawer } from "@/app/contacts/ContactProfileDrawer";
 
-export function ContactList({ contacts, pendingReviewCount, canGenerateDrafts, databaseAvailable }: {
+export function ContactList({ contacts, initialTraits, preferences, profileAvailable, profileStorageKey, pendingReviewCount, canGenerateDrafts, databaseAvailable }: {
   contacts: RankedContact[];
+  initialTraits: ProfileTraits;
+  preferences: UserPreferences;
+  profileAvailable: boolean;
+  profileStorageKey: string;
   pendingReviewCount: number;
   canGenerateDrafts: boolean;
   databaseAvailable: boolean;
@@ -28,10 +35,19 @@ export function ContactList({ contacts, pendingReviewCount, canGenerateDrafts, d
   const addContactFormRef = useRef<HTMLFormElement>(null);
   const router = useRouter();
   const isBusy = busyAction !== null;
-  const strongMatches = useMemo(() => contacts.filter((contact) => contact.score >= 40).length, [contacts]);
+  const subscribeToProfile = useCallback((callback: () => void) => subscribeToLocalProfileSnapshot(profileStorageKey, callback), [profileStorageKey]);
+  const getProfileSnapshot = useCallback(() => readLocalProfileSnapshotValue(profileStorageKey), [profileStorageKey]);
+  const localSnapshotValue = useSyncExternalStore(subscribeToProfile, getProfileSnapshot, () => null);
+  const localSnapshot = parseLocalProfileSnapshotValue(localSnapshotValue);
+  const usingLocalProfile = Boolean(localSnapshot && (!profileAvailable || !localSnapshot.savedToDatabase));
+  const localTraits = usingLocalProfile && localSnapshot ? applyUserPreferencesToTraits(localSnapshot.traits, preferences) : null;
+  const activeTraits = localTraits ?? initialTraits;
+  const visibleContacts = useMemo(() => rankContacts(contacts, activeTraits), [contacts, activeTraits]);
+  const strongMatches = useMemo(() => visibleContacts.filter((contact) => contact.score >= 40).length, [visibleContacts]);
+
   const filteredContacts = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
-    return contacts.filter((contact) => {
+    return visibleContacts.filter((contact) => {
       const searchableText = [
         contact.name,
         contact.company,
@@ -49,7 +65,7 @@ export function ContactList({ contacts, pendingReviewCount, canGenerateDrafts, d
         && matchesContactRegion(contact.location, regionFilter)
         && matchesContactRole(contact.role, roleFilter);
     });
-  }, [contacts, regionFilter, roleFilter, searchQuery]);
+  }, [visibleContacts, regionFilter, roleFilter, searchQuery]);
 
   function toggleContact(contactId: string) {
     setSelectedIds((current) => {
@@ -198,6 +214,7 @@ export function ContactList({ contacts, pendingReviewCount, canGenerateDrafts, d
         onClose={() => setProfileContact(null)}
         onGenerateDraft={(contact) => { void generateDrafts([contact.id]); }}
       />
+      {usingLocalProfile && <p role="status" className="mb-4 rounded-2xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">Saved locally for this session. Your profile signals are being used for matching in this browser.</p>}
       <section className="mb-5 flex flex-col justify-between gap-4 rounded-3xl border border-emerald-100 bg-emerald-50/70 p-5 sm:flex-row sm:items-center sm:p-6">
         <div className="flex items-start gap-3">
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white text-emerald-900 shadow-sm"><Sparkles size={19} /></span>
@@ -279,7 +296,7 @@ export function ContactList({ contacts, pendingReviewCount, canGenerateDrafts, d
             selected={roleFilter}
             onSelect={(value) => setRoleFilter(value as DiscoveryFocus)}
           />
-          <p className="ml-auto text-xs text-slate-500" aria-live="polite">Showing {filteredContacts.length} of {contacts.length}</p>
+          <p className="ml-auto text-xs text-slate-500" aria-live="polite">Showing {filteredContacts.length} of {visibleContacts.length}</p>
         </div>
       </section>
 
@@ -320,7 +337,7 @@ export function ContactList({ contacts, pendingReviewCount, canGenerateDrafts, d
         </div>
       )}
 
-      {contacts.length === 0 ? (
+      {visibleContacts.length === 0 ? (
         <section className="rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center">
           <p className="font-semibold text-slate-900">No contacts are available yet.</p>
           <p className="mt-2 text-sm text-slate-500">Add a contact or import your CSV to start finding warm connections.</p>

@@ -54,8 +54,29 @@ const knownCompanies = [
   "Infosys", "TCS", "Wipro", "Freshworks", "Swiggy", "PhonePe", "Paytm", "Meesho", "Atlassian", "Stripe",
 ];
 
+const institutionPatterns = [
+  /\bBirsa Institute of Technology(?:\s*,\s*Sindri)?\b/i,
+  /\b(?:IIT|NIT|IIM|IIIT)\s+[A-Z][A-Za-z0-9&.'-]*(?:\s+[A-Z][A-Za-z0-9&.'-]*){0,3}\b/i,
+  /\bBITS?\s+Pilani\b/i,
+  /\bVIT\s+(?:Vellore|Chennai|Bhopal|AP)\b/i,
+  /(?:^|\b(?:at|from)\s+|:\s*)((?:[A-Z][A-Za-z&.'-]*\s+){0,5}(?:University|Institute|College|Academy)(?:\s+of\s+[A-Z][A-Za-z&.'-]+){0,4}(?:\s*,\s*[A-Z][A-Za-z.'-]+(?:\s+[A-Z][A-Za-z.'-]+)?)?)/g,
+];
+
 function unique(values: string[]) {
   return [...new Map(values.map((value) => [value.toLocaleLowerCase(), value])).values()];
+}
+
+export function sanitizeResumeText(value: string) {
+  return value
+    .replace(/½/g, " ")
+    .replace(/[•●▪◦‣∙·]/g, "\n")
+    .normalize("NFKC")
+    .replace(/[\uE000-\uF8FF\uFFFD\u00BD\u25A0-\u25FF\u2610-\u2612]/g, " ")
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, " ")
+    .replace(/[ \t]+/g, " ")
+    .replace(/ *\r?\n */g, "\n")
+    .replace(/\n{2,}/g, "\n")
+    .trim();
 }
 
 function firstNameLine(lines: string[]) {
@@ -84,9 +105,31 @@ function extractCompanies(text: string, lines: string[]) {
 }
 
 function extractSchools(lines: string[]) {
-  return unique(lines.filter((line) =>
-    /\b(?:IIT|NIT|BITS?|IIM|IIIT)\b|\b(?:university|universities|college|institute|school of technology|academy)\b/i.test(line),
-  ).map((line) => line.replace(/^(?:education|school|university)\s*:\s*/i, "").trim()).filter(Boolean)).slice(0, 20);
+  const schools: string[] = [];
+
+  for (const rawLine of lines) {
+    const line = rawLine.replace(/^(?:education|school|university)\s*:\s*/i, "");
+    const matches = institutionPatterns.flatMap((pattern) => {
+      const matcher = new RegExp(pattern.source, pattern.flags.includes("g") ? pattern.flags : `${pattern.flags}g`);
+      return [...line.matchAll(matcher)].map((match) => match[1] ?? match[0]);
+    });
+    const conciseMatches = matches.map((match) => match
+      .replace(/\s*\([^)]*\)\s*/g, " ")
+      .replace(/[\s,;:.]+$/, "")
+      .trim());
+
+    if (conciseMatches.length) {
+      const fullName = conciseMatches.find((school) => /\b(?:university|institute|college|academy)\b/i.test(school));
+      const selected = fullName ?? conciseMatches[0];
+      schools.push(/^Birsa Institute of Technology(?:\s*,\s*Sindri)?$/i.test(selected)
+        ? "Birsa Institute of Technology, Sindri"
+        : selected);
+      continue;
+    }
+
+  }
+
+  return unique(schools).slice(0, 20);
 }
 
 function extractLabeledValues(lines: string[], labelPattern: RegExp) {
@@ -97,7 +140,7 @@ function extractLabeledValues(lines: string[], labelPattern: RegExp) {
 }
 
 export function parseResumeLocally(resumeText: string, bio = ""): { traits: ProfileTraits; identity: { name: string | null; email: string | null } } {
-  const text = `${resumeText.slice(0, 60_000)}\n${bio.slice(0, 4_000)}`;
+  const text = sanitizeResumeText(`${resumeText.slice(0, 60_000)}\n${bio.slice(0, 4_000)}`);
   const lines = text.split(/\r?\n/).map((line) => line.replace(/\s+/g, " ").trim()).filter(Boolean);
   const email = text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0]?.toLowerCase() ?? null;
   const roleMatches = roleKeywords.filter(({ pattern }) => pattern.test(text)).map(({ label }) => label);

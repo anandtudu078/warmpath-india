@@ -3,7 +3,12 @@ import { NextResponse } from "next/server";
 import type { Prisma } from "@/generated/prisma/client";
 import { authOptions } from "@/lib/auth";
 import { mergeGithubProofIntoTraits, parseGithubRepositories, sanitizeGithubUsername } from "@/lib/github-proof";
+import { parseProfileTraits } from "@/lib/profile-traits";
 import { prisma } from "@/lib/prisma";
+
+function isMissingColumnError(error: unknown) {
+  return Boolean(error && typeof error === "object" && "code" in error && error.code === "P2022");
+}
 
 export async function POST(request: Request) {
   let session;
@@ -25,11 +30,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Enter a valid GitHub username or profile URL." }, { status: 400 });
   }
 
-  const username = sanitizeGithubUsername(
-    payload && typeof payload === "object" && !Array.isArray(payload)
-      ? (payload as Record<string, unknown>).username
-      : null,
-  );
+  const record = payload && typeof payload === "object" && !Array.isArray(payload)
+    ? payload as Record<string, unknown>
+    : {};
+  const username = sanitizeGithubUsername(record.username);
   if (!username) {
     return NextResponse.json({ error: "Enter a valid GitHub username or github.com profile URL." }, { status: 400 });
   }
@@ -76,6 +80,7 @@ export async function POST(request: Request) {
   const proofArtifacts = parseGithubRepositories(repositories);
   let existingTraits: unknown = null;
   let profileReadable = true;
+  const clientTraitsProvided = Boolean(record.profileTraits && typeof record.profileTraits === "object" && !Array.isArray(record.profileTraits));
   try {
     const profile = await prisma.userProfile.findUnique({
       where: { userId: session.user.id },
@@ -83,12 +88,17 @@ export async function POST(request: Request) {
     });
     existingTraits = profile?.extractedTraits;
   } catch (error) {
-    profileReadable = false;
-    console.error("GitHub proof profile read failed.", error);
+    if (isMissingColumnError(error)) {
+      console.warn("Profile traits column is missing; GitHub proof will be kept in the browser for this session.");
+    } else {
+      profileReadable = false;
+      console.error("GitHub proof profile read failed.", error);
+    }
   }
 
-  const traits = mergeGithubProofIntoTraits(existingTraits, username, proofArtifacts);
+  const traits = mergeGithubProofIntoTraits(clientTraitsProvided ? parseProfileTraits(record.profileTraits) : existingTraits, username, proofArtifacts);
   let saved = false;
+  let coreSaved = false;
   if (profileReadable) {
     try {
       await prisma.userProfile.upsert({
@@ -101,17 +111,35 @@ export async function POST(request: Request) {
       });
       saved = true;
     } catch (error) {
-      console.error("GitHub proof profile save failed.", error);
+      if (isMissingColumnError(error)) {
+        try {
+          await prisma.userProfile.upsert({
+            where: { userId: session.user.id },
+            create: { userId: session.user.id },
+            update: {},
+          });
+          coreSaved = true;
+          console.warn("GitHub proof column is missing; the core profile row was retained and proof will use the browser fallback.");
+        } catch (fallbackError) {
+          console.error("GitHub proof core profile save failed.", fallbackError);
+        }
+      } else {
+        console.error("GitHub proof profile save failed.", error);
+      }
     }
   }
 
   return NextResponse.json({
     githubUsername: username,
     proofArtifacts,
+    traits,
     skills: traits.skills,
     highlights: traits.highlights,
     saved,
-    ...(saved ? {} : { message: "Repositories were found, but could not be saved because your profile database is temporarily unavailable." }),
+    coreSaved,
+    ...(saved ? {} : { message: coreSaved
+      ? "Your profile is available; proof signals are kept locally for this session."
+      : "GitHub proof could not be saved to the database; keep it in this browser session." }),
     ...(proofArtifacts.length === 0 ? { notice: "No non-fork repositories were found for this profile." } : {}),
   });
 }

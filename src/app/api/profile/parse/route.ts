@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 import type { Prisma } from "@/generated/prisma/client";
 import { authOptions } from "@/lib/auth";
-import { parseResumeLocally } from "@/lib/local-resume-parser";
+import { parseResumeLocally, sanitizeResumeText } from "@/lib/local-resume-parser";
 import { parseProfileTraits, type ProfileTraits } from "@/lib/profile-traits";
 import { prisma } from "@/lib/prisma";
 
@@ -39,6 +39,10 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string)
   });
 }
 
+function isMissingColumnError(error: unknown) {
+  return Boolean(error && typeof error === "object" && "code" in error && error.code === "P2022");
+}
+
 function mergeTraits(primary: ReturnType<typeof parseProfileTraits>, fallback: ReturnType<typeof parseProfileTraits>) {
   const mergeList = (first: string[], second: string[]) => [...new Map([...first, ...second].map((item) => [item.toLowerCase(), item])).values()];
   return parseProfileTraits({
@@ -61,7 +65,7 @@ async function extractResumeText(bytes: Uint8Array<ArrayBuffer>) {
     1_500,
     "Resume PDF extraction timed out.",
   );
-  return extracted.text.trim().slice(0, MAX_RESUME_TEXT_LENGTH);
+  return sanitizeResumeText(extracted.text).slice(0, MAX_RESUME_TEXT_LENGTH);
 }
 
 async function parseWithGemini(apiKey: string, resumeText: string, bio: string) {
@@ -152,37 +156,55 @@ export async function POST(request: Request) {
 
   const resumeFileName = resume.name.replace(/[\\/\r\n"]/g, "_").slice(0, 255);
   let saved = false;
+  let coreSaved = false;
   let persistedTraits = traits;
   try {
-    const existingProfile = await prisma.userProfile.findUnique({
-      where: { userId: session.user.id },
-      select: { extractedTraits: true },
-    });
-    const existingTraits = parseProfileTraits(existingProfile?.extractedTraits);
+    let existingTraits: unknown = null;
+    try {
+      const existingProfile = await prisma.userProfile.findUnique({
+        where: { userId: session.user.id },
+        select: { extractedTraits: true },
+      });
+      existingTraits = existingProfile?.extractedTraits;
+    } catch (error) {
+      if (!isMissingColumnError(error)) throw error;
+      console.warn("Profile traits column is missing; retrying profile save without extracted traits.");
+    }
+    const parsedExistingTraits = parseProfileTraits(existingTraits);
     persistedTraits = {
       ...traits,
-      ...(existingTraits.githubUsername ? { githubUsername: existingTraits.githubUsername } : {}),
-      ...(existingTraits.proofArtifacts ? { proofArtifacts: existingTraits.proofArtifacts } : {}),
+      ...(parsedExistingTraits.githubUsername ? { githubUsername: parsedExistingTraits.githubUsername } : {}),
+      ...(parsedExistingTraits.proofArtifacts ? { proofArtifacts: parsedExistingTraits.proofArtifacts } : {}),
     } satisfies ProfileTraits;
-    await withTimeout(prisma.userProfile.upsert({
-      where: { userId: session.user.id },
-      create: {
-        userId: session.user.id,
-        resumeText,
-        resumePdf: bytes,
-        resumeFileName,
-        bio: bio || null,
-        extractedTraits: persistedTraits as Prisma.InputJsonValue,
-      },
-      update: {
-        resumeText,
-        resumePdf: bytes,
-        resumeFileName,
-        bio: bio || null,
-        extractedTraits: persistedTraits as Prisma.InputJsonValue,
-      },
-    }), 1_500, "Profile database persistence timed out.");
-    saved = true;
+    const coreProfileFields = {
+      resumeText,
+      resumePdf: bytes,
+      resumeFileName,
+      bio: bio || null,
+    };
+    try {
+      await withTimeout(prisma.userProfile.upsert({
+        where: { userId: session.user.id },
+        create: {
+          userId: session.user.id,
+          ...coreProfileFields,
+          extractedTraits: persistedTraits as Prisma.InputJsonValue,
+        },
+        update: {
+          ...coreProfileFields,
+          extractedTraits: persistedTraits as Prisma.InputJsonValue,
+        },
+      }), 1_500, "Profile database persistence timed out.");
+      saved = true;
+    } catch (error) {
+      if (!isMissingColumnError(error)) throw error;
+      await withTimeout(prisma.userProfile.upsert({
+        where: { userId: session.user.id },
+        create: { userId: session.user.id, ...coreProfileFields },
+        update: coreProfileFields,
+      }), 1_500, "Core profile database persistence timed out.");
+      coreSaved = true;
+    }
   } catch (error) {
     console.error("Profile parse database persistence failed.", error);
   }
@@ -196,6 +218,9 @@ export async function POST(request: Request) {
     resumeText,
     parser,
     saved,
-    ...(saved ? {} : { message: "Profile parsed, but could not be saved because the database is temporarily unavailable." }),
+    coreSaved,
+    ...(saved ? {} : { message: coreSaved
+      ? "Resume details were saved; profile signals need local storage for this session."
+      : "The profile database could not be reached; keep the parsed profile in this browser session." }),
   });
 }

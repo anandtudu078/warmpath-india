@@ -1,29 +1,53 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useCallback, useState, useSyncExternalStore, type FormEvent } from "react";
 import Link from "next/link";
 import { Code2, ExternalLink, Star } from "lucide-react";
-import type { ProfileTraits, ProofArtifact } from "@/lib/profile-traits";
+import { parseProfileTraits, type ProfileTraits, type ProofArtifact } from "@/lib/profile-traits";
+import { parseLocalProfileSnapshotValue, readLocalProfileSnapshotValue, subscribeToLocalProfileSnapshot, writeLocalProfileSnapshot } from "@/lib/profile-local-storage";
 
 export function ResumeProfileForm({
   initialBio,
   initialGithubUsername,
   initialProofArtifacts,
+  initialTraits,
+  initialResumeFileName,
+  profileStorageKey,
 }: {
   initialBio: string;
   initialGithubUsername: string;
   initialProofArtifacts: ProofArtifact[];
+  initialTraits: ProfileTraits | null;
+  initialResumeFileName: string | null;
+  profileStorageKey: string;
 }) {
   const [bio, setBio] = useState(initialBio);
-  const [traits, setTraits] = useState<ProfileTraits | null>(null);
+  const [bioEdited, setBioEdited] = useState(false);
+  const [traits, setTraits] = useState<ProfileTraits | null>(initialTraits);
   const [githubUsername, setGithubUsername] = useState(initialGithubUsername);
+  const [githubUsernameEdited, setGithubUsernameEdited] = useState(false);
   const [proofArtifacts, setProofArtifacts] = useState(initialProofArtifacts);
+  const [resumeFileName, setResumeFileName] = useState<string | null>(initialResumeFileName);
   const [error, setError] = useState("");
   const [persistenceMessage, setPersistenceMessage] = useState("");
   const [githubError, setGithubError] = useState("");
   const [githubMessage, setGithubMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSyncingGithub, setIsSyncingGithub] = useState(false);
+  const subscribeToProfile = useCallback((callback: () => void) => subscribeToLocalProfileSnapshot(profileStorageKey, callback), [profileStorageKey]);
+  const getProfileSnapshot = useCallback(() => readLocalProfileSnapshotValue(profileStorageKey), [profileStorageKey]);
+  const localSnapshotValue = useSyncExternalStore(subscribeToProfile, getProfileSnapshot, () => null);
+  const localSnapshot = parseLocalProfileSnapshotValue(localSnapshotValue);
+  const useLocalProfile = Boolean(localSnapshot && (!localSnapshot.savedToDatabase || !initialTraits));
+  const activeBio = useLocalProfile && localSnapshot && !bioEdited ? localSnapshot.bio : bio;
+  const activeTraits = useLocalProfile && localSnapshot ? localSnapshot.traits : traits;
+  const activeGithubUsername = githubUsernameEdited
+    ? githubUsername
+    : useLocalProfile && localSnapshot
+      ? localSnapshot.traits.githubUsername ?? githubUsername
+      : githubUsername;
+  const activeProofArtifacts = activeTraits?.proofArtifacts ?? proofArtifacts;
+  const activeResumeFileName = useLocalProfile && localSnapshot ? localSnapshot.resumeFileName : resumeFileName;
 
   async function syncGithub() {
     setGithubError("");
@@ -34,7 +58,7 @@ export function ResumeProfileForm({
       const response = await fetch("/api/profile/github", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: githubUsername }),
+        body: JSON.stringify({ username: activeGithubUsername, profileTraits: activeTraits }),
       });
       const result = await response.json() as {
         error?: string;
@@ -43,6 +67,7 @@ export function ResumeProfileForm({
         saved?: boolean;
         githubUsername?: string;
         proofArtifacts?: ProofArtifact[];
+        traits?: ProfileTraits;
       };
 
       if (!response.ok) {
@@ -50,10 +75,23 @@ export function ResumeProfileForm({
         return;
       }
 
-      setGithubUsername(result.githubUsername ?? githubUsername);
-      setProofArtifacts(result.proofArtifacts ?? []);
+      const updatedTraits = parseProfileTraits(result.traits ?? {
+        ...activeTraits,
+        githubUsername: result.githubUsername ?? activeGithubUsername,
+        proofArtifacts: result.proofArtifacts ?? [],
+      });
+      setTraits(updatedTraits);
+      setGithubUsername(updatedTraits.githubUsername ?? activeGithubUsername);
+      setGithubUsernameEdited(false);
+      setProofArtifacts(updatedTraits.proofArtifacts ?? []);
+      const locallySaved = writeLocalProfileSnapshot(profileStorageKey, {
+        bio: activeBio,
+        resumeFileName: activeResumeFileName,
+        traits: updatedTraits,
+        savedToDatabase: result.saved === true,
+      });
       setGithubMessage(result.saved === false
-        ? result.message ?? "Repositories loaded, but could not be saved to your profile."
+        ? locallySaved ? "Saved locally for this session." : "GitHub repositories synced, but browser storage is unavailable."
         : result.notice ?? `Synced ${result.proofArtifacts?.length ?? 0} public repositories as matching signals.`);
     } catch {
       setGithubError("A network issue interrupted GitHub sync. Please try again.");
@@ -71,11 +109,12 @@ export function ResumeProfileForm({
 
     try {
       const formData = new FormData(event.currentTarget);
+      formData.set("bio", activeBio);
       const response = await fetch("/api/profile/parse", {
         method: "POST",
         body: formData,
       });
-      const result = (await response.json()) as { error?: string; message?: string; saved?: boolean; traits?: ProfileTraits };
+      const result = (await response.json()) as { error?: string; message?: string; saved?: boolean; resumeFileName?: string; traits?: ProfileTraits };
 
       if (!response.ok || !result.traits) {
         setError(result.error ?? "We could not save your profile. Please try again.");
@@ -83,9 +122,19 @@ export function ResumeProfileForm({
       }
 
       setTraits(result.traits);
-      setGithubUsername(result.traits.githubUsername ?? githubUsername);
-      setProofArtifacts(result.traits.proofArtifacts ?? proofArtifacts);
-      setPersistenceMessage(result.saved === false ? result.message ?? "Your profile was parsed but could not be saved." : "");
+      setGithubUsername(result.traits.githubUsername ?? activeGithubUsername);
+      setGithubUsernameEdited(false);
+      setProofArtifacts(result.traits.proofArtifacts ?? activeProofArtifacts);
+      setResumeFileName(result.resumeFileName ?? null);
+      const locallySaved = writeLocalProfileSnapshot(profileStorageKey, {
+        bio: activeBio,
+        resumeFileName: result.resumeFileName ?? null,
+        traits: result.traits,
+        savedToDatabase: result.saved === true,
+      });
+      setPersistenceMessage(result.saved === false
+        ? locallySaved ? "Saved locally for this session." : "Your profile was parsed, but browser storage is unavailable."
+        : "");
     } catch {
       setError("A network issue interrupted the upload. Please try again.");
     } finally {
@@ -93,16 +142,16 @@ export function ResumeProfileForm({
     }
   }
 
-  const traitRows: Array<{ label: string; values: string[] }> = traits
+  const traitRows: Array<{ label: string; values: string[] }> = activeTraits
     ? [
-        { label: "Schools", values: traits.schools },
-        { label: "Companies", values: traits.companies },
-        { label: "Communities", values: traits.clubs },
-        { label: "Interests", values: traits.interests },
-        { label: "Roles", values: traits.targetRoles },
-        { label: "Skills", values: traits.skills },
-        { label: "Industries", values: traits.industries },
-        { label: "Highlights", values: traits.highlights },
+        { label: "Schools", values: activeTraits.schools },
+        { label: "Companies", values: activeTraits.companies },
+        { label: "Communities", values: activeTraits.clubs },
+        { label: "Interests", values: activeTraits.interests },
+        { label: "Roles", values: activeTraits.targetRoles },
+        { label: "Skills", values: activeTraits.skills },
+        { label: "Industries", values: activeTraits.industries },
+        { label: "Highlights", values: activeTraits.highlights },
       ].filter(({ values }) => values.length > 0)
     : [];
 
@@ -136,8 +185,8 @@ export function ResumeProfileForm({
           name="bio"
           rows={5}
           maxLength={4000}
-          value={bio}
-          onChange={(event) => setBio(event.target.value)}
+          value={activeBio}
+          onChange={(event) => { setBio(event.target.value); setBioEdited(true); }}
           placeholder="I’m exploring roles in early-stage fintech and enjoy helping first-time founders…"
           className="mt-4 w-full resize-y rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm leading-6 text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-700 focus:ring-4 focus:ring-emerald-900/5"
         />
@@ -156,8 +205,8 @@ export function ResumeProfileForm({
               type="text"
               autoComplete="off"
               maxLength={200}
-              value={githubUsername}
-              onChange={(event) => setGithubUsername(event.target.value)}
+              value={activeGithubUsername}
+              onChange={(event) => { setGithubUsername(event.target.value); setGithubUsernameEdited(true); }}
               onKeyDown={(event) => {
                 if (event.key === "Enter") {
                   event.preventDefault();
@@ -170,7 +219,7 @@ export function ResumeProfileForm({
             <button
               type="button"
               onClick={() => void syncGithub()}
-              disabled={isSyncingGithub || !githubUsername.trim()}
+              disabled={isSyncingGithub || !activeGithubUsername.trim()}
               className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-emerald-900 px-5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-wait disabled:opacity-60"
             >
               <Code2 size={16} aria-hidden="true" />{isSyncingGithub ? "Syncing…" : "Sync Repos"}
@@ -178,9 +227,9 @@ export function ResumeProfileForm({
           </div>
           {githubError && <p role="alert" className="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-800">{githubError}</p>}
           {githubMessage && <p role="status" className="mt-3 rounded-xl bg-emerald-50 px-3 py-2 text-sm leading-5 text-emerald-900">{githubMessage}</p>}
-          {proofArtifacts.length > 0 && (
+          {activeProofArtifacts.length > 0 && (
             <ul className="mt-4 grid gap-2 sm:grid-cols-2" aria-label="Synced GitHub repositories">
-              {proofArtifacts.map((artifact) => (
+              {activeProofArtifacts.map((artifact) => (
                 <li key={artifact.url} className="min-w-0 rounded-xl border border-slate-200 bg-white p-3">
                   <div className="flex min-w-0 items-start justify-between gap-3">
                     <a href={artifact.url} target="_blank" rel="noreferrer" className="inline-flex min-w-0 items-center gap-1.5 truncate text-sm font-semibold text-emerald-900 underline-offset-2 hover:underline">
@@ -215,17 +264,17 @@ export function ResumeProfileForm({
       </form>
 
       <aside className="rounded-3xl border border-emerald-900/10 bg-[#e8efe8] p-6 sm:p-8">
-        {traits ? (
+        {activeTraits ? (
           <>
             <p className="text-sm font-semibold uppercase tracking-[0.16em] text-emerald-900">Your story is ready</p>
             <h2 className="mt-3 text-2xl font-semibold tracking-tight text-slate-950">Here are the threads we found.</h2>
-            {persistenceMessage && <p role="status" className="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900">{persistenceMessage}</p>}
+            {(persistenceMessage || (useLocalProfile && localSnapshot && !localSnapshot.savedToDatabase ? "Saved locally for this session." : "")) && <p role="status" className="mt-3 rounded-xl bg-emerald-50 px-4 py-3 text-sm leading-6 text-emerald-900">{persistenceMessage || "Saved locally for this session."}</p>}
             <div className="mt-6 space-y-4">
-              {traits.city && <TraitRow label="City" values={[traits.city]} />}
+              {activeTraits.city && <TraitRow label="City" values={[activeTraits.city]} />}
               {traitRows.map(({ label, values }) => (
                 <TraitRow key={label} label={label} values={values} />
               ))}
-              {!traits.city && traitRows.length === 0 && (
+              {!activeTraits.city && traitRows.length === 0 && (
                 <p className="text-sm text-slate-600">No clear profile traits were detected. You can still browse all available connections.</p>
               )}
             </div>

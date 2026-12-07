@@ -1,12 +1,13 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useCallback, useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarClock, Check, Clock3, ExternalLink, Send, Settings2, Sparkles, X } from "lucide-react";
 import { getContactMonogram } from "@/lib/contact-preview";
 import { refineDraftLocally } from "@/lib/draft-tone";
 import { assessOutreachConfidence } from "@/lib/outreach-confidence";
 import type { ProofArtifact } from "@/lib/profile-traits";
+import { parseLocalProfileSnapshotValue, readLocalProfileSnapshotValue, subscribeToLocalProfileSnapshot } from "@/lib/profile-local-storage";
 import { appendProofLine, assessReviewSignals, createMobilePreviewSnippet, createProofLine, findBestProofMatch } from "@/lib/review-proof";
 import { followUpSteps } from "@/lib/follow-up-sequence";
 import { DEFAULT_EMAIL_TEMPLATE_SETTINGS, EMAIL_TEMPLATE_STORAGE_KEY, parseEmailTemplateSettings } from "@/lib/email-template";
@@ -63,11 +64,13 @@ function getSavedEmailTemplate() {
   }
 }
 
-export function ReviewQueue({ drafts, accountEmail, hasResume, proofArtifacts, smtpEmail: initialSmtpEmail, hasSmtpPassword: initialHasSmtpPassword, initialSendingSetupOpen }: {
+export function ReviewQueue({ drafts, accountEmail, hasResume, proofArtifacts, profileAvailable, profileStorageKey, smtpEmail: initialSmtpEmail, hasSmtpPassword: initialHasSmtpPassword, initialSendingSetupOpen }: {
   drafts: ReviewDraft[];
   accountEmail: string;
   hasResume: boolean;
   proofArtifacts: ProofArtifact[];
+  profileAvailable: boolean;
+  profileStorageKey: string;
   smtpEmail: string;
   hasSmtpPassword: boolean;
   initialSendingSetupOpen: boolean;
@@ -87,11 +90,18 @@ export function ReviewQueue({ drafts, accountEmail, hasResume, proofArtifacts, s
   const [setupError, setSetupError] = useState("");
   const [setupBusy, setSetupBusy] = useState(false);
   const router = useRouter();
+  const subscribeToProfile = useCallback((callback: () => void) => subscribeToLocalProfileSnapshot(profileStorageKey, callback), [profileStorageKey]);
+  const getProfileSnapshot = useCallback(() => readLocalProfileSnapshotValue(profileStorageKey), [profileStorageKey]);
+  const localSnapshotValue = useSyncExternalStore(subscribeToProfile, getProfileSnapshot, () => null);
+  const localSnapshot = parseLocalProfileSnapshotValue(localSnapshotValue);
+  const usingLocalProfile = Boolean(localSnapshot && (!profileAvailable || !localSnapshot.savedToDatabase));
+  const activeProofArtifacts = usingLocalProfile && localSnapshot ? localSnapshot.traits.proofArtifacts ?? [] : proofArtifacts;
   const contactGroups = useMemo(() => groupReviewDrafts(drafts), [drafts]);
   const visibleDrafts = useMemo(() => contactGroups.flatMap(({ drafts: groupDrafts }) => groupDrafts), [contactGroups]);
   const selectedDraft = visibleDrafts.find(({ id }) => id === selectedDraftId) ?? visibleDrafts[0];
   const liveRecipient = selectedDraft?.contact.email ?? "";
   const liveEligible = selectedDraft?.contact.mxValid === true;
+
 
   function toggleDay(day: number) {
     setAllowedDays((current) => current.includes(day)
@@ -162,6 +172,7 @@ export function ReviewQueue({ drafts, accountEmail, hasResume, proofArtifacts, s
 
   return (
     <div className="mt-9 space-y-7">
+      {usingLocalProfile && <p role="status" className="rounded-2xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">Saved locally for this session. Your profile and any GitHub proof signals are available in this browser.</p>}
       <details
         open={advancedOpen}
         onToggle={(event) => setAdvancedOpen(event.currentTarget.open)}
@@ -330,7 +341,7 @@ export function ReviewQueue({ drafts, accountEmail, hasResume, proofArtifacts, s
                 accountEmail={accountEmail}
                 mode={mode}
                 hasResume={hasResume}
-                proofArtifacts={proofArtifacts}
+                proofArtifacts={activeProofArtifacts}
                 hasSmtpPassword={hasSmtpPassword}
                 scheduleSettings={{ allowedDays, startHour, endHour, dailyCap }}
                 onOpenSendingSetup={openSendingSetup}

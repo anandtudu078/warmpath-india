@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseResumeLocally } from "../src/lib/local-resume-parser";
+import { parseResumeLocally, sanitizeResumeText } from "../src/lib/local-resume-parser";
 
 test("extracts resume identity and professional traits without an AI service", () => {
   const parsed = parseResumeLocally(`Anand Tudu
@@ -37,4 +37,17 @@ test("uses an optional bio as a deterministic source when PDF text is unavailabl
   assert.ok(parsed.traits.skills.includes("Python"));
   assert.ok(parsed.traits.industries.includes("AI"));
   assert.ok(parsed.traits.industries.includes("SaaS"));
+});
+
+test("cleans PDF glyph artifacts before matching and extracts concise deduplicated school names", () => {
+  const cleaned = sanitizeResumeText("\uE123Anand\uFFFD ½ □ • • Tudu   \n\n\nFintech");
+  assert.equal(cleaned, "Anand\nTudu\nFintech");
+  assert.doesNotMatch(cleaned, /[\uE000-\uF8FF\uFFFD½□]/);
+
+  const parsed = parseResumeLocally(`Anand Tudu
+Built a fintech payments project at Birsa Institute of Technology, Sindri, using TypeScript and Next.js.
+Education: Birsa Institute of Technology, Sindri (BIT Sindri)
+`);
+
+  assert.deepEqual(parsed.traits.schools, ["Birsa Institute of Technology, Sindri"]);
 });

@@ -7,6 +7,7 @@ import { AuthControl } from "@/components/AuthControl";
 import { authOptions } from "@/lib/auth";
 import { rankContacts } from "@/lib/contact-matching";
 import { parseProfileTraits } from "@/lib/profile-traits";
+import { profileStorageKey } from "@/lib/profile-local-storage";
 import { applyUserPreferencesToTraits, parseUserPreferences } from "@/lib/user-settings";
 import { prisma } from "@/lib/prisma";
 import { groupReviewDrafts } from "@/lib/review-queue";
@@ -164,6 +165,8 @@ async function ReviewContent({ openSendingSetup, generatedCount, excludedCount }
           accountEmail={accountEmail}
           hasResume={Boolean(profile?.resumeFileName)}
           proofArtifacts={traits.proofArtifacts ?? []}
+          profileAvailable={Boolean(profile)}
+          profileStorageKey={profileStorageKey(session.user.id)}
           smtpEmail={sendingSetup?.smtpEmail ?? ""}
           hasSmtpPassword={Boolean(sendingSetup)}
           initialSendingSetupOpen={openSendingSetup}

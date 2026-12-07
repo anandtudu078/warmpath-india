@@ -8,6 +8,7 @@ import { AuthControl } from "@/components/AuthControl";
 import { DatabaseStatusNotice } from "@/components/DatabaseStatusNotice";
 import { authOptions } from "@/lib/auth";
 import { parseProfileTraits } from "@/lib/profile-traits";
+import { profileStorageKey } from "@/lib/profile-local-storage";
 import { prisma } from "@/lib/prisma";
 import { OnboardingStoryPreview } from "@/app/onboarding/OnboardingStoryPreview";
 import { ResumeProfileForm } from "@/app/onboarding/ResumeProfileForm";
@@ -23,10 +24,11 @@ export default function OnboardingPage() {
 async function OnboardingContent() {
   await connection();
   const session = await getServerSession(authOptions);
-  const profileResult = session?.user?.id
+  const userId = session?.user?.id ?? null;
+  const profileResult = userId
     ? await prisma.userProfile.findUnique({
-        where: { userId: session.user.id },
-        select: { bio: true, extractedTraits: true },
+        where: { userId },
+        select: { bio: true, resumeFileName: true, extractedTraits: true },
       }).then((profile) => ({ profile, databaseUnavailable: false })).catch(() => ({ profile: null, databaseUnavailable: true }))
     : { profile: null, databaseUnavailable: false };
   const savedTraits = parseProfileTraits(profileResult.profile?.extractedTraits);
@@ -57,6 +59,9 @@ async function OnboardingContent() {
               initialBio={profileResult.profile?.bio ?? ""}
               initialGithubUsername={savedTraits.githubUsername ?? ""}
               initialProofArtifacts={savedTraits.proofArtifacts ?? []}
+              initialTraits={profileResult.profile ? savedTraits : null}
+              initialResumeFileName={profileResult.profile?.resumeFileName ?? null}
+              profileStorageKey={profileStorageKey(userId ?? session.user.email ?? "signed-in")}
             />
           </>
         ) : (
