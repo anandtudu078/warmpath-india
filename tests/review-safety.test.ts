@@ -37,7 +37,7 @@ test("live outreach only accepts the selected contact's MX-verified email", () =
   assert.equal(isAllowedDispatchRecipient({ recipientEmail: "founder@startup.com", accountEmail: "me@example.com", ...contact }), true);
 });
 
-test("review queue groups duplicate contacts and omits low-signal profiles", () => {
+test("review queue groups duplicate contacts and retains sparse contact profiles", () => {
   const drafts = [
     { id: "aman-initial", contact: { id: "aman-1", email: "aman@example.com", role: "Founder", company: "Warm Co" } },
     { id: "aman-followup", contact: { id: "aman-1", email: "aman@example.com", role: "Founder", company: "Warm Co" } },
@@ -47,8 +47,12 @@ test("review queue groups duplicate contacts and omits low-signal profiles", () 
   ];
 
   const groups = groupReviewDrafts(drafts);
-  assert.equal(groups.length, 1);
-  assert.deepEqual(groups[0].drafts.map(({ id }) => id), ["aman-initial", "aman-followup", "duplicate-email"]);
+  assert.equal(groups.length, 3);
+  assert.deepEqual(groups.map(({ drafts: groupDrafts }) => groupDrafts.map(({ id }) => id)), [
+    ["aman-initial", "aman-followup", "duplicate-email"],
+    ["placeholder-role"],
+    ["placeholder-company"],
+  ]);
 });
 
 test("local tone options work without a paid AI key and use only confirmed shared signals", () => {

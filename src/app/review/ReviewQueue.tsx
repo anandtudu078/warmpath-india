@@ -257,8 +257,8 @@ export function ReviewQueue({ drafts, accountEmail, hasResume, smtpEmail: initia
       {visibleDrafts.length === 0 ? (
         <section className="rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center">
           <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-emerald-50 text-emerald-900"><Check size={25} /></span>
-          <h2 className="mt-5 text-xl font-semibold text-slate-950">{drafts.length ? "No clean contact profiles need review." : "Nothing needs your review."}</h2>
-          <p className="mt-2 text-sm text-slate-500">{drafts.length ? "Drafts with placeholder or low-signal contact details are hidden from this queue." : "Choose contacts and generate drafts to see them here."}</p>
+          <h2 className="mt-5 text-xl font-semibold text-slate-950">Nothing needs your review.</h2>
+          <p className="mt-2 text-sm text-slate-500">Choose contacts and generate drafts to see them here.</p>
         </section>
       ) : <>
       <fieldset className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">

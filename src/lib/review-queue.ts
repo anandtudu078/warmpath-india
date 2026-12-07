@@ -12,19 +12,11 @@ export type ReviewQueueGroup<T> = {
   drafts: T[];
 };
 
-export function isCleanReviewContact(contact: ReviewQueueContact) {
-  const details = [contact.role, contact.company, contact.location ?? "", contact.school ?? ""];
-  return !details.some((value) => /\bnot listed\b/i.test(value)) &&
-    !/\bgithub contributor\b/i.test(contact.role);
-}
-
 export function groupReviewDrafts<T extends { id: string; contact: ReviewQueueContact }>(drafts: T[]): ReviewQueueGroup<T>[] {
   const groups: ReviewQueueGroup<T>[] = [];
   const groupByIdentity = new Map<string, ReviewQueueGroup<T>>();
 
   for (const draft of drafts) {
-    if (!isCleanReviewContact(draft.contact)) continue;
-
     const contactId = draft.contact.id.trim();
     const email = draft.contact.email.trim().toLowerCase();
     const identities = [contactId ? `id:${contactId}` : "", email ? `email:${email}` : ""].filter(Boolean);
