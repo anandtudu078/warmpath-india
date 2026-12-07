@@ -8,6 +8,7 @@ import { authOptions } from "@/lib/auth";
 import { rankContacts } from "@/lib/contact-matching";
 import { parseProfileTraits } from "@/lib/profile-traits";
 import { prisma } from "@/lib/prisma";
+import { isOwnTestRecipient } from "@/lib/safe-test-recipient";
 import { ReviewQueue } from "@/app/review/ReviewQueue";
 import { DatabaseStatusNotice } from "@/components/DatabaseStatusNotice";
 
@@ -64,6 +65,7 @@ async function ReviewContent({ openSendingSetup }: { openSendingSetup: boolean }
             tags: true,
             skills: true,
             industry: true,
+            mxValid: true,
           },
         },
       },
@@ -90,7 +92,10 @@ async function ReviewContent({ openSendingSetup }: { openSendingSetup: boolean }
     sequenceStep: draft.sequenceStep,
     followUpDelayDays: draft.followUpDelayDays,
     hasFollowUps: draft.followUpDrafts.length > 0,
-    recipientEmail: session.user.email ?? "",
+    deliveryMode: draft.status === "SCHEDULED" && !isOwnTestRecipient(draft.recipientEmail ?? "", session.user.email) &&
+      draft.contact.mxValid === true && draft.recipientEmail?.trim().toLowerCase() === draft.contact.email.trim().toLowerCase()
+      ? "live" as const
+      : "test" as const,
     subject: draft.subject,
     body: draft.body,
     matchReason: draft.matchReason,
@@ -121,6 +126,7 @@ async function ReviewContent({ openSendingSetup }: { openSendingSetup: boolean }
 
         <ReviewQueue
           drafts={queueDrafts}
+          accountEmail={session.user.email ?? ""}
           hasResume={Boolean(profile?.resumeFileName)}
           smtpEmail={sendingSetup?.smtpEmail ?? ""}
           hasSmtpPassword={Boolean(sendingSetup)}

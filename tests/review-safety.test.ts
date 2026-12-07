@@ -2,13 +2,38 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { refineDraftLocally } from "../src/lib/draft-tone";
 import { generateGroundedDraft } from "../src/lib/draft-generation";
+import { isAllowedDispatchRecipient, isAllowedOutreachRecipient } from "../src/lib/outreach-mode";
 import { parseProfileTraits } from "../src/lib/profile-traits";
+import { groupReviewDrafts } from "../src/lib/review-queue";
 import { isOwnTestRecipient } from "../src/lib/safe-test-recipient";
 
 test("test email delivery only accepts the signed-in user's own address", () => {
   assert.equal(isOwnTestRecipient(" Person@Example.com ", "person@example.com"), true);
   assert.equal(isOwnTestRecipient("founder@startup.com", "person@example.com"), false);
   assert.equal(isOwnTestRecipient("person@example.com", null), false);
+});
+
+test("live outreach only accepts the selected contact's MX-verified email", () => {
+  const contact = { contactEmail: "founder@startup.com", contactMxValid: true };
+  assert.equal(isAllowedOutreachRecipient({ mode: "live", recipientEmail: "FOUNDER@startup.com ", accountEmail: "me@example.com", ...contact }), true);
+  assert.equal(isAllowedOutreachRecipient({ mode: "live", recipientEmail: "other@startup.com", accountEmail: "me@example.com", ...contact }), false);
+  assert.equal(isAllowedOutreachRecipient({ mode: "live", recipientEmail: "founder@startup.com", accountEmail: "me@example.com", ...contact, contactMxValid: false }), false);
+  assert.equal(isAllowedDispatchRecipient({ recipientEmail: "me@example.com", accountEmail: "me@example.com", ...contact }), true);
+  assert.equal(isAllowedDispatchRecipient({ recipientEmail: "founder@startup.com", accountEmail: "me@example.com", ...contact }), true);
+});
+
+test("review queue groups duplicate contacts and omits low-signal profiles", () => {
+  const drafts = [
+    { id: "aman-initial", contact: { id: "aman-1", email: "aman@example.com", role: "Founder", company: "Warm Co" } },
+    { id: "aman-followup", contact: { id: "aman-1", email: "aman@example.com", role: "Founder", company: "Warm Co" } },
+    { id: "duplicate-email", contact: { id: "aman-2", email: "AMAN@example.com", role: "Founder", company: "Warm Co" } },
+    { id: "placeholder-role", contact: { id: "github", email: "builder@example.com", role: "GitHub Contributor", company: "Warm Co" } },
+    { id: "placeholder-company", contact: { id: "unknown", email: "other@example.com", role: "Engineer", company: "Not listed" } },
+  ];
+
+  const groups = groupReviewDrafts(drafts);
+  assert.equal(groups.length, 1);
+  assert.deepEqual(groups[0].drafts.map(({ id }) => id), ["aman-initial", "aman-followup", "duplicate-email"]);
 });
 
 test("local tone options work without a paid AI key and use only confirmed shared signals", () => {

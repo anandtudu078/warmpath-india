@@ -104,7 +104,7 @@ export async function POST(request: Request) {
         data: {
           userId,
           contactId: contact.id,
-          recipientEmail: contact.email,
+          recipientEmail: session.user.email ?? "",
           subject: "",
           body: "",
           matchReason: sharedConnections.length > 0

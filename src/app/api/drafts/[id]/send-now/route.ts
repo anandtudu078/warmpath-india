@@ -2,7 +2,8 @@ import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
 import { dispatchDraft, DraftDispatchError } from "@/lib/gmail-dispatch";
-import { isOwnTestRecipient } from "@/lib/safe-test-recipient";
+import { isAllowedOutreachRecipient, isOutreachMode } from "@/lib/outreach-mode";
+import { prisma } from "@/lib/prisma";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -15,14 +16,15 @@ function parseEdits(value: unknown) {
   const recipientEmail = typeof record.recipientEmail === "string" ? record.recipientEmail.trim() : "";
   const subject = typeof record.subject === "string" ? record.subject.trim() : "";
   const body = typeof record.body === "string" ? record.body.trim() : "";
+  const mode = record.mode;
 
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail) || recipientEmail.length > 254 ||
+  if (!isOutreachMode(mode) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail) || recipientEmail.length > 254 ||
     !subject || subject.length > 200 || !body || body.length > 20_000 ||
     typeof record.attachResume !== "boolean") {
     return null;
   }
 
-  return { recipientEmail, subject, body, attachResume: record.attachResume };
+  return { recipientEmail, subject, body, attachResume: record.attachResume, mode };
 }
 
 export async function POST(request: Request, context: RouteContext) {
@@ -45,13 +47,28 @@ export async function POST(request: Request, context: RouteContext) {
   if (!edits) {
     return NextResponse.json({ error: "Enter a valid recipient, subject, and message." }, { status: 400 });
   }
-  if (!isOwnTestRecipient(edits.recipientEmail, session.user.email)) {
-    return NextResponse.json({ error: "Test sending is limited to your own signed-in email address." }, { status: 403 });
-  }
-
   const { id } = await context.params;
 
   try {
+    const draft = await prisma.emailDraft.findFirst({
+      where: { id, userId: session.user.id, status: { in: ["PENDING_REVIEW", "SCHEDULED"] } },
+      select: { contact: { select: { email: true, mxValid: true } } },
+    });
+    if (!draft) {
+      return NextResponse.json({ error: "This draft is no longer available." }, { status: 404 });
+    }
+    if (!isAllowedOutreachRecipient({
+      mode: edits.mode,
+      recipientEmail: edits.recipientEmail,
+      accountEmail: session.user.email,
+      contactEmail: draft.contact.email,
+      contactMxValid: draft.contact.mxValid,
+    })) {
+      return NextResponse.json({ error: edits.mode === "test"
+        ? "Test sending is limited to your own signed-in email address."
+        : "Live sending requires the selected contact's exact MX-verified email address." }, { status: 403 });
+    }
+
     const result = await dispatchDraft({ draftId: id, userId: session.user.id, edits });
     return NextResponse.json({ sent: true, threadId: result.threadId });
   } catch (error) {

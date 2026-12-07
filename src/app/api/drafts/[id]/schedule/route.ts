@@ -4,10 +4,12 @@ import { Prisma } from "@/generated/prisma/client";
 import { authOptions } from "@/lib/auth";
 import { getNextDraftSchedule } from "@/lib/draft-scheduling";
 import { getFollowUpNotBefore } from "@/lib/follow-up-sequence";
+import { isAllowedOutreachRecipient, isOutreachMode } from "@/lib/outreach-mode";
 import { prisma } from "@/lib/prisma";
-import { isOwnTestRecipient } from "@/lib/safe-test-recipient";
 
 type RouteContext = { params: Promise<{ id: string }> };
+
+class RecipientModeError extends Error {}
 
 function parseEdits(value: unknown) {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
@@ -18,14 +20,15 @@ function parseEdits(value: unknown) {
   const recipientEmail = typeof record.recipientEmail === "string" ? record.recipientEmail.trim() : "";
   const subject = typeof record.subject === "string" ? record.subject.trim() : "";
   const body = typeof record.body === "string" ? record.body.trim() : "";
+  const mode = record.mode;
 
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail) || recipientEmail.length > 254 ||
+  if (!isOutreachMode(mode) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail) || recipientEmail.length > 254 ||
     !subject || subject.length > 200 || !body || body.length > 20_000 ||
     typeof record.attachResume !== "boolean") {
     return null;
   }
 
-  return { recipientEmail, subject, body, attachResume: record.attachResume };
+  return { recipientEmail, subject, body, attachResume: record.attachResume, mode };
 }
 
 export async function POST(request: Request, context: RouteContext) {
@@ -60,10 +63,6 @@ export async function POST(request: Request, context: RouteContext) {
     typeof dailyCap !== "number" || !Number.isInteger(dailyCap) || !timeZone || timeZone.length > 80) {
     return NextResponse.json({ error: "Check the recipient, message, and sending-window settings." }, { status: 400 });
   }
-  if (!isOwnTestRecipient(edits.recipientEmail, session.user.email)) {
-    return NextResponse.json({ error: "Test scheduling is limited to your own signed-in email address." }, { status: 403 });
-  }
-
   const { id } = await context.params;
 
   try {
@@ -79,6 +78,7 @@ export async function POST(request: Request, context: RouteContext) {
           contactId: true,
           sequenceStep: true,
           followUpDelayDays: true,
+          contact: { select: { email: true, mxValid: true } },
           parentDraft: {
             select: { id: true, userId: true, contactId: true, sequenceStep: true, status: true, scheduledAt: true, sentAt: true },
           },
@@ -87,6 +87,16 @@ export async function POST(request: Request, context: RouteContext) {
 
       if (!draft) {
         return null;
+      }
+
+      if (!isAllowedOutreachRecipient({
+        mode: edits.mode,
+        recipientEmail: edits.recipientEmail,
+        accountEmail: session.user.email,
+        contactEmail: draft.contact.email,
+        contactMxValid: draft.contact.mxValid,
+      })) {
+        throw new RecipientModeError("Recipient does not match the selected outreach mode.");
       }
 
       let schedulingBase = new Date();
@@ -138,7 +148,14 @@ export async function POST(request: Request, context: RouteContext) {
 
       return transaction.emailDraft.update({
         where: { id },
-        data: { ...edits, status: "SCHEDULED", scheduledAt },
+        data: {
+          recipientEmail: edits.recipientEmail,
+          subject: edits.subject,
+          body: edits.body,
+          attachResume: edits.attachResume,
+          status: "SCHEDULED",
+          scheduledAt,
+        },
         select: { id: true, scheduledAt: true },
       });
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
@@ -149,6 +166,11 @@ export async function POST(request: Request, context: RouteContext) {
 
     return NextResponse.json({ draftId: scheduled.id, scheduledAt: scheduled.scheduledAt });
   } catch (error) {
+    if (error instanceof RecipientModeError) {
+      return NextResponse.json({ error: edits.mode === "test"
+        ? "Test scheduling is limited to your own signed-in email address."
+        : "Live scheduling requires the selected contact's exact MX-verified email address." }, { status: 403 });
+    }
     const message = error instanceof Error ? error.message : "This draft could not be scheduled.";
     if (message.includes("resume") || message.includes("initial email") || message.includes("No sending slot") ||
       message.includes("sending window") || error instanceof RangeError) {

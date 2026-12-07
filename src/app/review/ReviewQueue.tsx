@@ -1,19 +1,21 @@
 "use client";
 
-import { useState, useSyncExternalStore, type FormEvent } from "react";
+import { useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarClock, Check, Clock3, ExternalLink, Send, Settings2, Sparkles, X } from "lucide-react";
 import { getContactMonogram } from "@/lib/contact-preview";
 import { refineDraftLocally } from "@/lib/draft-tone";
 import { assessOutreachConfidence } from "@/lib/outreach-confidence";
 import { followUpSteps } from "@/lib/follow-up-sequence";
+import { groupReviewDrafts } from "@/lib/review-queue";
+import type { OutreachMode } from "@/lib/outreach-mode";
 
 type ReviewDraft = {
   id: string;
   sequenceStep: number;
   followUpDelayDays: number | null;
   hasFollowUps: boolean;
-  recipientEmail: string;
+  deliveryMode: OutreachMode;
   subject: string;
   body: string;
   matchReason: string;
@@ -30,6 +32,7 @@ type ReviewDraft = {
     school: string;
     interests: string[];
     tags: string[];
+    mxValid: boolean | null;
   };
   badges: string[];
 };
@@ -46,8 +49,9 @@ const subscribeToMount = () => () => {};
 const getMountedSnapshot = () => true;
 const getServerMountedSnapshot = () => false;
 
-export function ReviewQueue({ drafts, hasResume, smtpEmail: initialSmtpEmail, hasSmtpPassword: initialHasSmtpPassword, initialSendingSetupOpen }: {
+export function ReviewQueue({ drafts, accountEmail, hasResume, smtpEmail: initialSmtpEmail, hasSmtpPassword: initialHasSmtpPassword, initialSendingSetupOpen }: {
   drafts: ReviewDraft[];
+  accountEmail: string;
   hasResume: boolean;
   smtpEmail: string;
   hasSmtpPassword: boolean;
@@ -60,6 +64,7 @@ export function ReviewQueue({ drafts, hasResume, smtpEmail: initialSmtpEmail, ha
   const [setupOpen, setSetupOpen] = useState(initialSendingSetupOpen);
   const [advancedOpen, setAdvancedOpen] = useState(initialHasSmtpPassword || initialSendingSetupOpen);
   const [selectedDraftId, setSelectedDraftId] = useState(drafts[0]?.id ?? "");
+  const [mode, setMode] = useState<OutreachMode>(drafts[0]?.deliveryMode ?? "test");
   const [smtpEmail, setSmtpEmail] = useState(initialSmtpEmail);
   const [hasSmtpPassword, setHasSmtpPassword] = useState(initialHasSmtpPassword);
   const [setupAddress, setSetupAddress] = useState(initialSmtpEmail);
@@ -67,7 +72,11 @@ export function ReviewQueue({ drafts, hasResume, smtpEmail: initialSmtpEmail, ha
   const [setupError, setSetupError] = useState("");
   const [setupBusy, setSetupBusy] = useState(false);
   const router = useRouter();
-  const selectedDraft = drafts.find(({ id }) => id === selectedDraftId) ?? drafts[0];
+  const contactGroups = useMemo(() => groupReviewDrafts(drafts), [drafts]);
+  const visibleDrafts = useMemo(() => contactGroups.flatMap(({ drafts: groupDrafts }) => groupDrafts), [contactGroups]);
+  const selectedDraft = visibleDrafts.find(({ id }) => id === selectedDraftId) ?? visibleDrafts[0];
+  const liveRecipient = selectedDraft?.contact.email ?? "";
+  const liveEligible = selectedDraft?.contact.mxValid === true;
 
   function toggleDay(day: number) {
     setAllowedDays((current) => current.includes(day)
@@ -235,50 +244,76 @@ export function ReviewQueue({ drafts, hasResume, smtpEmail: initialSmtpEmail, ha
       </section>
       </details>
 
-      {drafts.length === 0 ? (
+      {visibleDrafts.length === 0 ? (
         <section className="rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center">
           <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-emerald-50 text-emerald-900"><Check size={25} /></span>
-          <h2 className="mt-5 text-xl font-semibold text-slate-950">Nothing needs your review.</h2>
-          <p className="mt-2 text-sm text-slate-500">Choose contacts and generate drafts to see them here.</p>
+          <h2 className="mt-5 text-xl font-semibold text-slate-950">{drafts.length ? "No clean contact profiles need review." : "Nothing needs your review."}</h2>
+          <p className="mt-2 text-sm text-slate-500">{drafts.length ? "Drafts with placeholder or low-signal contact details are hidden from this queue." : "Choose contacts and generate drafts to see them here."}</p>
         </section>
       ) : <>
+      <fieldset className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+        <legend className="px-1 text-sm font-semibold text-slate-800">Outreach mode</legend>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition ${mode === "test" ? "border-emerald-800 bg-emerald-50" : "border-slate-200"}`}>
+            <input type="radio" name="outreach-mode" value="test" checked={mode === "test"} onChange={() => setMode("test")} className="mt-1 accent-emerald-900" />
+            <span><span className="block text-sm font-semibold text-slate-900">Test Mode</span><span className="mt-1 block text-xs leading-5 text-slate-600">Send or schedule only to your signed-in address ({accountEmail || "email unavailable"}).</span></span>
+          </label>
+          <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition ${mode === "live" ? "border-emerald-800 bg-emerald-50" : "border-slate-200"}`}>
+            <input type="radio" name="outreach-mode" value="live" checked={mode === "live"} onChange={() => setMode("live")} className="mt-1 accent-emerald-900" />
+            <span><span className="block text-sm font-semibold text-slate-900">Live Outreach</span><span className="mt-1 block text-xs leading-5 text-slate-600">Use the selected contact’s MX-verified address, with confirmation before Gmail, send, or schedule actions.</span></span>
+          </label>
+        </div>
+        {mode === "live" && selectedDraft && <p role={liveEligible ? "status" : "alert"} className={`mt-3 rounded-xl px-3 py-2 text-xs leading-5 ${liveEligible ? "bg-emerald-50 text-emerald-900" : "bg-amber-50 text-amber-900"}`}>
+          {liveEligible ? `Selected recipient: ${liveRecipient}. MX verifies the domain only, not individual mailbox ownership.` : `${selectedDraft.contact.name} has no MX-verified email. Live actions are disabled; use Test Mode or verify this contact first.`}
+        </p>}
+      </fieldset>
       <section className="review-studio" aria-label="Draft writing studio">
         <aside className="review-queue-column min-w-0 overflow-hidden lg:w-[320px] shrink-0" aria-label="Draft queue">
           <div className="review-queue-heading">
             <div>
               <p className="review-queue-kicker">Your letters</p>
-              <h2>Review queue <span className="tabular-nums">{drafts.length}</span></h2>
+              <h2>Review queue <span className="tabular-nums">{contactGroups.length}</span></h2>
             </div>
-            <span className="review-queue-count" aria-hidden="true">{drafts.length}</span>
+            <span className="review-queue-count" aria-hidden="true">{contactGroups.length}</span>
           </div>
           <div className="review-queue-list">
-            {drafts.map((draft) => (
-              <button
-                key={draft.id}
-                type="button"
-                className={`review-queue-item${selectedDraft?.id === draft.id ? " is-selected" : ""}`}
-                aria-current={selectedDraft?.id === draft.id ? "true" : undefined}
-                onClick={() => setSelectedDraftId(draft.id)}
-              >
-                <span className="review-queue-avatar" aria-hidden="true">{getContactMonogram(draft.contact.name)}</span>
-                <span className="review-queue-copy">
-                  <span className="review-queue-person truncate max-w-full">{draft.contact.name}</span>
-                  <span className="review-queue-role truncate max-w-full">{draft.contact.role} · {draft.contact.company}</span>
-                  <span className="review-queue-snippet">{draft.subject || draft.body}</span>
-                  <span className="review-queue-meta">
-                    <span className={`review-queue-status${draft.status === "SCHEDULED" ? " is-scheduled" : ""}`}>{draft.status === "SCHEDULED" ? "Scheduled" : "Needs review"}</span>
-                    {draft.badges[0] && <span className="review-queue-match truncate max-w-full">{draft.badges[0]}</span>}
+            {contactGroups.map(({ key, drafts: groupDrafts }) => {
+              const draft = groupDrafts[0];
+              const activeDraft = groupDrafts.find(({ id }) => id === selectedDraft?.id) ?? draft;
+              return <div key={key} className="overflow-hidden rounded-xl border border-slate-200">
+                <button
+                  type="button"
+                  className={`review-queue-item${groupDrafts.some(({ id }) => id === selectedDraft?.id) ? " is-selected" : ""}`}
+                  aria-current={groupDrafts.some(({ id }) => id === selectedDraft?.id) ? "true" : undefined}
+                  onClick={() => setSelectedDraftId(draft.id)}
+                >
+                  <span className="review-queue-avatar" aria-hidden="true">{getContactMonogram(draft.contact.name)}</span>
+                  <span className="review-queue-copy">
+                    <span className="review-queue-person truncate max-w-full">{draft.contact.name}</span>
+                    <span className="review-queue-role truncate max-w-full">{draft.contact.role} · {draft.contact.company}</span>
+                    <span className="review-queue-snippet">{activeDraft.subject || activeDraft.body}</span>
+                    <span className="review-queue-meta">
+                      <span className={`review-queue-status${activeDraft.status === "SCHEDULED" ? " is-scheduled" : ""}`}>{activeDraft.status === "SCHEDULED" ? "Scheduled" : "Needs review"}</span>
+                      {draft.badges[0] && <span className="review-queue-match truncate max-w-full">{draft.badges[0]}</span>}
+                    </span>
                   </span>
-                </span>
-              </button>
-            ))}
+                </button>
+                {groupDrafts.length > 1 && <div className="flex flex-wrap gap-1.5 border-t border-slate-100 px-3 pb-3 pt-2" aria-label={`${draft.contact.name} draft sequence`}>
+                  {groupDrafts.map((item) => <button key={item.id} type="button" onClick={() => setSelectedDraftId(item.id)} aria-pressed={selectedDraft?.id === item.id} className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${selectedDraft?.id === item.id ? "bg-emerald-900 text-white" : "bg-slate-100 text-slate-600 hover:bg-emerald-50"}`}>
+                    {item.sequenceStep === 1 ? "Initial" : `Day +${item.followUpDelayDays ?? (item.sequenceStep === 2 ? 4 : 9)}`}
+                  </button>)}
+                </div>}
+              </div>;
+            })}
           </div>
         </aside>
         <div className="review-editor-column">
-          {drafts.map((draft) => (
+          {visibleDrafts.map((draft) => (
             <div key={draft.id} hidden={draft.id !== selectedDraft?.id}>
               <DraftCard
                 draft={draft}
+                accountEmail={accountEmail}
+                mode={mode}
                 hasResume={hasResume}
                 hasSmtpPassword={hasSmtpPassword}
                 scheduleSettings={{ allowedDays, startHour, endHour, dailyCap }}
@@ -325,6 +360,8 @@ function ConfidenceRing({ score }: { score: number }) {
 
 function DraftCard({
   draft,
+  accountEmail,
+  mode,
   hasResume,
   hasSmtpPassword,
   scheduleSettings,
@@ -332,6 +369,8 @@ function DraftCard({
   onChanged,
 }: {
   draft: ReviewDraft;
+  accountEmail: string;
+  mode: OutreachMode;
   hasResume: boolean;
   hasSmtpPassword: boolean;
   scheduleSettings: { allowedDays: number[]; startHour: number; endHour: number; dailyCap: number };
@@ -339,7 +378,8 @@ function DraftCard({
   onChanged: () => void;
 }) {
   const mounted = useSyncExternalStore(subscribeToMount, getMountedSnapshot, getServerMountedSnapshot);
-  const [recipientEmail] = useState(draft.recipientEmail);
+  const recipientEmail = mode === "test" ? accountEmail : draft.contact.email;
+  const recipientAllowed = mode === "test" ? Boolean(accountEmail) : draft.contact.mxValid === true;
   const [subject, setSubject] = useState(draft.subject);
   const [body, setBody] = useState(draft.body);
   const [attachResume, setAttachResume] = useState(draft.attachResume);
@@ -348,8 +388,9 @@ function DraftCard({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [testComposeUrl, setTestComposeUrl] = useState("");
+  const [composeMode, setComposeMode] = useState<OutreachMode | null>(null);
 
-  const editedDraft = { recipientEmail, subject, body, attachResume };
+  const editedDraft = { recipientEmail, subject, body, attachResume, mode };
   const confidence = assessOutreachConfidence({ subject, body, badges: draft.badges, matchReason: draft.matchReason });
 
   function refineDraft(tone: "warmer" | "shorter" | "builder") {
@@ -373,7 +414,11 @@ function DraftCard({
     setNotice("");
 
     try {
-      const response = await fetch(`/api/drafts/${draft.id}/follow-ups`, { method: "POST" });
+      const response = await fetch(`/api/drafts/${draft.id}/follow-ups`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(editedDraft),
+      });
       const result = await response.json() as { error?: string; draftIds?: string[] };
 
       if (!response.ok || result.draftIds?.length !== 2) {
@@ -393,6 +438,16 @@ function DraftCard({
   async function scheduleDraft() {
     if (!hasSmtpPassword) {
       onOpenSendingSetup();
+      return;
+    }
+
+    if (!recipientAllowed) {
+      setError("Live Outreach requires this contact to have an MX-verified email address.");
+      return;
+    }
+
+    const deliveryLabel = mode === "live" ? "LIVE outreach" : "a test email";
+    if (!window.confirm(`Schedule ${deliveryLabel} to ${recipientEmail}? The message will be sent automatically in your selected sending window. Review the recipient and edited message before continuing.`)) {
       return;
     }
 
@@ -432,7 +487,13 @@ function DraftCard({
       return;
     }
 
-    if (!window.confirm(`Send this test email to your own inbox (${recipientEmail}) now?`)) {
+    if (!recipientAllowed) {
+      setError("Live Outreach requires this contact to have an MX-verified email address.");
+      return;
+    }
+
+    const deliveryLabel = mode === "live" ? "LIVE outreach" : "a test email";
+    if (!window.confirm(`Send ${deliveryLabel} to ${recipientEmail} now? This sends the edited subject and message outside WarmPath. Confirm the recipient and content carefully.`)) {
       return;
     }
 
@@ -453,7 +514,7 @@ function DraftCard({
         return;
       }
 
-      setNotice("Test email sent to your signed-in address only.");
+      setNotice(mode === "live" ? `Live outreach sent to ${recipientEmail}.` : "Test email sent to your signed-in address only.");
       onChanged();
     } catch {
       setError("A network issue interrupted sending.");
@@ -463,6 +524,16 @@ function DraftCard({
   }
 
   async function openInGmail() {
+    if (!recipientAllowed) {
+      setError("Live Outreach requires this contact to have an MX-verified email address.");
+      return;
+    }
+
+    const deliveryLabel = mode === "live" ? "LIVE compose for this contact" : "test compose to your own inbox";
+    if (!window.confirm(`Open a ${deliveryLabel} addressed to ${recipientEmail}? Gmail will not send until you review the message and click Send.`)) {
+      return;
+    }
+
     const testWindow = window.open("about:blank", "_blank");
     if (testWindow) testWindow.opener = null;
     setBusyAction("gmail");
@@ -486,10 +557,14 @@ function DraftCard({
       if (testWindow) {
         testWindow.location.assign(result.composeUrl);
         setTestComposeUrl("");
+        setComposeMode(null);
       } else {
         setTestComposeUrl(result.composeUrl);
+        setComposeMode(mode);
       }
-      setNotice("Test compose is addressed to your own inbox. Gmail will not send until you click Send; this draft stays in review.");
+      setNotice(mode === "live"
+        ? `Gmail compose is addressed to ${recipientEmail}. It stays in review here and is not marked sent; click Send in Gmail only after reviewing it.`
+        : "Test compose is addressed to your own inbox. Gmail will not send until you click Send; this draft stays in review.");
     } catch {
       setError("The Gmail test compose could not be prepared. No email was sent.");
     } finally {
@@ -530,9 +605,9 @@ function DraftCard({
 
       <div className="review-editor-grid mt-5 grid items-start gap-5">
         <div className="grid gap-4">
-          <label className="review-field-label text-sm font-medium text-slate-700">Test recipient
+          <label className="review-field-label text-sm font-medium text-slate-700">{mode === "live" ? "Live recipient" : "Test recipient"}
             <input type="email" required maxLength={254} value={recipientEmail} readOnly className="review-input mt-1.5 h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none" />
-            <span className="mt-1 block text-xs text-slate-500">Testing is restricted to your signed-in address; contact emails are never used as test recipients.</span>
+            <span className="mt-1 block text-xs text-slate-500">{mode === "live" ? "This is the selected contact’s saved email. Live delivery is blocked unless its domain has valid MX records." : "Test delivery is restricted to your signed-in address; contact emails are not used in Test Mode."}</span>
           </label>
           <label className="review-field-label text-sm font-medium text-slate-700">Subject
             <input type="text" required maxLength={200} value={subject} onChange={(event) => setSubject(event.target.value)} className="review-input review-subject-input mt-1.5 h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-emerald-700 focus:ring-4 focus:ring-emerald-900/5" />
@@ -599,38 +674,38 @@ function DraftCard({
 
       <div className="mt-5 flex flex-wrap justify-end gap-3">
         {draft.sequenceStep === 1 && !draft.hasFollowUps && (
-          <button type="button" onClick={generateFollowUps} disabled={busyAction !== null || toneBusy !== null} className="inline-flex h-11 items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-5 text-sm font-semibold text-emerald-900 transition hover:border-emerald-700 hover:bg-emerald-100 disabled:opacity-50">
+          <button type="button" onClick={generateFollowUps} disabled={busyAction !== null || toneBusy !== null || !recipientAllowed} className="inline-flex h-11 items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-5 text-sm font-semibold text-emerald-900 transition hover:border-emerald-700 hover:bg-emerald-100 disabled:opacity-50">
             <Sparkles size={15} />{busyAction === "followups" ? "Generating follow-ups…" : "+ Generate Day 4 & Day 9 Follow-Ups"}
           </button>
         )}
         {!hasSmtpPassword ? (
           <>
-            <button type="button" onClick={openInGmail} disabled={busyAction !== null || toneBusy !== null} className="inline-flex h-11 items-center gap-2 rounded-full bg-emerald-900 px-5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-50">
-              <ExternalLink size={15} />{busyAction === "gmail" ? "Preparing test…" : "Open Test in Gmail →"}
+            <button type="button" onClick={openInGmail} disabled={busyAction !== null || toneBusy !== null || !recipientAllowed} className="inline-flex h-11 items-center gap-2 rounded-full bg-emerald-900 px-5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-50">
+              <ExternalLink size={15} />{busyAction === "gmail" ? "Preparing Gmail…" : mode === "live" ? "Open Contact in Gmail →" : "Open Test in Gmail →"}
             </button>
             <button type="button" onClick={onOpenSendingSetup} disabled={busyAction !== null || toneBusy !== null} className="inline-flex h-11 items-center gap-2 rounded-full border border-slate-200 px-5 text-sm font-semibold text-slate-700 transition hover:border-emerald-800 hover:text-emerald-900 disabled:opacity-50">
               <Settings2 size={15} />Auto-Send (SMTP)
             </button>
             <button type="button" onClick={() => setNotice("Simulated test complete. Nothing was sent, and no contact was contacted.")} className="inline-flex h-11 items-center gap-2 rounded-full border border-slate-200 px-5 text-sm font-semibold text-slate-700 transition hover:border-emerald-800 hover:text-emerald-900">Simulate Test Send</button>
-            <p className="w-full text-right text-xs text-slate-500">Tests are sent only to your signed-in inbox. SMTP setup is optional.</p>
+            <p className="w-full text-right text-xs text-slate-500">{mode === "live" ? "Gmail compose will use the selected contact’s verified address; review and send from Gmail." : "Test emails go only to your signed-in inbox. SMTP setup is optional."}</p>
           </>
         ) : (
           <>
-            <button type="button" onClick={openInGmail} disabled={busyAction !== null || toneBusy !== null} className="inline-flex h-11 items-center gap-2 rounded-full border border-slate-200 px-5 text-sm font-semibold text-slate-700 transition hover:border-emerald-800 hover:text-emerald-900 disabled:opacity-50">
-              <ExternalLink size={15} />{busyAction === "gmail" ? "Preparing test…" : "Open Test in Gmail"}
+            <button type="button" onClick={openInGmail} disabled={busyAction !== null || toneBusy !== null || !recipientAllowed} className="inline-flex h-11 items-center gap-2 rounded-full border border-slate-200 px-5 text-sm font-semibold text-slate-700 transition hover:border-emerald-800 hover:text-emerald-900 disabled:opacity-50">
+              <ExternalLink size={15} />{busyAction === "gmail" ? "Preparing Gmail…" : mode === "live" ? "Open Contact in Gmail" : "Open Test in Gmail"}
             </button>
             <button type="button" onClick={() => setNotice("Simulated test complete. Nothing was sent, and no contact was contacted.")} disabled={busyAction !== null || toneBusy !== null} className="inline-flex h-11 items-center gap-2 rounded-full border border-slate-200 px-5 text-sm font-semibold text-slate-700 transition hover:border-emerald-800 hover:text-emerald-900 disabled:opacity-50">Simulate Test Send</button>
-            <button type="button" onClick={sendNow} disabled={busyAction !== null || toneBusy !== null} className="inline-flex h-11 items-center gap-2 rounded-full bg-emerald-900 px-5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-50">
-              <Send size={15} />{busyAction === "send" ? "Sending test…" : "Send Test to Me"}
+            <button type="button" onClick={sendNow} disabled={busyAction !== null || toneBusy !== null || !recipientAllowed} className="inline-flex h-11 items-center gap-2 rounded-full bg-emerald-900 px-5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-50">
+              <Send size={15} />{busyAction === "send" ? "Sending…" : mode === "live" ? "Send Live Outreach" : "Send Test to Me"}
             </button>
-            <button type="button" onClick={scheduleDraft} disabled={busyAction !== null || toneBusy !== null} className="inline-flex h-11 items-center gap-2 rounded-full bg-emerald-900 px-5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-50">
-              <CalendarClock size={16} />{busyAction === "schedule" ? "Scheduling test…" : "Schedule Test to Me"}
+            <button type="button" onClick={scheduleDraft} disabled={busyAction !== null || toneBusy !== null || !recipientAllowed} className="inline-flex h-11 items-center gap-2 rounded-full bg-emerald-900 px-5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-50">
+              <CalendarClock size={16} />{busyAction === "schedule" ? "Scheduling…" : mode === "live" ? "Approve & Schedule Live" : "Schedule Test to Me"}
             </button>
           </>
         )}
       </div>
-      {testComposeUrl && <a href={testComposeUrl} target="_blank" rel="noreferrer" className="mt-3 inline-flex text-sm font-semibold text-emerald-800 underline">Open the test compose in Gmail</a>}
-      <p className="mt-3 text-right text-xs text-slate-500">Test mode only: email delivery and scheduling are restricted to your own signed-in address.</p>
+      {testComposeUrl && composeMode === mode && <a href={testComposeUrl} target="_blank" rel="noreferrer" className="mt-3 inline-flex text-sm font-semibold text-emerald-800 underline">Open the prepared Gmail compose</a>}
+      <p className="mt-3 text-right text-xs text-slate-500">{mode === "live" ? "Live mode can reach the selected MX-verified contact address. The confirmation prompt is shown before each external action." : "Test mode restricts sending and scheduling to your own signed-in address."}</p>
     </article>
   );
 }

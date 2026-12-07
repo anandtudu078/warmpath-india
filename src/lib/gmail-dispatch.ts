@@ -5,8 +5,8 @@ import { createTransport } from "nodemailer";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { isFollowUpParentDispatchable } from "@/lib/follow-up-sequence";
+import { isAllowedDispatchRecipient } from "@/lib/outreach-mode";
 import { decryptToken, encryptToken } from "@/lib/token-encryption";
-import { isOwnTestRecipient } from "@/lib/safe-test-recipient";
 
 type DraftEdits = {
   recipientEmail: string;
@@ -180,7 +180,7 @@ export async function dispatchDraft({ draftId, userId, edits, dueOnly = false }:
   const draft = await prisma.emailDraft.findUnique({
     where: { id: draftId },
     include: {
-      contact: { select: { email: true } },
+      contact: { select: { email: true, mxValid: true } },
       user: {
         select: {
           id: true,
@@ -206,12 +206,17 @@ export async function dispatchDraft({ draftId, userId, edits, dueOnly = false }:
     });
     throw new DraftDispatchError("Add a valid recipient, subject, and message before sending.", 400);
   }
-  if (!isOwnTestRecipient(recipientEmail, draft.user.email)) {
+  if (!isAllowedDispatchRecipient({
+    recipientEmail,
+    accountEmail: draft.user.email,
+    contactEmail: draft.contact.email,
+    contactMxValid: draft.contact.mxValid,
+  })) {
     await prisma.emailDraft.updateMany({
       where: { id: draft.id, status: "SENDING" },
       data: { status: draftBeforeClaim.status },
     });
-    throw new DraftDispatchError("Test sending is limited to your own signed-in email address.", 403);
+    throw new DraftDispatchError("The recipient must be your signed-in test address or this contact's MX-verified email.", 403);
   }
 
   if (draft.attachResume && !draft.user.profile?.resumePdf) {
