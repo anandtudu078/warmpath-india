@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { buildContactPreviewRows, buildGlobalDirectoryPreviews, formatContactDisplayText, getContactMonogram, maskContactEmail, type ContactPreviewSource, type GlobalDirectoryContactSource } from "../src/lib/contact-preview";
+import { getCuratedPreviewContacts } from "../src/lib/curated-preview-contacts";
 
 const demoContacts: ContactPreviewSource[] = [
   { name: "Alex Recruiter", email: "alex.recruiter@example.com", role: "Technical Recruiter", company: "Acme", location: "Bengaluru, India", school: "IIM Bangalore", interests: ["fintech"], tags: ["technology"] },
@@ -104,4 +105,22 @@ test("preview rows balance curated founder profiles without assuming an alumni o
   assert.equal(rows[1].length, 4);
   assert.equal(new Set(previews.map(({ name }) => name)).size, previews.length);
   assert.ok(previews.every(({ signals }) => !signals.includes("Alumni")));
+});
+
+test("signed-out curated preview has six unique Indian startup leaders with useful intro context", () => {
+  const contacts = getCuratedPreviewContacts();
+  const rows = buildContactPreviewRows(contacts);
+  const previews = rows.flat();
+
+  assert.equal(previews.length, 6);
+  assert.deepEqual(rows.map((row) => row.length), [3, 3]);
+  assert.equal(new Set(previews.map(({ name }) => name)).size, 6);
+  assert.deepEqual(new Set(previews.map(({ location }) => location)), new Set([
+    "Bengaluru, India",
+    "Mumbai, India",
+    "Gurugram, India",
+    "Hyderabad, India",
+  ]));
+  assert.ok(previews.every(({ signals, warmIntroHook, maskedEmail }) => signals.length === 3 && warmIntroHook.startsWith("Intro angle:") && maskedEmail === "Email locked"));
+  assert.ok(previews.some(({ name, company }) => name === "Harshil Mathur" && company === "Razorpay"));
 });

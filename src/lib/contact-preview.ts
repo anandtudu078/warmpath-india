@@ -7,12 +7,14 @@ export type ContactPreviewSource = {
   school: string;
   interests: string[];
   tags: string[];
+  warmIntroHook?: string;
 };
 
 export type ContactPreviewCard = Omit<ContactPreviewSource, "email" | "interests" | "tags"> & {
   initials: string;
   maskedEmail: string;
   signals: string[];
+  warmIntroHook: string;
 };
 
 export type GlobalDirectoryContactSource = {
@@ -40,7 +42,7 @@ const consumerEmailDomains = new Set([
 const canonicalDisplayWords: Record<string, string> = {
   ai: "AI", api: "API", b2b: "B2B", b2c: "B2C", bit: "BIT", bits: "BITS", ceo: "CEO", cfo: "CFO", cto: "CTO",
   cred: "CRED", github: "GitHub", hr: "HR", iiit: "IIIT", iim: "IIM", iisc: "IISc", isb: "ISB", iit: "IIT", mba: "MBA",
-  ml: "ML", nit: "NIT", "next.js": "Next.js", tcs: "TCS", vp: "VP", yc: "YC",
+  ml: "ML", ncr: "NCR", nit: "NIT", "next.js": "Next.js", saas: "SaaS", tcs: "TCS", vp: "VP", yc: "YC",
 };
 
 const lowSignalValues = new Set(["", "-", "n/a", "na", "none", "not listed", "unknown", "unspecified"]);
@@ -167,8 +169,8 @@ export function buildGlobalDirectoryPreviews(contacts: readonly GlobalDirectoryC
 function toPreviewCard(contact: ContactPreviewSource): ContactPreviewCard {
   const signals = [...new Set([
     contact.school,
-    ...contact.tags.slice(0, 1),
-    ...contact.interests.slice(0, 1),
+    ...contact.tags,
+    ...contact.interests,
   ].filter((signal) => signal.trim()))].slice(0, 3);
 
   return {
@@ -180,6 +182,7 @@ function toPreviewCard(contact: ContactPreviewSource): ContactPreviewCard {
     initials: getContactMonogram(contact.name),
     maskedEmail: maskContactEmail(contact.email),
     signals,
+    warmIntroHook: contact.warmIntroHook?.trim() || `Intro angle: ${signals.slice(0, 2).join(" and ")}`,
   };
 }
 
@@ -189,33 +192,9 @@ export function buildContactPreviewRows(contacts: ContactPreviewSource[]) {
     .filter((contact) => !lowSignalValues.has(normalizedIdentity(contact.company)) && !lowSignalValues.has(normalizedIdentity(contact.role)))
     .filter((contact) => !lowSignalIndianDirectoryRole.test(contact.role.trim()))
     .filter((contact) => !/investor|venture capital|private equity|investment banking|investment director/i.test([contact.role, contact.company, ...contact.tags].join(" ")));
-  const usedEmails = new Set<string>();
-  const usedPeople = new Set<string>();
-  const take = (candidates: ContactPreviewSource[], limit: number) => {
-    const selected: ContactPreviewSource[] = [];
-    if (limit <= 0) return selected;
-
-    for (const contact of candidates) {
-      const email = contact.email.trim().toLowerCase();
-      const person = normalizedIdentity(contact.name);
-      if (usedEmails.has(email) || usedPeople.has(person)) continue;
-      usedEmails.add(email);
-      usedPeople.add(person);
-      selected.push(contact);
-      if (selected.length === limit) break;
-    }
-    return selected;
-  };
-
-  const recruiters = uniqueContacts.filter((contact) => /recruit/i.test(contact.role));
-  const founders = uniqueContacts.filter((contact) => /founder/i.test(contact.role));
-  const technologyLeaders = uniqueContacts.filter((contact) => /chief technology officer|\bcto\b/i.test(contact.role));
-  const directors = uniqueContacts.filter((contact) => /director/i.test(contact.role));
-
-  const rowOneContacts = [...take(recruiters, 1), ...take(founders, 1), ...take(directors, 2)];
-  rowOneContacts.push(...take(uniqueContacts, Math.max(0, 4 - rowOneContacts.length)));
-  const rowTwoContacts = [...take(technologyLeaders, 1), ...take(directors, 3)];
-  rowTwoContacts.push(...take(uniqueContacts, Math.max(0, 4 - rowTwoContacts.length)));
+  const primaryContacts = uniqueContacts.slice(0, 8);
+  const rowOneContacts = primaryContacts.filter((_, index) => index % 2 === 0);
+  const rowTwoContacts = primaryContacts.filter((_, index) => index % 2 === 1);
 
   return [rowOneContacts.map(toPreviewCard), rowTwoContacts.map(toPreviewCard)] as const;
 }

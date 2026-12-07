@@ -11,6 +11,7 @@ import { parseProfileTraits } from "@/lib/profile-traits";
 import { applyUserPreferencesToTraits, parseUserPreferences } from "@/lib/user-settings";
 import { prisma } from "@/lib/prisma";
 import { buildContactPreviewRows } from "@/lib/contact-preview";
+import { getCuratedPreviewContacts } from "@/lib/curated-preview-contacts";
 import { getCuratedFallbackContacts } from "@/lib/curated-contacts";
 import { ContactList } from "@/app/contacts/ContactList";
 import { ContactPreviewMarquee } from "@/app/contacts/ContactPreviewMarquee";
@@ -25,23 +26,25 @@ async function ContactsContent() {
   const session = await getServerSession(authOptions);
   const userId = session?.user?.id;
   if (!userId) {
-    const previewRows = buildContactPreviewRows(getCuratedFallbackContacts());
+    const previewRows = buildContactPreviewRows(getCuratedPreviewContacts());
 
     return (
       <div className="min-h-screen">
         <AppHeader isSignedIn={false} />
-        <main className="mx-auto max-w-7xl px-6 py-10 sm:px-10 lg:px-12 lg:py-14">
-          <section className="flex flex-col items-center justify-between gap-5 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:flex-row sm:p-8">
-            <div className="flex items-center gap-4">
+        <main className="mx-auto w-full max-w-6xl min-w-0 px-4 py-8 sm:px-8 sm:py-10 lg:px-10 lg:py-14">
+          <section className="grid min-w-0 gap-5 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:p-8">
+            <div className="flex min-w-0 items-start gap-4">
               <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-emerald-50 text-emerald-900">
                 <UsersRound size={25} />
               </span>
-              <div>
+              <div className="min-w-0 flex-1">
                 <h1 className="text-xl font-semibold tracking-tight text-slate-950 sm:text-2xl">Meet people through what you share</h1>
-                <p className="mt-1 max-w-xl text-sm leading-6 text-slate-600">WarmPath compares your story with shared schools, cities, skills, and interests to suggest a natural intro angle. Explore a curated preview of founders, operators, and builders across Indian startup hubs.</p>
+                <p className="mt-1 max-w-xl break-words text-sm leading-6 text-slate-600">Curated preview of Indian startup leaders · sign in to rank by your story</p>
               </div>
             </div>
-            <AuthControl isSignedIn={false} />
+            <div className="sm:justify-self-end">
+              <AuthControl isSignedIn={false} buttonLabel="Sign in with Google" />
+            </div>
           </section>
           <ContactPreviewMarquee rows={previewRows} />
         </main>
