@@ -5,14 +5,16 @@ import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { Check, Download, LoaderCircle, ShieldCheck, Trash2, X } from "lucide-react";
 import { EMAIL_TEMPLATE_STORAGE_KEY, parseEmailTemplateSettings } from "@/lib/email-template";
-import { DEFAULT_USER_PREFERENCES, type UserPreferences } from "@/lib/user-settings";
+import {
+  DEFAULT_USER_PREFERENCES,
+  normalizeSettingsEmail,
+  parseStoredUserSettings,
+  parseUserPreferences,
+  userSettingsStorageKey,
+  type StoredUserSettings,
+} from "@/lib/user-settings";
 
-type AccountSettings = {
-  name: string;
-  email: string;
-  schoolName: string;
-  preferences: UserPreferences;
-};
+type AccountSettings = StoredUserSettings["account"];
 
 type SecurityStatus = {
   loginEmail: string;
@@ -36,16 +38,60 @@ const surfaceInput = "mt-1 h-10 w-full rounded-xl border border-[var(--border)] 
 const secondaryButton = "inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-semibold text-[var(--foreground)] transition hover:border-emerald-700 disabled:cursor-wait disabled:opacity-60";
 const primaryButton = "inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-emerald-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-wait disabled:opacity-60";
 
+function readLocalSettings(loginEmail: string) {
+  try {
+    return parseStoredUserSettings(window.localStorage.getItem(userSettingsStorageKey(loginEmail)));
+  } catch {
+    return null;
+  }
+}
+
+function writeLocalSettings(account: AccountSettings, loginEmail: string, pendingSync: boolean) {
+  try {
+    window.localStorage.setItem(userSettingsStorageKey(loginEmail), JSON.stringify({ account, pendingSync }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function accountPatch(account: AccountSettings) {
+  return {
+    name: account.name,
+    email: account.email,
+    schoolName: account.schoolName,
+    matchingEnabled: account.preferences.matchingEnabled,
+    weeklyHours: account.preferences.weeklyHours,
+    weeklyCoffeeChatGoal: account.preferences.weeklyCoffeeChatGoal,
+    calendarEnabled: account.preferences.calendarEnabled,
+    walkthroughCompleted: account.preferences.walkthroughCompleted,
+  };
+}
+
+async function responseJson<T>(response: Response): Promise<T | null> {
+  try {
+    return await response.json() as T;
+  } catch {
+    return null;
+  }
+}
+
 export function AccountSettingsDialog({
   isOpen,
   onClose,
   onAccountUpdated,
   onSignOut,
+  initialName,
+  initialEmail,
+  loginEmail,
 }: {
   isOpen: boolean;
   onClose: () => void;
   onAccountUpdated: (account: { name: string; email: string }) => Promise<void>;
   onSignOut: () => void;
+  initialName: string;
+  initialEmail: string;
+  loginEmail: string;
 }) {
   const router = useRouter();
   const [account, setAccount] = useState<AccountSettings>(emptyAccount);
@@ -67,32 +113,96 @@ export function AccountSettingsDialog({
   useEffect(() => {
     if (!isOpen) return;
     const controller = new AbortController();
+    const cachedSettings = readLocalSettings(loginEmail);
+    const initialAccount: AccountSettings = {
+      name: initialName,
+      email: initialEmail,
+      schoolName: "",
+      preferences: DEFAULT_USER_PREFERENCES,
+    };
+    const fallbackAccount = cachedSettings?.account ?? initialAccount;
+    const localSettingsAvailable = cachedSettings !== null || writeLocalSettings(fallbackAccount, loginEmail, false);
+    const offlineNotice = localSettingsAvailable
+      ? "Using this browser's saved settings. Updates will be saved locally until your account database is available."
+      : "The account database is unavailable. Settings can be edited in this tab, but browser storage is disabled.";
 
     async function loadSettings() {
-      try {
-        const [settingsResponse, statusResponse, chatsResponse] = await Promise.all([
-          fetch("/api/settings", { signal: controller.signal }),
-          fetch("/api/settings/export/status", { signal: controller.signal }),
-          fetch("/api/settings/past-chats", { signal: controller.signal }),
-        ]);
-        const settingsResult = await settingsResponse.json() as { account?: AccountSettings; security?: SecurityStatus; error?: string };
-        const statusResult = await statusResponse.json() as { lastExportAt?: string | null };
-        const chatsResult = await chatsResponse.json() as { chats?: PastChat[] };
-        if (!settingsResponse.ok || !settingsResult.account || !settingsResult.security) {
-          throw new Error(settingsResult.error ?? "Account settings could not be loaded.");
-        }
-        setAccount(settingsResult.account);
-        setSecurity(settingsResult.security);
-        setExportedAt(statusResponse.ok ? statusResult.lastExportAt ?? null : null);
-        setPastChats(chatsResponse.ok ? chatsResult.chats ?? [] : []);
-      } catch (reason) {
-        if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : "Account settings could not be loaded.");
+      const responses = await Promise.allSettled([
+        fetch("/api/settings", { signal: controller.signal }),
+        fetch("/api/settings/export/status", { signal: controller.signal }),
+        fetch("/api/settings/past-chats", { signal: controller.signal }),
+      ]);
+      if (controller.signal.aborted) return;
+      setAccount(fallbackAccount);
+      setSecurity(null);
+      setExportedAt(fallbackAccount.preferences.lastExportAt);
+      setError("");
+      setNotice("");
+
+      const settingsFetch = responses[0];
+      if (settingsFetch.status === "rejected") {
+        setNotice(offlineNotice);
+        return;
       }
+
+      const settingsResponse = settingsFetch.value;
+      const settingsResult = await responseJson<{ account?: AccountSettings; security?: SecurityStatus; error?: string }>(settingsResponse);
+      if (!settingsResponse.ok || !settingsResult?.account || !settingsResult.security) {
+        if (settingsResponse.status >= 500) {
+          setNotice(offlineNotice);
+          return;
+        }
+        setError(settingsResult?.error ?? "Account settings could not be loaded.");
+        return;
+      }
+
+      setSecurity(settingsResult.security);
+      const statusFetch = responses[1];
+      if (statusFetch.status === "fulfilled" && statusFetch.value.ok) {
+        const statusResult = await responseJson<{ lastExportAt?: string | null }>(statusFetch.value);
+        setExportedAt(statusResult?.lastExportAt ?? null);
+      }
+      const chatsFetch = responses[2];
+      if (chatsFetch.status === "fulfilled" && chatsFetch.value.ok) {
+        const chatsResult = await responseJson<{ chats?: PastChat[] }>(chatsFetch.value);
+        setPastChats(chatsResult?.chats ?? []);
+      }
+
+      if (cachedSettings?.pendingSync) {
+        setAccount(cachedSettings.account);
+        void onAccountUpdated({ name: cachedSettings.account.name, email: cachedSettings.account.email }).catch(() => undefined);
+        try {
+          const syncResponse = await fetch("/api/settings", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(accountPatch(cachedSettings.account)),
+            signal: controller.signal,
+          });
+          const syncResult = await responseJson<{ account?: AccountSettings }>(syncResponse);
+          if (controller.signal.aborted) return;
+          if (syncResponse.ok && syncResult?.account) {
+            setAccount(syncResult.account);
+            writeLocalSettings(syncResult.account, loginEmail, false);
+            void onAccountUpdated({ name: syncResult.account.name, email: syncResult.account.email }).catch(() => undefined);
+            setNotice("Your locally saved settings have synced to your account.");
+          } else {
+            setNotice("Your saved settings are available locally and will sync when the database is available.");
+          }
+        } catch {
+          if (!controller.signal.aborted) {
+            setNotice("Your saved settings are available locally and will sync when the database is available.");
+          }
+        }
+        return;
+      }
+
+      setAccount(settingsResult.account);
+      writeLocalSettings(settingsResult.account, loginEmail, false);
     }
 
     void loadSettings();
     return () => controller.abort();
-  }, [isOpen]);
+  }, [isOpen, initialName, initialEmail, loginEmail, onAccountUpdated]);
 
   const closeSettings = useCallback(() => {
     setGuide(null);
@@ -118,23 +228,58 @@ export function AccountSettingsDialog({
     setBusy(busyKey);
     setError("");
     setNotice("");
+
+    const preferencePatch = Object.fromEntries(
+      ["matchingEnabled", "weeklyHours", "weeklyCoffeeChatGoal", "calendarEnabled", "walkthroughCompleted"]
+        .filter((key) => Object.hasOwn(patch, key))
+        .map((key) => [key, patch[key]]),
+    );
+    const schoolName = typeof patch.schoolName === "string" ? patch.schoolName : account.schoolName;
+    const nextAccount: AccountSettings = {
+      ...account,
+      name: typeof patch.name === "string" ? patch.name.trim() : account.name,
+      email: typeof patch.email === "string" ? normalizeSettingsEmail(patch.email) : account.email,
+      schoolName,
+      preferences: parseUserPreferences({ ...account.preferences, ...preferencePatch, schoolName }),
+    };
+    const updatesIdentity = Object.hasOwn(patch, "name") || Object.hasOwn(patch, "email");
+    const saveLocally = (message: string) => {
+      setAccount(nextAccount);
+      const stored = writeLocalSettings(nextAccount, loginEmail, true);
+      if (updatesIdentity) {
+        void onAccountUpdated({ name: nextAccount.name, email: nextAccount.email }).catch(() => undefined);
+      }
+      setNotice(stored ? message : "Changes are active for this session, but this browser could not store them locally.");
+      return true;
+    };
+
     try {
       const response = await fetch("/api/settings", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(patch),
       });
-      const result = await response.json() as { account?: AccountSettings; updatedDrafts?: number; error?: string };
-      if (!response.ok || !result.account) throw new Error(result.error ?? "Settings could not be saved.");
-      setAccount(result.account);
-      if (Object.hasOwn(patch, "name") || Object.hasOwn(patch, "email")) {
-        await onAccountUpdated({ name: result.account.name, email: result.account.email });
+      const result = await responseJson<{ account?: AccountSettings; updatedDrafts?: number; error?: string }>(response);
+      if (!response.ok) {
+        if (response.status >= 500) {
+          return saveLocally("Saved locally in this browser. Changes will sync when your account database is available.");
+        }
+        setError(result?.error ?? "Settings could not be saved.");
+        return false;
       }
-      setNotice(result.updatedDrafts ? `Saved to your account and refreshed ${result.updatedDrafts} unsent default signature${result.updatedDrafts === 1 ? "" : "s"}.` : "Saved to your account.");
+      if (!result?.account) {
+        return saveLocally("Saved locally in this browser. Changes will sync when your account database is available.");
+      }
+      setAccount(result.account);
+      const cached = writeLocalSettings(result.account, loginEmail, false);
+      if (updatesIdentity) {
+        void onAccountUpdated({ name: result.account.name, email: result.account.email }).catch(() => undefined);
+      }
+      const savedMessage = result.updatedDrafts ? `Saved to your account and refreshed ${result.updatedDrafts} unsent default signature${result.updatedDrafts === 1 ? "" : "s"}.` : "Saved to your account.";
+      setNotice(cached ? savedMessage : `${savedMessage} This browser could not keep a local backup.`);
       return true;
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Settings could not be saved.");
-      return false;
+    } catch {
+      return saveLocally("Saved locally in this browser. Changes will sync when your account database is available.");
     } finally {
       setBusy("");
     }
@@ -325,7 +470,7 @@ export function AccountSettingsDialog({
                   <li>Optional SMTP: <strong className="text-[var(--foreground)]">{security.smtpConfigured ? `Connected as ${security.smtpEmail}` : "Not configured"}</strong></li>
                   <li>Google Calendar permissions: <strong className="text-[var(--foreground)]">Not requested</strong>; WarmPath uses shareable Calendar event links.</li>
                   {security.tokenExpiresAt && <li>Stored Google token expiry: <time dateTime={security.tokenExpiresAt}>{new Date(security.tokenExpiresAt).toISOString()}</time></li>}
-                </ul> : <p className="mt-2 text-[var(--muted)]">Security status is loading.</p>}
+                </ul> : <p className="mt-2 text-[var(--muted)]">Security details are unavailable while disconnected. Your saved settings remain available in this browser.</p>}
                 <p className="mt-3 text-xs leading-5 text-[var(--muted)]">Your login email remains your Google identity and the only address allowed in Test Mode. The signature email is used in newly generated drafts.</p>
               </div>
             )}

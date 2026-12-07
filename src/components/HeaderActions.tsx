@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
 import { signOut, useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -84,7 +84,7 @@ export function HeaderActions({ templateContacts = [], senderName = "", senderEm
   const [notificationsError, setNotificationsError] = useState("");
   const [savedAccount, setSavedAccount] = useState<{ name: string; email: string } | null>(null);
   const router = useRouter();
-  const { update } = useSession();
+  const { data: session, update } = useSession();
   const settingsButtonRef = useRef<HTMLButtonElement>(null);
   const notificationButtonRef = useRef<HTMLButtonElement>(null);
   const settingsMenuRef = useRef<HTMLDivElement>(null);
@@ -92,6 +92,11 @@ export function HeaderActions({ templateContacts = [], senderName = "", senderEm
   const subjectEditorRef = useRef<HTMLInputElement>(null);
   const bodyEditorRef = useRef<HTMLTextAreaElement>(null);
   const activeEditorRef = useRef<"subject" | "body">("body");
+
+  const handleAccountUpdated = useCallback(async (account: { name: string; email: string }) => {
+    setSavedAccount(account);
+    await update({ name: account.name });
+  }, [update]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -674,11 +679,11 @@ export function HeaderActions({ templateContacts = [], senderName = "", senderEm
       <AccountSettingsDialog
         isOpen={settingsOpen}
         onClose={() => setSettingsOpen(false)}
-        onAccountUpdated={async (account) => {
-          setSavedAccount(account);
-          await update({ name: account.name });
-        }}
+        onAccountUpdated={handleAccountUpdated}
         onSignOut={signOutCurrentBrowser}
+        initialName={savedAccount?.name ?? senderName ?? session?.user?.name ?? displayName}
+        initialEmail={savedAccount?.email ?? senderEmail ?? session?.user?.email ?? ""}
+        loginEmail={session?.user?.email ?? senderEmail}
       />
     </>
   );

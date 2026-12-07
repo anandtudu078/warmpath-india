@@ -1,13 +1,35 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { parseProfileTraits } from "../src/lib/profile-traits";
-import { applyUserPreferencesToTraits, DEFAULT_USER_PREFERENCES, parseUserPreferences } from "../src/lib/user-settings";
+import { applyUserPreferencesToTraits, DEFAULT_USER_PREFERENCES, parseStoredUserSettings, parseUserPreferences, userSettingsStorageKey } from "../src/lib/user-settings";
 import { updateDefaultDraftSignature } from "../src/lib/draft-signature";
 
 test("user preferences default safely and clamp weekly targets", () => {
   assert.deepEqual(parseUserPreferences(null), DEFAULT_USER_PREFERENCES);
   assert.equal(parseUserPreferences({ weeklyHours: 500, weeklyCoffeeChatGoal: -1 }).weeklyHours, 168);
   assert.equal(parseUserPreferences({ weeklyHours: 500, weeklyCoffeeChatGoal: -1 }).weeklyCoffeeChatGoal, 0);
+});
+
+test("account settings snapshots are scoped to a login and safely parse cached preferences", () => {
+  assert.equal(userSettingsStorageKey(" Anand@Example.com "), "warmpath-account-settings:anand@example.com");
+  assert.deepEqual(parseStoredUserSettings(JSON.stringify({
+    account: {
+      name: "Anand",
+      email: "anand@example.com",
+      schoolName: "BIT Sindri",
+      preferences: { matchingEnabled: false, weeklyHours: 12 },
+    },
+    pendingSync: true,
+  })), {
+    account: {
+      name: "Anand",
+      email: "anand@example.com",
+      schoolName: "BIT Sindri",
+      preferences: { ...DEFAULT_USER_PREFERENCES, matchingEnabled: false, weeklyHours: 12 },
+    },
+    pendingSync: true,
+  });
+  assert.equal(parseStoredUserSettings("not-json"), null);
 });
 
 test("sender identity changes only refresh a matching default signature", () => {

@@ -10,6 +10,18 @@ export type UserPreferences = {
   lastExportAt: string | null;
 };
 
+export type StoredUserSettings = {
+  account: {
+    name: string;
+    email: string;
+    schoolName: string;
+    preferences: UserPreferences;
+  };
+  pendingSync: boolean;
+};
+
+const USER_SETTINGS_STORAGE_PREFIX = "warmpath-account-settings:";
+
 export const DEFAULT_USER_PREFERENCES: UserPreferences = {
   schoolName: "",
   matchingEnabled: true,
@@ -67,4 +79,32 @@ export function applyUserPreferencesToTraits(traits: ProfileTraits, preferences:
 
 export function normalizeSettingsEmail(value: string) {
   return value.trim().toLowerCase();
+}
+
+export function userSettingsStorageKey(loginEmail: string) {
+  return `${USER_SETTINGS_STORAGE_PREFIX}${normalizeSettingsEmail(loginEmail) || "unknown"}`;
+}
+
+export function parseStoredUserSettings(value: string | null): StoredUserSettings | null {
+  if (!value) return null;
+  try {
+    const parsed: unknown = JSON.parse(value);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    const record = parsed as Record<string, unknown>;
+    const account = record.account;
+    if (!account || typeof account !== "object" || Array.isArray(account)) return null;
+    const accountRecord = account as Record<string, unknown>;
+    if (typeof accountRecord.name !== "string" || typeof accountRecord.email !== "string") return null;
+    return {
+      account: {
+        name: accountRecord.name.slice(0, 100),
+        email: accountRecord.email.slice(0, 254),
+        schoolName: typeof accountRecord.schoolName === "string" ? accountRecord.schoolName.trim().slice(0, 160) : "",
+        preferences: parseUserPreferences(accountRecord.preferences),
+      },
+      pendingSync: record.pendingSync === true,
+    };
+  } catch {
+    return null;
+  }
 }
