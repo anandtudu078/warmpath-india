@@ -88,6 +88,10 @@ async function ReviewContent({ openSendingSetup, generatedCount, excludedCount }
       select: { name: true, email: true, outreachEmail: true, settings: true },
     }),
   ]);
+  if (draftsResult.status === "rejected") console.error("Review page drafts query failed", draftsResult.reason);
+  if (profileResult.status === "rejected") console.error("Review page profile query failed", profileResult.reason);
+  if (sendingSetupResult.status === "rejected") console.error("Review page sending setup query failed", sendingSetupResult.reason);
+  if (accountResult.status === "rejected") console.error("Review page account query failed", accountResult.reason);
   const databaseAvailable = draftsResult.status === "fulfilled" && profileResult.status === "fulfilled" && sendingSetupResult.status === "fulfilled" && accountResult.status === "fulfilled";
   const drafts = draftsResult.status === "fulfilled" ? draftsResult.value : [];
   const profile = profileResult.status === "fulfilled" ? profileResult.value : null;
