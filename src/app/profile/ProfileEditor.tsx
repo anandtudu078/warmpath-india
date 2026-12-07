@@ -38,6 +38,7 @@ export function ProfileEditor({ initialProfile }: { initialProfile: ProfileSnaps
   const [isOptimizing, setIsOptimizing] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [localOnly, setLocalOnly] = useState(false);
   const [optimization, setOptimization] = useState<Optimization | null>(null);
 
   function updateList(key: Exclude<keyof ProfileTraits, "city">, value: string) {
@@ -68,6 +69,7 @@ export function ProfileEditor({ initialProfile }: { initialProfile: ProfileSnaps
 
       setBio(result.bio ?? "");
       setTraits(result.traits);
+      setLocalOnly(false);
       setMessage("Profile saved. Connection matching will use these updates now.");
     } catch {
       setError("A network issue interrupted saving. Please try again.");
@@ -90,10 +92,11 @@ export function ProfileEditor({ initialProfile }: { initialProfile: ProfileSnaps
     setIsUploading(true);
     setError("");
     setMessage("");
+    setLocalOnly(false);
 
     try {
       const response = await fetch("/api/profile/parse", { method: "POST", body: formData });
-      const result = await response.json() as { error?: string; traits?: ProfileTraits; resumeFileName?: string; resumeText?: string };
+      const result = await response.json() as { error?: string; message?: string; saved?: boolean; traits?: ProfileTraits; resumeFileName?: string; resumeText?: string };
 
       if (!response.ok || !result.traits) {
         setError(result.error ?? "The new resume could not be parsed.");
@@ -104,7 +107,8 @@ export function ProfileEditor({ initialProfile }: { initialProfile: ProfileSnaps
       setResumeFileName(result.resumeFileName ?? resume.name);
       setResumeText(result.resumeText ?? null);
       setOptimization(null);
-      setMessage("Resume replaced and profile traits refreshed.");
+      setLocalOnly(result.saved === false);
+      setMessage(result.saved === false ? result.message ?? "Resume parsed, but the profile could not be saved." : "Resume replaced and profile traits refreshed.");
       form.reset();
     } catch {
       setError("A network issue interrupted the upload. Please try again.");
@@ -168,7 +172,7 @@ export function ProfileEditor({ initialProfile }: { initialProfile: ProfileSnaps
           </div>
 
           {error && <p role="alert" className="mt-5 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-800">{error}</p>}
-          {message && <p role="status" className="mt-5 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900">{message}</p>}
+          {message && <p role="status" className={`mt-5 rounded-xl px-4 py-3 text-sm ${localOnly ? "bg-amber-50 text-amber-900" : "bg-emerald-50 text-emerald-900"}`}>{message}</p>}
           <button type="submit" disabled={isSaving} className="mt-6 inline-flex h-11 items-center gap-2 rounded-full bg-emerald-900 px-5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-wait disabled:opacity-60">
             <Save size={16} />{isSaving ? "Saving…" : "Save Changes"}
           </button>

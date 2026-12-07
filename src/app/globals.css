@@ -1531,6 +1531,19 @@ html[data-theme="dark"] .story-workflow-badge { border-color: #315a46; backgroun
   .story-footer { padding-top: 3.5rem; }
 }
 
+@media (max-width: 420px) {
+  .landing-header .landing-header-inner { gap: .2rem; padding-right: .4rem; padding-left: .4rem; }
+  .landing-header .landing-header-inner > a:first-child { gap: .3rem; }
+  .landing-header .landing-header-inner > a:first-child > span:first-child { width: 1.8rem; height: 1.8rem; }
+  .landing-header .landing-header-inner > a:first-child > span:last-child { display: inline; font-size: .78rem; }
+  .landing-header-nav { justify-content: center; overflow: visible; padding: 0; border: 0; background: transparent; box-shadow: none; }
+  .landing-header-nav .app-nav-link { padding-inline: .25rem; font-size: .56rem; }
+  .landing-header-nav .app-nav-link:nth-child(n + 3) { display: none; }
+  .landing-header-actions { gap: .15rem; }
+  .landing-header-actions > button { width: 1.85rem; height: 1.85rem; }
+  .landing-header-cta { min-height: 1.9rem; padding: .35rem .55rem; font-size: .62rem; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html:has(.landing-story) { scroll-behavior: auto; }
   .story-heading-envelope { transform: none; }

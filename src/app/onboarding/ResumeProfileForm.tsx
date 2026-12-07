@@ -8,11 +8,13 @@ export function ResumeProfileForm({ initialBio }: { initialBio: string }) {
   const [bio, setBio] = useState(initialBio);
   const [traits, setTraits] = useState<ProfileTraits | null>(null);
   const [error, setError] = useState("");
+  const [persistenceMessage, setPersistenceMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+    setPersistenceMessage("");
     setTraits(null);
     setIsSubmitting(true);
 
@@ -22,7 +24,7 @@ export function ResumeProfileForm({ initialBio }: { initialBio: string }) {
         method: "POST",
         body: formData,
       });
-      const result = (await response.json()) as { error?: string; traits?: ProfileTraits };
+      const result = (await response.json()) as { error?: string; message?: string; saved?: boolean; traits?: ProfileTraits };
 
       if (!response.ok || !result.traits) {
         setError(result.error ?? "We could not save your profile. Please try again.");
@@ -30,6 +32,7 @@ export function ResumeProfileForm({ initialBio }: { initialBio: string }) {
       }
 
       setTraits(result.traits);
+      setPersistenceMessage(result.saved === false ? result.message ?? "Your profile was parsed but could not be saved." : "");
     } catch {
       setError("A network issue interrupted the upload. Please try again.");
     } finally {
@@ -106,13 +109,14 @@ export function ResumeProfileForm({ initialBio }: { initialBio: string }) {
           <>
             <p className="text-sm font-semibold uppercase tracking-[0.16em] text-emerald-900">Your story is ready</p>
             <h2 className="mt-3 text-2xl font-semibold tracking-tight text-slate-950">Here are the threads we found.</h2>
+            {persistenceMessage && <p role="status" className="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900">{persistenceMessage}</p>}
             <div className="mt-6 space-y-4">
               {traits.city && <TraitRow label="City" values={[traits.city]} />}
               {traitRows.map(({ label, values }) => (
                 <TraitRow key={label} label={label} values={values} />
               ))}
               {!traits.city && traitRows.length === 0 && (
-                <p className="text-sm text-slate-600">We saved your profile. You can still browse all available connections.</p>
+                <p className="text-sm text-slate-600">No clear profile traits were detected. You can still browse all available connections.</p>
               )}
             </div>
             <Link
