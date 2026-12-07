@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import type { Prisma } from "@/generated/prisma/client";
 import { authOptions } from "@/lib/auth";
 import { parseResumeLocally } from "@/lib/local-resume-parser";
-import { parseProfileTraits } from "@/lib/profile-traits";
+import { parseProfileTraits, type ProfileTraits } from "@/lib/profile-traits";
 import { prisma } from "@/lib/prisma";
 
 const MAX_RESUME_BYTES = 10 * 1024 * 1024;
@@ -152,7 +152,18 @@ export async function POST(request: Request) {
 
   const resumeFileName = resume.name.replace(/[\\/\r\n"]/g, "_").slice(0, 255);
   let saved = false;
+  let persistedTraits = traits;
   try {
+    const existingProfile = await prisma.userProfile.findUnique({
+      where: { userId: session.user.id },
+      select: { extractedTraits: true },
+    });
+    const existingTraits = parseProfileTraits(existingProfile?.extractedTraits);
+    persistedTraits = {
+      ...traits,
+      ...(existingTraits.githubUsername ? { githubUsername: existingTraits.githubUsername } : {}),
+      ...(existingTraits.proofArtifacts ? { proofArtifacts: existingTraits.proofArtifacts } : {}),
+    } satisfies ProfileTraits;
     await withTimeout(prisma.userProfile.upsert({
       where: { userId: session.user.id },
       create: {
@@ -161,14 +172,14 @@ export async function POST(request: Request) {
         resumePdf: bytes,
         resumeFileName,
         bio: bio || null,
-        extractedTraits: traits as Prisma.InputJsonValue,
+        extractedTraits: persistedTraits as Prisma.InputJsonValue,
       },
       update: {
         resumeText,
         resumePdf: bytes,
         resumeFileName,
         bio: bio || null,
-        extractedTraits: traits as Prisma.InputJsonValue,
+        extractedTraits: persistedTraits as Prisma.InputJsonValue,
       },
     }), 1_500, "Profile database persistence timed out.");
     saved = true;
@@ -177,9 +188,9 @@ export async function POST(request: Request) {
   }
 
   return NextResponse.json({
-    traits,
-    ...traits,
-    communities: traits.clubs,
+    traits: persistedTraits,
+    ...persistedTraits,
+    communities: persistedTraits.clubs,
     identity: local.identity,
     resumeFileName,
     resumeText,

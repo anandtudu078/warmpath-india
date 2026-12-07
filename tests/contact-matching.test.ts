@@ -120,3 +120,67 @@ test("handles empty traits and contacts without producing matches", () => {
   assert.deepEqual(rankContacts([], emptyTraits), []);
   assert.equal(rankContacts([closeMatch], emptyTraits)[0].score, 0);
 });
+
+test("boosts contacts with matching repository proof across domain, role, tags, and notes", () => {
+  const proofTraits: ProfileTraits = {
+    schools: [],
+    companies: [],
+    clubs: [],
+    city: null,
+    interests: [],
+    targetRoles: [],
+    skills: [],
+    industries: [],
+    highlights: [],
+    proofArtifacts: [{
+      name: "payments-risk-engine",
+      description: "Fraud analytics for merchant payments",
+      url: "https://github.com/octocat/payments-risk-engine",
+      homepage: null,
+      language: "Python",
+      topics: ["fintech", "fraud-detection"],
+      stars: 12,
+    }],
+  };
+  const contact: MatchableContact = {
+    ...distantMatch,
+    company: "MerchantPay",
+    role: "Fintech Founder",
+    tags: ["fraud prevention"],
+    bio: "Building analytics for small business payment risk",
+    notes: ["Interested in merchant payments infrastructure"],
+  };
+
+  const [ranked] = rankContacts([contact], proofTraits);
+
+  assert.equal(ranked.score, 20);
+  assert.equal(ranked.proofMatches.length, 1);
+  assert.equal(ranked.proofMatches[0].artifact.name, "payments-risk-engine");
+  assert.ok(ranked.proofMatches[0].signals.includes("payments"));
+  assert.ok(ranked.badges.some((badge) => badge.startsWith("Proof · payments-risk-engine")));
+});
+
+test("does not create proof matches from generic description words or substring collisions", () => {
+  const proofTraits: ProfileTraits = {
+    schools: [], companies: [], clubs: [], city: null, interests: [], targetRoles: [], skills: [], industries: [], highlights: [],
+    proofArtifacts: [{
+      name: "rust-tools",
+      description: "Open source tools for developers",
+      url: "https://github.com/octocat/rust-tools",
+      homepage: null,
+      language: "Rust",
+      topics: [],
+      stars: 2,
+    }],
+  };
+
+  const [ranked] = rankContacts([{
+    ...distantMatch,
+    company: "TrustCo",
+    role: "Investment Manager",
+    tags: ["tools for founders"],
+  }], proofTraits);
+
+  assert.equal(ranked.score, 0);
+  assert.equal(ranked.proofMatches.length, 0);
+});

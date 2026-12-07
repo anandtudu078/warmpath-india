@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { BriefcaseBusiness, Check, Code2, Heart, MapPin, School, Sparkles, X } from "lucide-react";
+import { BriefcaseBusiness, Check, Code2, ExternalLink, Heart, MapPin, School, Sparkles, X } from "lucide-react";
 import type { RankedContact } from "@/lib/contact-matching";
 import { getContactMonogram } from "@/lib/contact-preview";
 
@@ -89,6 +89,7 @@ export function ContactProfileDrawer({
       : null,
     contact.school ? `Education listed: ${contact.school}.` : null,
     contact.industry ? `Industry: ${contact.industry}.` : null,
+    contact.bio?.trim() ? contact.bio.trim() : null,
     expertise.length > 0
       ? `Profile tags include ${[...contact.skills, ...contact.interests, ...contact.tags].join(", ")}.`
       : null,
@@ -182,6 +183,29 @@ export function ContactProfileDrawer({
               <p className="contact-profile-summary">No direct overlap has been confirmed from the profiles yet. You can still introduce yourself without claiming a shared connection.</p>
             )}
           </section>
+
+          {contact.proofMatches.length > 0 && (
+            <section aria-labelledby="contact-profile-proof-title" className="contact-profile-section">
+              <h3 id="contact-profile-proof-title">Proof-of-Work fit</h3>
+              <p className="contact-profile-summary">These public repositories share signals with the company, role, tags, or profile notes shown above.</p>
+              <ul className="mt-3 space-y-3">
+                {contact.proofMatches.map(({ artifact, signals }) => (
+                  <li key={artifact.url} className="proof-artifact-card rounded-2xl p-4">
+                    <a href={artifact.url} target="_blank" rel="noreferrer" className="proof-artifact-link inline-flex items-center gap-2 font-semibold underline-offset-2 hover:underline">
+                      {artifact.name}<ExternalLink size={14} aria-hidden="true" />
+                    </a>
+                    <p className="mt-1 text-sm leading-6 text-slate-700">{artifact.description || "Public GitHub repository"}</p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {artifact.language && <span className="rounded-full bg-white px-2.5 py-1 text-xs font-medium text-slate-700">{artifact.language}</span>}
+                      <span className="rounded-full bg-white px-2.5 py-1 text-xs font-medium text-slate-700">{artifact.stars.toLocaleString("en-US")} stars</span>
+                      {artifact.topics.map((topic) => <span key={topic} className="rounded-full bg-white px-2.5 py-1 text-xs font-medium text-slate-700">{topic}</span>)}
+                    </div>
+                    <p className="mt-3 text-xs leading-5 text-violet-900"><span className="font-semibold">Shared proof signals:</span> {signals.join(", ")}</p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           {error && <p className="contact-profile-error" role="alert">{error}</p>}
         </div>

@@ -6,6 +6,8 @@ import { CalendarClock, Check, Clock3, ExternalLink, Send, Settings2, Sparkles, 
 import { getContactMonogram } from "@/lib/contact-preview";
 import { refineDraftLocally } from "@/lib/draft-tone";
 import { assessOutreachConfidence } from "@/lib/outreach-confidence";
+import type { ProofArtifact } from "@/lib/profile-traits";
+import { appendProofLine, assessReviewSignals, createMobilePreviewSnippet, createProofLine, findBestProofMatch } from "@/lib/review-proof";
 import { followUpSteps } from "@/lib/follow-up-sequence";
 import { DEFAULT_EMAIL_TEMPLATE_SETTINGS, EMAIL_TEMPLATE_STORAGE_KEY, parseEmailTemplateSettings } from "@/lib/email-template";
 import { groupReviewDrafts } from "@/lib/review-queue";
@@ -33,6 +35,8 @@ type ReviewDraft = {
     school: string;
     interests: string[];
     tags: string[];
+    skills: string[];
+    industry: string | null;
     mxValid: boolean | null;
   };
   badges: string[];
@@ -59,10 +63,11 @@ function getSavedEmailTemplate() {
   }
 }
 
-export function ReviewQueue({ drafts, accountEmail, hasResume, smtpEmail: initialSmtpEmail, hasSmtpPassword: initialHasSmtpPassword, initialSendingSetupOpen }: {
+export function ReviewQueue({ drafts, accountEmail, hasResume, proofArtifacts, smtpEmail: initialSmtpEmail, hasSmtpPassword: initialHasSmtpPassword, initialSendingSetupOpen }: {
   drafts: ReviewDraft[];
   accountEmail: string;
   hasResume: boolean;
+  proofArtifacts: ProofArtifact[];
   smtpEmail: string;
   hasSmtpPassword: boolean;
   initialSendingSetupOpen: boolean;
@@ -325,6 +330,7 @@ export function ReviewQueue({ drafts, accountEmail, hasResume, smtpEmail: initia
                 accountEmail={accountEmail}
                 mode={mode}
                 hasResume={hasResume}
+                proofArtifacts={proofArtifacts}
                 hasSmtpPassword={hasSmtpPassword}
                 scheduleSettings={{ allowedDays, startHour, endHour, dailyCap }}
                 onOpenSendingSetup={openSendingSetup}
@@ -373,6 +379,7 @@ function DraftCard({
   accountEmail,
   mode,
   hasResume,
+  proofArtifacts,
   hasSmtpPassword,
   scheduleSettings,
   onOpenSendingSetup,
@@ -382,6 +389,7 @@ function DraftCard({
   accountEmail: string;
   mode: OutreachMode;
   hasResume: boolean;
+  proofArtifacts: ProofArtifact[];
   hasSmtpPassword: boolean;
   scheduleSettings: { allowedDays: number[]; startHour: number; endHour: number; dailyCap: number };
   onOpenSendingSetup: () => void;
@@ -402,6 +410,22 @@ function DraftCard({
 
   const editedDraft = { recipientEmail, subject, body, attachResume, mode };
   const confidence = assessOutreachConfidence({ subject, body, badges: draft.badges, matchReason: draft.matchReason });
+  const proofMatch = findBestProofMatch(proofArtifacts, draft.contact);
+  const proofAttached = Boolean(proofMatch && body.toLowerCase().includes(proofMatch.artifact.url.toLowerCase()));
+  const signalCheck = assessReviewSignals({
+    subject,
+    body,
+    badges: draft.badges,
+    matchReason: draft.matchReason,
+    proofUrl: proofMatch?.artifact.url,
+  });
+  const mobileSnippet = createMobilePreviewSnippet(body);
+
+  function attachLiveProof() {
+    if (!proofMatch) return;
+    setBody((current) => appendProofLine(current, createProofLine(proofMatch.artifact), proofMatch.artifact.url));
+    setNotice(`Attached ${proofMatch.artifact.name} as live proof. Review the sentence before sending.`);
+  }
 
   function refineDraft(tone: "warmer" | "shorter" | "builder") {
     setToneBusy(tone);
@@ -623,6 +647,21 @@ function DraftCard({
           {draft.badges.map((badge) => <span key={badge} className="inline-flex items-center gap-1 rounded-full bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700"><Check size={12} />{badge}</span>)}
         </div>
       )}
+      {proofMatch && (
+        <section className="review-proof-panel mt-4" aria-label="Matched live proof">
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-800">Live proof match</p>
+            <p className="mt-1 truncate text-sm font-semibold text-slate-900">{proofMatch.artifact.name}</p>
+            <p className="mt-1 text-xs leading-5 text-slate-600">Matched on {proofMatch.signals.join(" · ")}</p>
+            <a href={proofMatch.artifact.url} target="_blank" rel="noreferrer" className="mt-1 inline-flex max-w-full items-center gap-1 break-all text-xs font-medium text-emerald-800 underline underline-offset-2">
+              {proofMatch.artifact.url}<ExternalLink size={12} className="shrink-0" aria-hidden="true" />
+            </a>
+          </div>
+          <button type="button" onClick={attachLiveProof} disabled={proofAttached || busyAction !== null} className="review-proof-button inline-flex h-9 min-w-0 shrink-0 items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 text-xs font-semibold text-emerald-900 transition hover:border-emerald-700 disabled:cursor-default disabled:opacity-70">
+            <Sparkles size={13} className="shrink-0" aria-hidden="true" /><span className="truncate">{proofAttached ? "Proof attached" : `Attach Live Proof · ${proofMatch.artifact.name}`}</span>
+          </button>
+        </section>
+      )}
 
       <div className="review-editor-grid mt-5 grid items-start gap-5">
         <div className="grid gap-4">
@@ -655,6 +694,30 @@ function DraftCard({
               <ConfidenceCheck passed={confidence.checks.cleanLanguage} label="No common spam-trigger words" />
             </div>
             {confidence.spamWords.length > 0 && <p className="text-xs text-rose-700">Review: {confidence.spamWords.join(", ")}</p>}
+          </section>
+
+          <section className="review-signal-check" aria-live="polite" aria-label="Local signal check">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold text-slate-900">Signal Check</h3>
+              <span className="text-[11px] font-medium text-slate-500">Runs in this browser</span>
+            </div>
+            <div className="review-signal-items mt-3">
+              <ConfidenceCheck passed={signalCheck.concise} label={`${signalCheck.wordCount}/95 words`} />
+              <ConfidenceCheck passed={signalCheck.clicheFree} label={signalCheck.clicheFree ? "No common clichés" : "Review cliché phrasing"} />
+              <ConfidenceCheck passed={signalCheck.relevantContext} label={signalCheck.relevantContext ? "Shared signal or proof included" : "Add a shared signal or proof"} />
+            </div>
+          </section>
+
+          <section className="review-mobile-inbox md:hidden" aria-label="Founder Inbox Simulator">
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Founder Inbox Simulator</h3>
+              <span className="text-[10px] font-medium text-emerald-800">Mobile preview</span>
+            </div>
+            <div className="review-mobile-message mt-3">
+              <p className="truncate text-xs text-slate-500">You · to {draft.contact.name}</p>
+              <p className="mt-2 line-clamp-2 text-sm font-semibold text-slate-900">{subject || "Your subject line"}</p>
+              <p className="mt-1 text-xs leading-5 text-slate-600">{mobileSnippet || "Your message preview appears here as you write."}</p>
+            </div>
           </section>
 
           <details className="review-preview-accordion">

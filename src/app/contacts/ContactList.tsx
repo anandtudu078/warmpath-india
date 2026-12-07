@@ -43,6 +43,7 @@ export function ContactList({ contacts, pendingReviewCount, canGenerateDrafts, d
         ...contact.skills,
         ...contact.interests,
         ...contact.tags,
+        ...contact.proofMatches.flatMap(({ artifact }) => [artifact.name, artifact.language ?? "", artifact.description, ...artifact.topics]),
       ].join(" ").toLowerCase();
       return (!query || searchableText.includes(query))
         && matchesContactRegion(contact.location, regionFilter)
@@ -426,9 +427,28 @@ export function ContactList({ contacts, pendingReviewCount, canGenerateDrafts, d
                 </span>
               </div>
 
+              {contact.proofMatches.length > 0 && (
+                <div className="mt-3 flex flex-wrap gap-2 pl-9 sm:pl-[3.75rem]" aria-label="Matched proof of work">
+                  {contact.proofMatches.map(({ artifact }) => (
+                    <a
+                      key={artifact.url}
+                      href={artifact.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="proof-match-pill inline-flex max-w-full items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold"
+                      title={`Repository proof match: ${artifact.name}`}
+                    >
+                      <Sparkles size={12} aria-hidden="true" />
+                      <span className="shrink-0">Proof Match</span>
+                      <span className="max-w-48 truncate">Proof: {artifact.name}{artifact.language ? ` (${artifact.language})` : ""}</span>
+                    </a>
+                  ))}
+                </div>
+              )}
+
               {contact.badges.length > 0 ? (
                 <div className="mt-3 flex flex-wrap gap-2 pl-9 sm:pl-[3.75rem]">
-                  {contact.badges.map((badge) => (
+                  {contact.badges.filter((badge) => !badge.startsWith("Proof ·")).map((badge) => (
                     <span key={badge} className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-900">
                       <Check size={12} /> {badge}
                     </span>

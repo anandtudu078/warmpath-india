@@ -17,7 +17,9 @@ type Optimization = {
   positioningTips: string[];
 };
 
-const traitFields: Array<{ key: Exclude<keyof ProfileTraits, "city">; label: string }> = [
+type TraitListKey = "schools" | "companies" | "clubs" | "interests" | "targetRoles" | "skills" | "industries" | "highlights";
+
+const traitFields: Array<{ key: TraitListKey; label: string }> = [
   { key: "schools", label: "Schools" },
   { key: "companies", label: "Companies" },
   { key: "clubs", label: "Communities" },
@@ -41,7 +43,7 @@ export function ProfileEditor({ initialProfile }: { initialProfile: ProfileSnaps
   const [localOnly, setLocalOnly] = useState(false);
   const [optimization, setOptimization] = useState<Optimization | null>(null);
 
-  function updateList(key: Exclude<keyof ProfileTraits, "city">, value: string) {
+  function updateList(key: TraitListKey, value: string) {
     setTraits((current) => ({
       ...current,
       [key]: value.split(/\r?\n/).map((item) => item.trim()).filter(Boolean),

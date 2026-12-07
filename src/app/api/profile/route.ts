@@ -55,20 +55,34 @@ export async function PATCH(request: Request) {
   }
 
   try {
+    const existingProfile = await prisma.userProfile.findUnique({
+      where: { userId: session.user.id },
+      select: { extractedTraits: true },
+    });
+    const existingTraits = parseProfileTraits(existingProfile?.extractedTraits);
+    const traits = {
+      ...parseProfileTraits({
+        ...parsed.traits,
+        githubUsername: null,
+        proofArtifacts: null,
+      }),
+      ...(existingTraits.githubUsername ? { githubUsername: existingTraits.githubUsername } : {}),
+      ...(existingTraits.proofArtifacts ? { proofArtifacts: existingTraits.proofArtifacts } : {}),
+    };
     await prisma.userProfile.upsert({
       where: { userId: session.user.id },
       create: {
         userId: session.user.id,
         bio: parsed.bio || null,
-        extractedTraits: parsed.traits as Prisma.InputJsonValue,
+        extractedTraits: traits as Prisma.InputJsonValue,
       },
       update: {
         bio: parsed.bio || null,
-        extractedTraits: parsed.traits as Prisma.InputJsonValue,
+        extractedTraits: traits as Prisma.InputJsonValue,
       },
     });
 
-    return NextResponse.json({ saved: true, bio: parsed.bio, traits: parsed.traits });
+    return NextResponse.json({ saved: true, bio: parsed.bio, traits });
   } catch (error) {
     console.error("Profile update failed.", error);
     return NextResponse.json({ error: "Your profile could not be saved because the database is temporarily unavailable." }, { status: 503 });

@@ -163,6 +163,7 @@ async function ReviewContent({ openSendingSetup, generatedCount, excludedCount }
           drafts={queueDrafts}
           accountEmail={accountEmail}
           hasResume={Boolean(profile?.resumeFileName)}
+          proofArtifacts={traits.proofArtifacts ?? []}
           smtpEmail={sendingSetup?.smtpEmail ?? ""}
           hasSmtpPassword={Boolean(sendingSetup)}
           initialSendingSetupOpen={openSendingSetup}

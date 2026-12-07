@@ -22,6 +22,31 @@ test("parses skills, industries, and project highlights alongside existing trait
   });
 });
 
+test("parses persisted GitHub proof artifacts and drops unsafe repository links", () => {
+  const parsed = parseProfileTraits({
+    githubUsername: "octocat",
+    proofArtifacts: [
+      {
+        name: "payments-engine",
+        description: "Payments tooling",
+        url: "https://github.com/octocat/payments-engine",
+        homepage: "https://payments.example.org",
+        language: "TypeScript",
+        topics: ["fintech"],
+        stars: 4,
+      },
+      {
+        name: "unsafe",
+        url: "javascript:alert(1)",
+      },
+    ],
+  });
+
+  assert.equal(parsed.githubUsername, "octocat");
+  assert.equal(parsed.proofArtifacts?.length, 1);
+  assert.equal(parsed.proofArtifacts?.[0].name, "payments-engine");
+});
+
 test("accepts and normalizes editable profile details", () => {
   assert.deepEqual(parseEditableProfile({
     bio: "  Fintech operator  ",

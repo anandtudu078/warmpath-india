@@ -5,7 +5,7 @@ import { getServerSession } from "next-auth";
 import { AppHeader } from "@/components/AppHeader";
 import { AuthControl } from "@/components/AuthControl";
 import { authOptions } from "@/lib/auth";
-import { rankContacts } from "@/lib/contact-matching";
+import { rankContacts, type MatchableContact } from "@/lib/contact-matching";
 import { isHiddenUnverifiedContact } from "@/lib/contact-sourcing";
 import { parseProfileTraits } from "@/lib/profile-traits";
 import { applyUserPreferencesToTraits, parseUserPreferences } from "@/lib/user-settings";
@@ -52,7 +52,7 @@ async function ContactsContent() {
     );
   }
 
-  const [profileResult, contactsResult, draftGroupsResult, settingsResult] = await Promise.allSettled([
+  const [profileResult, contactsResult, draftGroupsResult, settingsResult, meetingNotesResult] = await Promise.allSettled([
     prisma.userProfile.findUnique({
       where: { userId },
       select: { extractedTraits: true },
@@ -74,6 +74,7 @@ async function ContactsContent() {
         tags: true,
         skills: true,
         industry: true,
+        bio: true,
         source: true,
         mxValid: true,
         emailDrafts: { where: { userId }, select: { id: true }, take: 1 },
@@ -88,13 +89,30 @@ async function ContactsContent() {
       _count: { _all: true },
     }),
     prisma.user.findUnique({ where: { id: userId }, select: { settings: true } }),
+    prisma.meetingNote.findMany({
+      where: { userId },
+      select: { contactId: true, notes: true },
+      orderBy: { meetingAt: "desc" },
+      take: 100,
+    }),
   ]);
+  if (meetingNotesResult.status === "rejected") {
+    console.warn("Contact matching notes are unavailable; continuing without them.", meetingNotesResult.reason);
+  }
   const databaseAvailable = [profileResult, contactsResult, draftGroupsResult, settingsResult].every((result) => result.status === "fulfilled");
   const profile = profileResult.status === "fulfilled" ? profileResult.value : null;
   const savedContacts = contactsResult.status === "fulfilled" ? contactsResult.value : [];
   const draftGroups = draftGroupsResult.status === "fulfilled" ? draftGroupsResult.value : [];
   const usingCuratedFallback = contactsResult.status === "rejected" || savedContacts.length === 0;
   const contacts = usingCuratedFallback ? getCuratedFallbackContacts() : savedContacts;
+  const notesByContact = new Map<string, string[]>();
+  if (meetingNotesResult.status === "fulfilled") {
+    for (const note of meetingNotesResult.value) {
+      const currentNotes = notesByContact.get(note.contactId) ?? [];
+      currentNotes.push(note.notes);
+      notesByContact.set(note.contactId, currentNotes);
+    }
+  }
 
   const draftCount = (status: "PENDING_REVIEW" | "SCHEDULED" | "SENT" | "REPLIED" | "MEETING_BOOKED") =>
     draftGroups.find((group) => group.status === status)?._count._all ?? 0;
@@ -105,12 +123,13 @@ async function ContactsContent() {
   const meetingBookedCount = draftCount("MEETING_BOOKED");
   const preferences = settingsResult.status === "fulfilled" ? parseUserPreferences(settingsResult.value?.settings) : parseUserPreferences(null);
   const traits = applyUserPreferencesToTraits(parseProfileTraits(profile?.extractedTraits), preferences);
-  const contactsByEmail = new Map<string, Omit<typeof contacts[number], "emailDrafts" | "ownerUserId">>();
-  for (const { emailDrafts, ownerUserId, ...contact } of [...contacts].sort((left, right) => Number(Boolean(right.ownerUserId)) - Number(Boolean(left.ownerUserId)))) {
+  const contactsByEmail = new Map<string, MatchableContact>();
+  for (const row of [...contacts].sort((left, right) => Number(Boolean(right.ownerUserId)) - Number(Boolean(left.ownerUserId)))) {
+    const { emailDrafts, ownerUserId, ...contact } = row;
     if (isHiddenUnverifiedContact({ ownerUserId, email: contact.email, role: contact.role, tags: contact.tags, hasUserDraft: emailDrafts.length > 0 })) continue;
     const email = contact.email.trim().toLowerCase();
     const identity = email || contact.id.toLowerCase();
-    if (!contactsByEmail.has(identity)) contactsByEmail.set(identity, contact);
+    if (!contactsByEmail.has(identity)) contactsByEmail.set(identity, { ...contact, notes: notesByContact.get(contact.id) ?? [] });
   }
   const rankedContacts = rankContacts([...contactsByEmail.values()], traits);
   const topMatches = rankedContacts.filter((contact) => contact.score > 0).length;

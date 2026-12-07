@@ -7,6 +7,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { AuthControl } from "@/components/AuthControl";
 import { DatabaseStatusNotice } from "@/components/DatabaseStatusNotice";
 import { authOptions } from "@/lib/auth";
+import { parseProfileTraits } from "@/lib/profile-traits";
 import { prisma } from "@/lib/prisma";
 import { OnboardingStoryPreview } from "@/app/onboarding/OnboardingStoryPreview";
 import { ResumeProfileForm } from "@/app/onboarding/ResumeProfileForm";
@@ -25,9 +26,10 @@ async function OnboardingContent() {
   const profileResult = session?.user?.id
     ? await prisma.userProfile.findUnique({
         where: { userId: session.user.id },
-        select: { bio: true },
+        select: { bio: true, extractedTraits: true },
       }).then((profile) => ({ profile, databaseUnavailable: false })).catch(() => ({ profile: null, databaseUnavailable: true }))
     : { profile: null, databaseUnavailable: false };
+  const savedTraits = parseProfileTraits(profileResult.profile?.extractedTraits);
 
   return (
     <div className="min-h-screen">
@@ -51,7 +53,11 @@ async function OnboardingContent() {
                 Share a resume and a little context. We’ll turn it into the signals that make a good introduction feel natural.
               </p>
             </div>
-            <ResumeProfileForm initialBio={profileResult.profile?.bio ?? ""} />
+            <ResumeProfileForm
+              initialBio={profileResult.profile?.bio ?? ""}
+              initialGithubUsername={savedTraits.githubUsername ?? ""}
+              initialProofArtifacts={savedTraits.proofArtifacts ?? []}
+            />
           </>
         ) : (
           <section className="onboarding-public-layout mt-8">

@@ -1,4 +1,4 @@
-import type { ProfileTraits } from "@/lib/profile-traits";
+import type { ProfileTraits, ProofArtifact } from "@/lib/profile-traits";
 
 export type MatchableContact = {
   id: string;
@@ -14,6 +14,13 @@ export type MatchableContact = {
   industry: string | null;
   source?: string | null;
   mxValid?: boolean | null;
+  bio?: string | null;
+  notes?: string[];
+};
+
+export type ProofMatch = {
+  artifact: ProofArtifact;
+  signals: string[];
 };
 
 export type RankedContact = MatchableContact & {
@@ -21,6 +28,7 @@ export type RankedContact = MatchableContact & {
   badges: string[];
   sharedSkills: string[];
   sharedIndustries: string[];
+  proofMatches: ProofMatch[];
 };
 
 function normalize(value: string) {
@@ -33,6 +41,13 @@ function normalize(value: string) {
 }
 
 const glueWords = new Set(["and", "at", "in", "of", "on", "the"]);
+const proofStopWords = new Set([
+  "about", "application", "based", "build", "builder", "built", "code", "data", "design", "develop", "developer",
+  "development", "engineering", "for", "framework", "from", "github", "has", "have", "implementation", "into",
+  "its", "our", "open", "platform", "project", "repository", "service", "software", "source", "system", "that",
+  "their", "this", "those", "through", "tool", "tools", "using", "was", "were", "web", "what", "when", "where",
+  "which", "with", "will", "you", "your",
+]);
 const locationAliases = [
   ["new york", "new york city", "nyc"],
   ["san francisco", "sf", "san fran"],
@@ -93,6 +108,48 @@ function findShared(contactValues: string[], profileValues: string[]) {
   ))];
 }
 
+function proofKeywordSet(values: string[], allowShort = false) {
+  return values.flatMap((value) => tokens(value))
+    .filter((token) => (allowShort || token.length >= 4) && !proofStopWords.has(token));
+}
+
+function proofKeywordsMatch(left: string, right: string) {
+  const normalizedLeft = normalize(left);
+  const normalizedRight = normalize(right);
+  return normalizedLeft === normalizedRight || (
+    Math.min(normalizedLeft.length, normalizedRight.length) >= 5 &&
+    (normalizedLeft.startsWith(normalizedRight) || normalizedRight.startsWith(normalizedLeft))
+  );
+}
+
+function findProofMatches(contact: MatchableContact, traits: ProfileTraits): ProofMatch[] {
+  const contactValues = [
+    contact.company,
+    contact.role,
+    contact.industry ?? "",
+    ...contact.skills,
+    ...contact.interests,
+    ...contact.tags,
+    contact.bio ?? "",
+    ...(contact.notes ?? []),
+  ];
+  const contactKeywords = proofKeywordSet(contactValues, true);
+
+  return (traits.proofArtifacts ?? []).flatMap((artifact) => {
+    const languageKeywords = artifact.language ? proofKeywordSet([artifact.language], true) : [];
+    const artifactKeywords = proofKeywordSet([
+      artifact.name,
+      artifact.description,
+      ...artifact.topics,
+    ]);
+    const signals = [...new Set([...languageKeywords, ...artifactKeywords].filter((keyword) =>
+      contactKeywords.some((contactKeyword) => proofKeywordsMatch(keyword, contactKeyword)),
+    ))];
+
+    return signals.length > 0 ? [{ artifact, signals }] : [];
+  });
+}
+
 export function rankContacts(contacts: MatchableContact[], traits: ProfileTraits): RankedContact[] {
   return contacts
     .map((contact) => {
@@ -108,6 +165,7 @@ export function rankContacts(contacts: MatchableContact[], traits: ProfileTraits
       const sharedRoles = findShared([contact.role], traits.targetRoles);
       const sharedSkills = findShared(contact.skills, traits.skills);
       const sharedIndustries = findShared(contact.industry ? [contact.industry] : [], traits.industries);
+      const proofMatches = findProofMatches(contact, traits);
       const badges = [
         ...(schoolMatch ? [`School · ${contact.school}`] : []),
         ...(cityMatch ? [`City · ${traits.city}`] : []),
@@ -117,20 +175,23 @@ export function rankContacts(contacts: MatchableContact[], traits: ProfileTraits
         ...sharedRoles.map((role) => `Role · ${role}`),
         ...sharedSkills.map((skill) => `Skill · ${skill}`),
         ...sharedIndustries.map((industry) => `Industry · ${industry}`),
+        ...proofMatches.map(({ artifact }) => `Proof · ${artifact.name}${artifact.language ? ` (${artifact.language})` : ""}`),
       ];
+      const baseScore =
+        (schoolMatch ? 25 : 0) +
+        (cityMatch ? 15 : 0) +
+        Math.min(sharedInterests.length, 3) * 10 +
+        Math.min(sharedSkills.length, 3) * 8 +
+        (sharedIndustries.length ? 10 : 0) +
+        (sharedCompanies.length ? 10 : 0) +
+        (sharedCommunities.length ? 10 : 0) +
+        (sharedRoles.length ? 10 : 0);
       const score = Math.min(
         100,
-        (schoolMatch ? 25 : 0) +
-          (cityMatch ? 15 : 0) +
-          Math.min(sharedInterests.length, 3) * 10 +
-          Math.min(sharedSkills.length, 3) * 8 +
-          (sharedIndustries.length ? 10 : 0) +
-          (sharedCompanies.length ? 10 : 0) +
-          (sharedCommunities.length ? 10 : 0) +
-          (sharedRoles.length ? 10 : 0),
+        baseScore + Math.min(proofMatches.length, 3) * 20,
       );
 
-      return { ...contact, score, badges, sharedSkills, sharedIndustries };
+      return { ...contact, score, badges, sharedSkills, sharedIndustries, proofMatches };
     })
     .sort((left, right) => right.score - left.score || left.name.localeCompare(right.name));
 }
