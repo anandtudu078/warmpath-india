@@ -8,6 +8,7 @@ import { authOptions } from "@/lib/auth";
 import { rankContacts } from "@/lib/contact-matching";
 import { parseProfileTraits } from "@/lib/profile-traits";
 import { prisma } from "@/lib/prisma";
+import { groupReviewDrafts } from "@/lib/review-queue";
 import { isOwnTestRecipient } from "@/lib/safe-test-recipient";
 import { ReviewQueue } from "@/app/review/ReviewQueue";
 import { DatabaseStatusNotice } from "@/components/DatabaseStatusNotice";
@@ -105,10 +106,27 @@ async function ReviewContent({ openSendingSetup }: { openSendingSetup: boolean }
     contact: draft.contact,
     badges: badgesByContactId.get(draft.contact.id) ?? [],
   }));
+  const templatePreviewContacts = groupReviewDrafts(queueDrafts).map(({ drafts: groupDrafts }) => {
+    const draft = groupDrafts[0];
+    return {
+      id: draft.contact.id,
+      name: draft.contact.name,
+      role: draft.contact.role,
+      company: draft.contact.company,
+      email: draft.contact.email,
+      matchReason: draft.matchReason,
+      badges: draft.badges,
+    };
+  });
 
   return (
     <div className="min-h-screen">
-      <AppHeader isSignedIn />
+      <AppHeader
+        isSignedIn
+        templateContacts={templatePreviewContacts}
+        senderName={session.user.name ?? ""}
+        unsentDraftCount={queueDrafts.length}
+      />
       <main className="mx-auto max-w-6xl px-6 py-12 sm:px-10 lg:px-12 lg:py-16">
         <Link href="/contacts" className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-emerald-900">
           <ArrowLeft size={16} /> Back to connections

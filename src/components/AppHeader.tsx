@@ -5,12 +5,22 @@ import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { Sprout } from "lucide-react";
 import { AuthControl } from "@/components/AuthControl";
-import { HeaderActions } from "@/components/HeaderActions";
+import { HeaderActions, type TemplatePreviewContact } from "@/components/HeaderActions";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
 const appRoutes = new Set(["/onboarding", "/profile", "/contacts", "/review", "/pipeline"]);
 
-export function AppHeader({ isSignedIn: initialIsSignedIn = false }: { isSignedIn?: boolean } = {}) {
+export function AppHeader({
+  isSignedIn: initialIsSignedIn = false,
+  templateContacts,
+  senderName,
+  unsentDraftCount,
+}: {
+  isSignedIn?: boolean;
+  templateContacts?: TemplatePreviewContact[];
+  senderName?: string;
+  unsentDraftCount?: number;
+} = {}) {
   const pathname = usePathname();
   const { data: session, status } = useSession();
   const isSignedIn = status === "loading" ? initialIsSignedIn : Boolean(session?.user);
@@ -66,7 +76,7 @@ export function AppHeader({ isSignedIn: initialIsSignedIn = false }: { isSignedI
             )}
           </div>
         ) : showAppActions ? (
-          <HeaderActions />
+          <HeaderActions templateContacts={templateContacts} senderName={senderName} unsentDraftCount={unsentDraftCount} />
         ) : (
           <div className="flex shrink-0 items-center gap-2">
             <ThemeToggle />

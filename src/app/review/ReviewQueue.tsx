@@ -7,6 +7,7 @@ import { getContactMonogram } from "@/lib/contact-preview";
 import { refineDraftLocally } from "@/lib/draft-tone";
 import { assessOutreachConfidence } from "@/lib/outreach-confidence";
 import { followUpSteps } from "@/lib/follow-up-sequence";
+import { DEFAULT_EMAIL_TEMPLATE_SETTINGS, EMAIL_TEMPLATE_STORAGE_KEY, parseEmailTemplateSettings } from "@/lib/email-template";
 import { groupReviewDrafts } from "@/lib/review-queue";
 import type { OutreachMode } from "@/lib/outreach-mode";
 
@@ -48,6 +49,15 @@ const toneOptions = [
 const subscribeToMount = () => () => {};
 const getMountedSnapshot = () => true;
 const getServerMountedSnapshot = () => false;
+
+function getSavedEmailTemplate() {
+  try {
+    const saved = window.localStorage.getItem(EMAIL_TEMPLATE_STORAGE_KEY);
+    return saved ? parseEmailTemplateSettings(JSON.parse(saved)) : parseEmailTemplateSettings(DEFAULT_EMAIL_TEMPLATE_SETTINGS);
+  } catch {
+    return parseEmailTemplateSettings(DEFAULT_EMAIL_TEMPLATE_SETTINGS);
+  }
+}
 
 export function ReviewQueue({ drafts, accountEmail, hasResume, smtpEmail: initialSmtpEmail, hasSmtpPassword: initialHasSmtpPassword, initialSendingSetupOpen }: {
   drafts: ReviewDraft[];
@@ -417,7 +427,7 @@ function DraftCard({
       const response = await fetch(`/api/drafts/${draft.id}/follow-ups`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(editedDraft),
+        body: JSON.stringify({ ...editedDraft, emailTemplate: getSavedEmailTemplate() }),
       });
       const result = await response.json() as { error?: string; draftIds?: string[] };
 
