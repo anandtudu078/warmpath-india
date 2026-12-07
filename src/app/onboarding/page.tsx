@@ -5,6 +5,7 @@ import { ArrowLeft, FileText } from "lucide-react";
 import { getServerSession } from "next-auth";
 import { AppHeader } from "@/components/AppHeader";
 import { AuthControl } from "@/components/AuthControl";
+import { DatabaseStatusNotice } from "@/components/DatabaseStatusNotice";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { OnboardingStoryPreview } from "@/app/onboarding/OnboardingStoryPreview";
@@ -21,17 +22,18 @@ export default function OnboardingPage() {
 async function OnboardingContent() {
   await connection();
   const session = await getServerSession(authOptions);
-  const profile = session?.user?.id
+  const profileResult = session?.user?.id
     ? await prisma.userProfile.findUnique({
         where: { userId: session.user.id },
         select: { bio: true },
-      })
-    : null;
+      }).then((profile) => ({ profile, databaseUnavailable: false })).catch(() => ({ profile: null, databaseUnavailable: true }))
+    : { profile: null, databaseUnavailable: false };
 
   return (
     <div className="min-h-screen">
       <AppHeader isSignedIn={Boolean(session?.user)} />
       <main className="mx-auto max-w-7xl px-6 py-10 sm:px-10 lg:px-12 lg:py-14">
+        {session?.user && profileResult.databaseUnavailable && <DatabaseStatusNotice />}
         <Link href="/" className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-emerald-900">
           <ArrowLeft size={16} /> Back home
         </Link>
@@ -49,7 +51,7 @@ async function OnboardingContent() {
                 Share a resume and a little context. We’ll turn it into the signals that make a good introduction feel natural.
               </p>
             </div>
-            <ResumeProfileForm initialBio={profile?.bio ?? ""} />
+            <ResumeProfileForm initialBio={profileResult.profile?.bio ?? ""} />
           </>
         ) : (
           <section className="onboarding-public-layout mt-8">

@@ -86,7 +86,7 @@ export function maskContactEmail(email: string) {
   const domain = email.slice(separator + 1);
 
   if (separator <= 0 || !domain) {
-    return "***";
+    return "Email locked";
   }
 
   return `${localPart[0]}***@${domain}`;
@@ -184,7 +184,7 @@ function toPreviewCard(contact: ContactPreviewSource): ContactPreviewCard {
 }
 
 export function buildContactPreviewRows(contacts: ContactPreviewSource[]) {
-  const uniqueContacts = [...new Map(contacts.map((contact) => [contact.email.trim().toLowerCase(), contact])).values()]
+  const uniqueContacts = [...new Map(contacts.map((contact) => [contact.email.trim().toLowerCase() || normalizedIdentity(contact.name), contact])).values()]
     .filter((contact) => /\bindia\b/i.test(contact.location))
     .filter((contact) => !lowSignalValues.has(normalizedIdentity(contact.company)) && !lowSignalValues.has(normalizedIdentity(contact.role)))
     .filter((contact) => !lowSignalIndianDirectoryRole.test(contact.role.trim()))

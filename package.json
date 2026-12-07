@@ -12,7 +12,7 @@
     "db:seed": "prisma db seed",
     "db:ingest": "tsx scripts/ingest-indian-startups.ts",
     "test:matching": "tsx --test tests/contact-matching.test.ts",
-    "test:unit": "tsx --test tests/contact-matching.test.ts tests/contact-preview.test.ts tests/contact-csv.test.ts tests/profile-traits.test.ts tests/draft-scheduling.test.ts tests/sending-credentials.test.ts tests/pipeline-calendar.test.ts tests/email-template.test.ts tests/outreach-confidence.test.ts tests/follow-up-sequence.test.ts tests/email-discovery.test.ts tests/auto-discovery.test.ts tests/contact-region.test.ts tests/startup-ingestion.test.ts tests/review-safety.test.ts tests/contact-sourcing.test.ts tests/directory-profile-request.test.ts"
+    "test:unit": "tsx --test tests/contact-matching.test.ts tests/contact-preview.test.ts tests/contact-csv.test.ts tests/profile-traits.test.ts tests/draft-scheduling.test.ts tests/sending-credentials.test.ts tests/pipeline-calendar.test.ts tests/email-template.test.ts tests/outreach-confidence.test.ts tests/follow-up-sequence.test.ts tests/email-discovery.test.ts tests/auto-discovery.test.ts tests/contact-region.test.ts tests/startup-ingestion.test.ts tests/review-safety.test.ts tests/contact-sourcing.test.ts tests/directory-profile-request.test.ts tests/curated-fallback.test.ts"
   },
   "dependencies": {
     "@google/genai": "^3.7.0",

@@ -9,10 +9,11 @@ import { rankContacts } from "@/lib/contact-matching";
 import { isHiddenUnverifiedContact } from "@/lib/contact-sourcing";
 import { parseProfileTraits } from "@/lib/profile-traits";
 import { prisma } from "@/lib/prisma";
-import { buildContactPreviewRows } from "@/lib/contact-preview";
-import { defaultDiscoveryRegion } from "@/lib/contact-region";
+import { buildContactPreviewRows, type ContactPreviewSource } from "@/lib/contact-preview";
+import { getCuratedFallbackContacts } from "@/lib/curated-contacts";
 import { ContactList } from "@/app/contacts/ContactList";
 import { ContactPreviewMarquee } from "@/app/contacts/ContactPreviewMarquee";
+import { DatabaseStatusNotice } from "@/components/DatabaseStatusNotice";
 
 export default function ContactsPage() {
   return <ContactsContent />;
@@ -23,24 +24,31 @@ async function ContactsContent() {
   const session = await getServerSession(authOptions);
   const userId = session?.user?.id;
   if (!userId) {
-    const previewContacts = await prisma.contact.findMany({
-      where: { ownerUserId: null, email: { endsWith: "@example.com" } },
-      select: {
-        name: true,
-        email: true,
-        role: true,
-        company: true,
-        location: true,
-        school: true,
-        interests: true,
-        tags: true,
-      },
-    });
+    const previewResult = await prisma.contact.findMany({
+        where: { ownerUserId: null, email: { endsWith: "@example.com" } },
+        select: {
+          name: true,
+          email: true,
+          role: true,
+          company: true,
+          location: true,
+          school: true,
+          interests: true,
+          tags: true,
+        },
+      }).then((contacts) => ({ contacts, databaseUnavailable: false })).catch(() => ({
+        contacts: [] as ContactPreviewSource[],
+        databaseUnavailable: true,
+      }));
+    const livePreviewRows = buildContactPreviewRows(previewResult.contacts);
+    const directoryUnavailable = previewResult.databaseUnavailable || livePreviewRows.every((row) => row.length === 0);
+    const previewRows = directoryUnavailable ? buildContactPreviewRows(getCuratedFallbackContacts()) : livePreviewRows;
 
     return (
       <div className="min-h-screen">
         <AppHeader isSignedIn={false} />
         <main className="mx-auto max-w-7xl px-6 py-10 sm:px-10 lg:px-12 lg:py-14">
+          {directoryUnavailable && <DatabaseStatusNotice>Live directory records are unavailable right now. Browse these locally curated founder profiles; email addresses are not included.</DatabaseStatusNotice>}
           <section className="flex flex-col items-center justify-between gap-5 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:flex-row sm:p-8">
             <div className="flex items-center gap-4">
               <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-emerald-50 text-emerald-900">
@@ -53,13 +61,13 @@ async function ContactsContent() {
             </div>
             <AuthControl isSignedIn={false} />
           </section>
-          <ContactPreviewMarquee rows={buildContactPreviewRows(previewContacts)} />
+          <ContactPreviewMarquee rows={previewRows} />
         </main>
       </div>
     );
   }
 
-  const [profile, contacts, draftGroups] = await Promise.all([
+  const [profileResult, contactsResult, draftGroupsResult] = await Promise.allSettled([
     prisma.userProfile.findUnique({
       where: { userId },
       select: { extractedTraits: true },
@@ -95,6 +103,12 @@ async function ContactsContent() {
       _count: { _all: true },
     }),
   ]);
+  const databaseAvailable = [profileResult, contactsResult, draftGroupsResult].every((result) => result.status === "fulfilled");
+  const profile = profileResult.status === "fulfilled" ? profileResult.value : null;
+  const savedContacts = contactsResult.status === "fulfilled" ? contactsResult.value : [];
+  const draftGroups = draftGroupsResult.status === "fulfilled" ? draftGroupsResult.value : [];
+  const usingCuratedFallback = contactsResult.status === "rejected" || savedContacts.length === 0;
+  const contacts = usingCuratedFallback ? getCuratedFallbackContacts() : savedContacts;
 
   const draftCount = (status: "PENDING_REVIEW" | "SCHEDULED" | "SENT" | "REPLIED" | "MEETING_BOOKED") =>
     draftGroups.find((group) => group.status === status)?._count._all ?? 0;
@@ -103,51 +117,19 @@ async function ContactsContent() {
   const sentCount = draftCount("SENT");
   const repliedCount = draftCount("REPLIED");
   const meetingBookedCount = draftCount("MEETING_BOOKED");
-  const overview = (
-    <OutreachOverview
-      hasProfile={Boolean(profile)}
-      warmMatches={null}
-      pendingReviewCount={pendingReviewCount}
-      reviewCount={pendingReviewCount + scheduledCount}
-      pipelineCount={sentCount + repliedCount + meetingBookedCount}
-      repliesAndMeetings={repliedCount + meetingBookedCount}
-    />
-  );
-
-  if (!profile) {
-    return (
-      <div className="min-h-screen">
-        <AppHeader isSignedIn />
-        <main className="mx-auto max-w-4xl px-6 py-20 sm:px-10">
-          {overview}
-          <section className="rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm sm:p-12">
-            <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-emerald-50 text-emerald-900">
-              <UsersRound size={25} />
-            </span>
-            <h1 className="mt-5 text-3xl font-semibold tracking-tight text-slate-950">First, let’s get to know you.</h1>
-            <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-slate-600">
-              Add your resume and a little context so we can rank connections by what you have in common.
-            </p>
-            <Link href="/onboarding" className="mt-6 inline-flex items-center gap-2 rounded-full bg-emerald-900 px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-800">
-              Build your profile <ArrowRight size={16} />
-            </Link>
-          </section>
-        </main>
-      </div>
-    );
-  }
-  const traits = parseProfileTraits(profile.extractedTraits);
+  const traits = parseProfileTraits(profile?.extractedTraits);
   const contactsByEmail = new Map<string, Omit<typeof contacts[number], "emailDrafts" | "ownerUserId">>();
   for (const { emailDrafts, ownerUserId, ...contact } of [...contacts].sort((left, right) => Number(Boolean(right.ownerUserId)) - Number(Boolean(left.ownerUserId)))) {
     if (isHiddenUnverifiedContact({ ownerUserId, email: contact.email, role: contact.role, tags: contact.tags, hasUserDraft: emailDrafts.length > 0 })) continue;
     const email = contact.email.trim().toLowerCase();
-    if (!contactsByEmail.has(email)) contactsByEmail.set(email, contact);
+    const identity = email || contact.id.toLowerCase();
+    if (!contactsByEmail.has(identity)) contactsByEmail.set(identity, contact);
   }
   const rankedContacts = rankContacts([...contactsByEmail.values()], traits);
   const topMatches = rankedContacts.filter((contact) => contact.score > 0).length;
   const dashboard = (
     <OutreachOverview
-      hasProfile
+      hasProfile={Boolean(profile)}
       warmMatches={topMatches}
       pendingReviewCount={pendingReviewCount}
       reviewCount={pendingReviewCount + scheduledCount}
@@ -160,7 +142,19 @@ async function ContactsContent() {
     <div className="min-h-screen">
       <AppHeader isSignedIn />
       <main className="mx-auto max-w-7xl px-6 py-12 sm:px-10 lg:px-12 lg:py-16">
+        {!databaseAvailable && <DatabaseStatusNotice />}
         {dashboard}
+        {!profile && (
+          <section className="mb-8 flex flex-col items-start justify-between gap-4 rounded-3xl border border-emerald-100 bg-emerald-50/70 p-6 sm:flex-row sm:items-center">
+            <div>
+              <h1 className="text-xl font-semibold tracking-tight text-slate-950">First, let’s get to know you.</h1>
+              <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600">Add your resume and context to rank connections. The directory remains browseable without a saved profile.</p>
+            </div>
+            <Link href="/onboarding" className="inline-flex shrink-0 items-center gap-2 rounded-full bg-emerald-900 px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-800">
+              Build your profile <ArrowRight size={16} />
+            </Link>
+          </section>
+        )}
         <div className="mb-10 flex flex-col justify-between gap-7 lg:flex-row lg:items-end">
           <div className="max-w-2xl">
             <p className="text-sm font-semibold uppercase tracking-[0.16em] text-emerald-800">Your connection map</p>
@@ -179,7 +173,13 @@ async function ContactsContent() {
           </div>
         </div>
 
-        <ContactList contacts={rankedContacts} pendingReviewCount={pendingReviewCount} defaultRegion={defaultDiscoveryRegion(traits.city)} />
+        {usingCuratedFallback && databaseAvailable && <DatabaseStatusNotice>There are no saved contacts to show yet, so local curated founder profiles are included for browsing. No email addresses are guessed or verified, and outreach is disabled for these preview records.</DatabaseStatusNotice>}
+        <ContactList
+          contacts={rankedContacts}
+          pendingReviewCount={pendingReviewCount}
+          canGenerateDrafts={Boolean(profile) && databaseAvailable && !usingCuratedFallback}
+          databaseAvailable={databaseAvailable}
+        />
       </main>
     </div>
   );

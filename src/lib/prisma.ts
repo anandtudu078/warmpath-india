@@ -9,11 +9,14 @@ const globalForPrisma = globalThis as unknown as {
 function createPrismaClient() {
   const connectionString = process.env.DATABASE_URL;
 
-  if (!connectionString) {
-    throw new Error("DATABASE_URL must be set to connect to PostgreSQL.");
-  }
-
-  return new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
+  return new PrismaClient({
+    adapter: new PrismaPg({
+      ...(connectionString ? { connectionString } : {}),
+      connectionTimeoutMillis: 2_500,
+      query_timeout: 5_000,
+      statement_timeout: 5_000,
+    }),
+  });
 }
 
 export const prisma = globalForPrisma.prisma ?? createPrismaClient();

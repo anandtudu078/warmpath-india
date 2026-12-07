@@ -9,6 +9,7 @@ import { rankContacts } from "@/lib/contact-matching";
 import { parseProfileTraits } from "@/lib/profile-traits";
 import { prisma } from "@/lib/prisma";
 import { ReviewQueue } from "@/app/review/ReviewQueue";
+import { DatabaseStatusNotice } from "@/components/DatabaseStatusNotice";
 
 export default async function ReviewPage({ searchParams }: { searchParams: Promise<{ setup?: string | string[] }> }) {
   const query = await searchParams;
@@ -35,7 +36,7 @@ async function ReviewContent({ openSendingSetup }: { openSendingSetup: boolean }
     );
   }
 
-  const [drafts, profile, sendingSetup] = await Promise.all([
+  const [draftsResult, profileResult, sendingSetupResult] = await Promise.allSettled([
     prisma.emailDraft.findMany({
       where: { userId: session.user.id, status: { in: ["PENDING_REVIEW", "SCHEDULED"] } },
       select: {
@@ -77,6 +78,10 @@ async function ReviewContent({ openSendingSetup }: { openSendingSetup: boolean }
       select: { smtpEmail: true },
     }),
   ]);
+  const databaseAvailable = draftsResult.status === "fulfilled" && profileResult.status === "fulfilled" && sendingSetupResult.status === "fulfilled";
+  const drafts = draftsResult.status === "fulfilled" ? draftsResult.value : [];
+  const profile = profileResult.status === "fulfilled" ? profileResult.value : null;
+  const sendingSetup = sendingSetupResult.status === "fulfilled" ? sendingSetupResult.value : null;
   const traits = parseProfileTraits(profile?.extractedTraits);
   const ranked = rankContacts(drafts.map(({ contact }) => contact), traits);
   const badgesByContactId = new Map(ranked.map((contact) => [contact.id, contact.badges]));
@@ -103,6 +108,7 @@ async function ReviewContent({ openSendingSetup }: { openSendingSetup: boolean }
         <Link href="/contacts" className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-emerald-900">
           <ArrowLeft size={16} /> Back to connections
         </Link>
+        {!databaseAvailable && <DatabaseStatusNotice />}
         <div className="mt-7 flex items-end justify-between gap-5">
           <div>
             <p className="text-sm font-semibold uppercase tracking-[0.16em] text-emerald-800">Your review queue</p>

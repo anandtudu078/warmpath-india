@@ -1,7 +1,7 @@
 import "server-only";
 import { cacheLife } from "next/cache";
-import { connection } from "next/server";
 import { buildGlobalDirectoryPreviews } from "@/lib/contact-preview";
+import { getCuratedDirectoryPreviews } from "@/lib/curated-contacts";
 
 async function getCachedGlobalDirectoryPreviews() {
   "use cache";
@@ -51,17 +51,19 @@ async function getCachedGlobalDirectoryPreviews() {
     take: 64,
   });
 
-  if (contacts.length === 0) throw new Error("Global contact directory is empty");
+  if (contacts.length === 0) return getCuratedDirectoryPreviews();
   const previews = buildGlobalDirectoryPreviews(contacts);
-  if (previews.length === 0) throw new Error("Global contact directory has no previewable contacts");
-  return previews;
+  return previews.length > 0 ? previews : getCuratedDirectoryPreviews();
 }
 
 export async function getGlobalDirectoryPreviews() {
+  if (process.env.NEXT_PHASE === "phase-production-build") {
+    return getCuratedDirectoryPreviews();
+  }
+
   try {
     return await getCachedGlobalDirectoryPreviews();
   } catch {
-    await connection();
-    return [];
+    return getCuratedDirectoryPreviews();
   }
 }

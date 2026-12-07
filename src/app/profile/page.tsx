@@ -9,6 +9,7 @@ import { authOptions } from "@/lib/auth";
 import { parseProfileTraits } from "@/lib/profile-traits";
 import { prisma } from "@/lib/prisma";
 import { ProfileEditor } from "@/app/profile/ProfileEditor";
+import { DatabaseStatusNotice } from "@/components/DatabaseStatusNotice";
 
 export default function ProfilePage() {
   return (
@@ -21,12 +22,12 @@ export default function ProfilePage() {
 async function ProfileContent() {
   await connection();
   const session = await getServerSession(authOptions);
-  const profile = session?.user?.id
+  const profileResult = session?.user?.id
     ? await prisma.userProfile.findUnique({
         where: { userId: session.user.id },
         select: { bio: true, resumeFileName: true, resumeText: true, extractedTraits: true },
-      })
-    : null;
+      }).then((profile) => ({ profile, databaseUnavailable: false })).catch(() => ({ profile: null, databaseUnavailable: true }))
+    : { profile: null, databaseUnavailable: false };
 
   return (
     <div className="min-h-screen">
@@ -35,6 +36,7 @@ async function ProfileContent() {
         <Link href="/contacts" className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-emerald-900">
           <ArrowLeft size={16} /> Back to connections
         </Link>
+        {session?.user && profileResult.databaseUnavailable && <DatabaseStatusNotice />}
         <div className="mb-9 mt-8 max-w-3xl">
           <p className="inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.16em] text-emerald-800">
             <FileUser size={16} /> Your profile
@@ -47,12 +49,12 @@ async function ProfileContent() {
 
         {session?.user ? (
           <ProfileEditor
-            initialProfile={profile
+            initialProfile={profileResult.profile
               ? {
-                  bio: profile.bio ?? "",
-                  resumeFileName: profile.resumeFileName,
-                  resumeText: profile.resumeText,
-                  traits: parseProfileTraits(profile.extractedTraits),
+                  bio: profileResult.profile.bio ?? "",
+                  resumeFileName: profileResult.profile.resumeFileName,
+                  resumeText: profileResult.profile.resumeText,
+                  traits: parseProfileTraits(profileResult.profile.extractedTraits),
                 }
               : null}
           />

@@ -13,10 +13,15 @@ export async function GET() {
     return NextResponse.json({ error: "Sign in to view your profile." }, { status: 401 });
   }
 
-  const profile = await prisma.userProfile.findUnique({
-    where: { userId: session.user.id },
-    select: { bio: true, resumeFileName: true, resumeText: true, extractedTraits: true },
-  });
+  let profile;
+  try {
+    profile = await prisma.userProfile.findUnique({
+      where: { userId: session.user.id },
+      select: { bio: true, resumeFileName: true, resumeText: true, extractedTraits: true },
+    });
+  } catch {
+    return NextResponse.json({ error: "Your profile is temporarily unavailable. Please try again shortly." }, { status: 503 });
+  }
 
   return NextResponse.json({
     profile: profile
@@ -66,6 +71,6 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ saved: true, bio: parsed.bio, traits: parsed.traits });
   } catch (error) {
     console.error("Profile update failed.", error);
-    return NextResponse.json({ error: "Your profile could not be saved." }, { status: 500 });
+    return NextResponse.json({ error: "Your profile could not be saved because the database is temporarily unavailable." }, { status: 503 });
   }
 }

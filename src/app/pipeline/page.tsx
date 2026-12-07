@@ -7,6 +7,7 @@ import { AuthControl } from "@/components/AuthControl";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { PipelineBoard } from "@/app/pipeline/PipelineBoard";
+import { DatabaseStatusNotice } from "@/components/DatabaseStatusNotice";
 
 export default function PipelinePage() {
   return <PipelineContent />;
@@ -31,7 +32,7 @@ async function PipelineContent() {
     );
   }
 
-  const drafts = await prisma.emailDraft.findMany({
+  const draftResult = await prisma.emailDraft.findMany({
     where: {
       userId: session.user.id,
       status: { in: ["SCHEDULED", "SENT", "REPLIED", "MEETING_BOOKED"] },
@@ -61,7 +62,9 @@ async function PipelineContent() {
       },
     },
     orderBy: [{ updatedAt: "desc" }, { createdAt: "desc" }],
-  });
+    }).then((drafts) => ({ drafts, databaseAvailable: true as const })).catch(() => ({ drafts: null, databaseAvailable: false as const }));
+  const databaseAvailable = draftResult.databaseAvailable;
+  const drafts = draftResult.drafts ?? [];
 
   const pipelineDrafts = drafts.map((draft) => ({
     id: draft.id,
@@ -94,6 +97,7 @@ async function PipelineContent() {
         <Link href="/review" className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-emerald-900">
           <ArrowLeft size={16} /> Back to review
         </Link>
+        {!databaseAvailable && <DatabaseStatusNotice />}
         <div className="mt-7 flex items-end justify-between gap-5">
           <div>
             <p className="text-sm font-semibold uppercase tracking-[0.16em] text-emerald-800">Your outreach pipeline</p>

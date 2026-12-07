@@ -9,6 +9,7 @@ import { getContactMonogram } from "@/lib/contact-preview";
 type ContactProfileDrawerProps = {
   contact: RankedContact | null;
   isGenerating: boolean;
+  canGenerateDraft: boolean;
   error: string;
   onClose: () => void;
   onGenerateDraft: (contact: RankedContact) => void;
@@ -17,6 +18,7 @@ type ContactProfileDrawerProps = {
 export function ContactProfileDrawer({
   contact,
   isGenerating,
+  canGenerateDraft,
   error,
   onClose,
   onGenerateDraft,
@@ -140,7 +142,7 @@ export function ContactProfileDrawer({
               {contact.location && <ProfileDetail icon={MapPin} label="Location" value={contact.location} />}
               {contact.school && <ProfileDetail icon={School} label="Education" value={contact.school} />}
               {contact.industry && <ProfileDetail icon={BriefcaseBusiness} label="Industry" value={contact.industry} />}
-              <ProfileDetail icon={BriefcaseBusiness} label="Email" value={contact.email} />
+              <ProfileDetail icon={BriefcaseBusiness} label="Email" value={contact.email || "Not included in this local directory profile"} />
             </div>
           </section>
 
@@ -187,14 +189,14 @@ export function ContactProfileDrawer({
         <footer className="contact-profile-footer">
           <button
             className="contact-profile-generate"
-            disabled={isGenerating}
+            disabled={isGenerating || !canGenerateDraft}
             onClick={() => onGenerateDraft(contact)}
             type="button"
           >
             <Sparkles size={16} aria-hidden="true" />
-            {isGenerating ? "Generating draft…" : `Generate Draft for ${contact.name}`}
+            {isGenerating ? "Generating draft…" : canGenerateDraft ? `Generate Draft for ${contact.name}` : "Drafting unavailable for this profile"}
           </button>
-          <p>You’ll be able to review and edit the draft before sending.</p>
+          <p>{canGenerateDraft ? "You’ll be able to review and edit the draft before sending." : "A saved profile and a database-backed contact with an email are required to create a draft."}</p>
         </footer>
       </section>
     </div>,

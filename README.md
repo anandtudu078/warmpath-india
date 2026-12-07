@@ -16,13 +16,13 @@ Google sign-in requests identity scopes only (`openid`, `email`, and `profile`).
 
 ## Email Discovery, Verification, Limitations & Scaling Costs
 
-The **Find & verify email** panel in **Add contact** generates four common formats for a person and company domain: `first@domain`, `first.last@domain`, `f.last@domain`, and `firstlast@domain`. It ranks those candidates using these public signals:
+The `/api/contacts/discover` endpoint can generate four common formats for a person and company domain: `first@domain`, `first.last@domain`, `f.last@domain`, and `firstlast@domain`. It ranks those candidates using these public signals. This endpoint is not triggered by page rendering, search/filter changes, profile inspection, or draft preview; the current Contacts UI asks users to enter an email they already have or have independently verified.
 
 1. A DNS MX lookup confirms whether the domain advertises mail servers and labels familiar Google Workspace, Microsoft 365, and Zoho MX hosts; unrecognized valid MX hosts are labeled Custom SMTP.
 2. If the domain has a public IPv4 address, the service may fetch `https://domain/` and `https://domain/contact` to see whether the exact candidate is published. Requests use HTTPS, pin to a resolved public IPv4 address (private/reserved addresses are refused), do not follow redirects, send no cookies, allow only text content, cap the response at 128 KiB, and abort after 2.5 seconds.
 3. Each candidate gets a Gravatar lookup using its MD5 hash and `?d=404`, with a 2-second timeout. An avatar is only a weak profile signal, not proof the mailbox is active.
 
-The 0–100 confidence score combines the candidate-format prior with MX, exact public-page, and Gravatar signals. It is a ranking aid—not a deliverability guarantee, mailbox check, identity proof, or consent to contact. WarmPath does not send SMTP `VRFY`/`RCPT TO` probes, and discovery results are only persisted as a contact after the user chooses **Use this email**.
+The 0–100 confidence score combines the candidate-format prior with MX, exact public-page, and Gravatar signals. It is a ranking aid—not a deliverability guarantee, mailbox check, identity proof, or consent to contact. WarmPath does not send SMTP `VRFY`/`RCPT TO` probes; this endpoint returns candidates only and does not persist or send them.
 
 **Catch-all and serverless limitation:** a catch-all domain accepts mail for both real and nonexistent recipients, so MX and public-page checks cannot distinguish them. Reliable catch-all detection usually needs controlled SMTP dialogue or a provider’s verification API. Serverless platforms commonly block outbound SMTP port 25, and this feature intentionally does not probe recipient mailboxes or attempt to bypass those restrictions. For large-scale verified lists, use a compliant provider API with permission, consent, rate-limit, retention, and opt-out controls; none is bundled here.
 
@@ -39,7 +39,7 @@ These are modeled marginal function charges, **not a guaranteed invoice**: Verce
 
 ## Resume-driven public contact discovery
 
-The **Auto-Discover Live Contacts** action on `/contacts` uses the signed-in user's saved skills, industries, city, and target roles to ask Gemini for up to six relevant companies, a publicly known leader name and role for each, and two GitHub search keywords. Focus-aware GitHub searches use broad `OR` groups (for example, founder, CTO, and engineering terms) with the selected location qualifier. If `GITHUB_TOKEN` is configured, requests use it to raise GitHub API limits; 403/429 responses are treated as partial results rather than failing discovery. GitHub public profile email and matching public `PushEvent` commit-author emails are considered, excluding `@users.noreply.github.com`.
+The `/api/contacts/auto-discover` endpoint uses the signed-in user's saved skills, industries, city, and target roles to ask Gemini for up to six relevant companies, a publicly known leader name and role for each, and two GitHub search keywords. It is not invoked during page loads or ordinary Contacts interactions. Focus-aware GitHub searches use broad `OR` groups (for example, founder, CTO, and engineering terms) with the selected location qualifier. If `GITHUB_TOKEN` is configured, requests use it to raise GitHub API limits; 403/429 responses are treated as partial results rather than failing discovery. GitHub public profile email and matching public `PushEvent` commit-author emails are considered, excluding `@users.noreply.github.com`.
 
 For company domains with valid MX records, the route checks the public home, about, team, contact, and careers pages for non-generic leader emails first. If no suitable leader email is published, it generates common address patterns from the planner's public leader name, checks their Gravatar MD5 signals when available, and saves the best-ranked candidate as `MX Pattern (Verified Domain)`. That label verifies only that the domain advertises MX servers—the individual mailbox and association are inferred, not verified. These contacts are marked **Pattern guess · verify first** and should be manually checked before outreach. Directly published company addresses and GitHub addresses retain `Website` and `GitHub` provenance. The scraper rejects generic inboxes such as `support@` and `noreply@`.
 
@@ -55,6 +55,10 @@ The GitHub public user-search API returns up to eight results per keyword; each 
 - **Data:** Prisma 7 with PostgreSQL (including Supabase-hosted PostgreSQL); user profiles, contacts, drafts, and meeting notes are stored relationally. OAuth and optional SMTP secrets are encrypted before persistence.
 - **AI:** `@google/genai` extracts profile traits and writes contextual outreach using `GEMINI_API_KEY` and optional `GEMINI_MODEL`.
 - **Delivery and calendar:** Nodemailer sends via Gmail SMTP when configured. Calendar invitations are exported using a Google Calendar compose URL or an `.ics` file, without calendar OAuth access.
+
+## Availability and offline behavior
+
+The public homepage uses curated, email-free company/founder previews during production prerender and a cached database directory at runtime. If PostgreSQL is unreachable, the homepage and Contacts use the same local curated preview set; authenticated workflow pages show a temporary-unavailable notice and render their shell instead of failing the request. Contact search, filters, match ranking, and profile inspection are local operations and do not call MX, Gravatar, company sites, or third-party APIs. Save/import/draft actions are disabled when the Contacts page detects a database outage; contact import, profile reads/updates, and draft creation return controlled service-unavailable responses when their database calls fail. Configure PostgreSQL and apply migrations to enable persistent workflow actions.
 
 ## Tech stack
 

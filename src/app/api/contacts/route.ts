@@ -102,7 +102,7 @@ export async function POST(request: Request) {
       });
     } catch (error) {
       console.error("CSV contact import failed.", error);
-      return NextResponse.json({ error: "The CSV contacts could not be saved." }, { status: 500 });
+      return NextResponse.json({ error: "The CSV contacts could not be saved because the database is temporarily unavailable." }, { status: 503 });
     }
   }
 
@@ -133,6 +133,6 @@ export async function POST(request: Request) {
     }
 
     console.error("Contact creation failed.", error);
-    return NextResponse.json({ error: "The contact could not be saved." }, { status: 500 });
+    return NextResponse.json({ error: "The contact could not be saved because the database is temporarily unavailable." }, { status: 503 });
   }
 }

@@ -57,7 +57,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Select between 1 and 20 contacts at a time." }, { status: 400 });
   }
 
-  const [profile, contacts] = await Promise.all([
+  const queryResult = await Promise.all([
     prisma.userProfile.findUnique({
       where: { userId },
       select: { extractedTraits: true },
@@ -81,7 +81,14 @@ export async function POST(request: Request) {
         industry: true,
       },
     }),
-  ]);
+  ]).then(([profile, contacts]) => ({ profile, contacts, unavailable: false as const }))
+    .catch(() => ({ profile: null, contacts: [], unavailable: true as const }));
+
+  if (queryResult.unavailable) {
+    return NextResponse.json({ error: "Contacts and profile data are temporarily unavailable. Please try again shortly." }, { status: 503 });
+  }
+
+  const { profile, contacts } = queryResult;
 
   if (!profile || contacts.length !== selectedIds.length) {
     return NextResponse.json({ error: "One or more selected contacts are unavailable." }, { status: 404 });
@@ -89,23 +96,28 @@ export async function POST(request: Request) {
 
   const traits = parseProfileTraits(profile.extractedTraits);
   const rankedById = new Map(rankContacts(contacts, traits).map((contact) => [contact.id, contact]));
-  const createdDrafts = await prisma.$transaction(contacts.map((contact) => {
-    const sharedConnections = rankedById.get(contact.id)?.badges ?? [];
-    return prisma.emailDraft.create({
-      data: {
-        userId,
-        contactId: contact.id,
-        recipientEmail: contact.email,
-        subject: "",
-        body: "",
-        matchReason: sharedConnections.length > 0
-          ? `Shared signals: ${sharedConnections.slice(0, 4).join("; ")}.`
-          : "No direct overlap was confirmed; this is a neutral introduction draft.",
-        status: "GENERATING",
-      },
-      select: { id: true },
-    });
-  }));
+  let createdDrafts;
+  try {
+    createdDrafts = await prisma.$transaction(contacts.map((contact) => {
+      const sharedConnections = rankedById.get(contact.id)?.badges ?? [];
+      return prisma.emailDraft.create({
+        data: {
+          userId,
+          contactId: contact.id,
+          recipientEmail: contact.email,
+          subject: "",
+          body: "",
+          matchReason: sharedConnections.length > 0
+            ? `Shared signals: ${sharedConnections.slice(0, 4).join("; ")}.`
+            : "No direct overlap was confirmed; this is a neutral introduction draft.",
+          status: "GENERATING",
+        },
+        select: { id: true },
+      });
+    }));
+  } catch {
+    return NextResponse.json({ error: "Draft storage is temporarily unavailable. Please try again shortly." }, { status: 503 });
+  }
   const draftsByContactId = new Map(contacts.map((contact, index) => [contact.id, createdDrafts[index]]));
 
   try {
@@ -165,9 +177,13 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ draftIds: createdDrafts.map(({ id }) => id) }, { status: 201 });
   } catch (error) {
-    await prisma.emailDraft.deleteMany({
-      where: { id: { in: createdDrafts.map(({ id }) => id) }, userId },
-    });
+    try {
+      await prisma.emailDraft.deleteMany({
+        where: { id: { in: createdDrafts.map(({ id }) => id) }, userId },
+      });
+    } catch {
+      console.error("Could not clean up incomplete generated drafts.");
+    }
     console.error("Draft generation failed.", error);
     return NextResponse.json({ error: "Draft generation failed. Please try again." }, { status: 502 });
   }

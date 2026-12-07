@@ -1559,3 +1559,7 @@ html[data-theme="dark"] .directory-request-feedback.is-error { color: #f0a29b; }
   .directory-request-fields { grid-template-columns: 1fr; }
   .directory-request-section { padding: .9rem; }
 }
+
+.database-status-notice { margin: 1rem 0; padding: .85rem 1rem; border: 1px solid #e8d5a5; border-radius: 1rem; background: #fff9e9; color: #684f1d; font-size: .82rem; line-height: 1.55; }
+.contact-discovery-panel { padding: .85rem 1rem; border: 1px solid var(--border); border-radius: 1rem; background: var(--surface-muted); color: var(--muted); }
+html[data-theme="dark"] .database-status-notice { border-color: #514831; background: #29251c; color: #e4d4a9; }

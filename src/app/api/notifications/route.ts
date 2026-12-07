@@ -10,17 +10,22 @@ export async function GET() {
     return NextResponse.json({ error: "Sign in to view notifications." }, { status: 401 });
   }
 
-  const notifications = await prisma.emailDraft.findMany({
-    where: { userId: session.user.id, status: { in: ["REPLIED", "MEETING_BOOKED"] } },
-    select: {
-      id: true,
-      status: true,
-      updatedAt: true,
-      contact: { select: { name: true, role: true, company: true } },
-    },
-    orderBy: [{ updatedAt: "desc" }, { createdAt: "desc" }],
-    take: 20,
-  });
+  let notifications;
+  try {
+    notifications = await prisma.emailDraft.findMany({
+      where: { userId: session.user.id, status: { in: ["REPLIED", "MEETING_BOOKED"] } },
+      select: {
+        id: true,
+        status: true,
+        updatedAt: true,
+        contact: { select: { name: true, role: true, company: true } },
+      },
+      orderBy: [{ updatedAt: "desc" }, { createdAt: "desc" }],
+      take: 20,
+    });
+  } catch {
+    return NextResponse.json({ userId: session.user.id, notifications: [], unavailable: true });
+  }
 
   return NextResponse.json({
     userId: session.user.id,

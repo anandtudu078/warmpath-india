@@ -15,7 +15,7 @@ const demoContacts: ContactPreviewSource[] = [
 test("masks public preview addresses and creates circular-avatar monograms", () => {
   assert.equal(maskContactEmail("alex.recruiter@company.com"), "a***@company.com");
   assert.equal(maskContactEmail("2someone@gmail.com"), "Email locked");
-  assert.equal(maskContactEmail("not-an-email"), "***");
+  assert.equal(maskContactEmail("not-an-email"), "Email locked");
   assert.equal(getContactMonogram("Mina De Souza"), "MD");
   assert.equal(formatContactDisplayText("MAYA SHAH · CTO @ RAZORPAY"), "Maya Shah · CTO @ Razorpay");
 });
