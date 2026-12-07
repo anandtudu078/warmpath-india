@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createGoogleCalendarUrl, createIcsCalendarEvent } from "../src/lib/calendar-links";
+import { deduplicatePipelineDrafts } from "../src/lib/pipeline";
 
 const event = {
   id: "draft-123",
@@ -37,4 +38,15 @@ test("creates a valid ICS event and escapes text fields", () => {
 test("rejects invalid event dates or durations", () => {
   assert.throws(() => createGoogleCalendarUrl({ ...event, startAt: "not-a-date" }), RangeError);
   assert.throws(() => createIcsCalendarEvent({ ...event, durationMinutes: 0 }), RangeError);
+});
+
+test("pipeline cards deduplicate by contact ID or normalized email and retain the newest draft", () => {
+  const drafts = [
+    { id: "latest", status: "REPLIED", contact: { id: "contact-1", email: "Aditi@Example.com " } },
+    { id: "same-email", status: "SENT", contact: { id: "contact-2", email: "aditi@example.com" } },
+    { id: "same-id", status: "SCHEDULED", contact: { id: "contact-1", email: "other@example.com" } },
+    { id: "other", status: "SENT", contact: { id: "contact-3", email: "other@example.com" } },
+  ];
+
+  assert.deepEqual(deduplicatePipelineDrafts(drafts).map(({ id }) => id), ["latest"]);
 });

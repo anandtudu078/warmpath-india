@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarDays, Check, Clock3, Download, MessageCircle, Save, X } from "lucide-react";
 import { createGoogleCalendarUrl, createIcsCalendarEvent } from "@/lib/calendar-links";
+import { deduplicatePipelineDrafts } from "@/lib/pipeline";
 
 type PipelineStatus = "SCHEDULED" | "SENT" | "REPLIED" | "MEETING_BOOKED";
 type PipelineDraft = {
@@ -50,7 +51,12 @@ function formatDate(value: string | null, mounted: boolean) {
   }).format(new Date(value));
 }
 
-function PipelineCard({ draft }: { draft: PipelineDraft }) {
+function PipelineCard({ draft, detailsOpen, onOpenDetails, onCloseDetails }: {
+  draft: PipelineDraft;
+  detailsOpen: boolean;
+  onOpenDetails: (draftId: string) => void;
+  onCloseDetails: () => void;
+}) {
   const router = useRouter();
   const mounted = useSyncExternalStore(subscribeToMount, getMountedSnapshot, getServerMountedSnapshot);
   const [title, setTitle] = useState(draft.meetingNote?.title ?? "");
@@ -59,7 +65,6 @@ function PipelineCard({ draft }: { draft: PipelineDraft }) {
   const [isSaving, setIsSaving] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
   const [pendingStatus, setPendingStatus] = useState<PipelineStatus | null>(null);
-  const [detailsOpen, setDetailsOpen] = useState(false);
   const [message, setMessage] = useState("");
 
   const calendarEvent = () => {
@@ -155,7 +160,7 @@ function PipelineCard({ draft }: { draft: PipelineDraft }) {
   return (
     <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
       <div className="flex items-start justify-between gap-3">
-        <button type="button" onClick={() => setDetailsOpen(true)} className="min-w-0 text-left">
+        <button type="button" onClick={() => onOpenDetails(draft.id)} className="min-w-0 text-left">
           <span className="block truncate text-lg font-semibold text-slate-950 transition hover:text-emerald-900">{draft.contact.name}</span>
           <span className="mt-1 block text-sm text-slate-600">{draft.contact.role} · {draft.contact.company}</span>
           <span className="mt-1 block truncate text-xs text-slate-500">{draft.contact.email} · {draft.contact.location}</span>
@@ -180,20 +185,20 @@ function PipelineCard({ draft }: { draft: PipelineDraft }) {
 
       <div className="mt-3 flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
         <p className="line-clamp-2 text-xs leading-5 text-slate-500">{draft.matchReason}</p>
-        <button type="button" onClick={() => setDetailsOpen(true)} className="shrink-0 rounded-full bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-emerald-50 hover:text-emerald-900">Details & notes</button>
+        <button type="button" onClick={() => onOpenDetails(draft.id)} className="shrink-0 rounded-full bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-emerald-50 hover:text-emerald-900">Details & notes</button>
       </div>
       {message && <p role="status" aria-live="polite" className="mt-3 text-xs text-slate-600">{message}</p>}
 
       {detailsOpen && (
-        <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-slate-950/45 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setDetailsOpen(false); }}>
-          <section role="dialog" aria-modal="true" aria-labelledby={`pipeline-details-${draft.id}`} className="my-6 w-full max-w-xl rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl sm:p-8">
+        <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-slate-950/45 p-4" role="presentation" onMouseDown={(event) => { event.stopPropagation(); if (event.target === event.currentTarget) onCloseDetails(); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby={`pipeline-details-${draft.id}`} onMouseDown={(event) => event.stopPropagation()} onClick={(event) => event.stopPropagation()} className="my-6 w-full max-w-xl rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl sm:p-8">
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
                 <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-800">Relationship notes</p>
                 <h3 id={`pipeline-details-${draft.id}`} className="mt-2 text-xl font-semibold text-slate-950">{draft.contact.name}</h3>
                 <p className="mt-1 text-sm text-slate-500">{draft.contact.role} · {draft.contact.company}</p>
               </div>
-              <button type="button" onClick={() => setDetailsOpen(false)} aria-label="Close contact details" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-slate-500 transition hover:bg-slate-100"><X size={18} /></button>
+              <button type="button" onClick={onCloseDetails} aria-label="Close contact details" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-slate-500 transition hover:bg-slate-100"><X size={18} /></button>
             </div>
             <div className="mt-5 rounded-xl bg-slate-50 p-4">
               <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Shared context · {draft.subject}</p>
@@ -234,11 +239,29 @@ function PipelineCard({ draft }: { draft: PipelineDraft }) {
 }
 
 export function PipelineBoard({ drafts }: { drafts: PipelineDraft[] }) {
+  const uniqueDrafts = useMemo(() => deduplicatePipelineDrafts(drafts), [drafts]);
+  const [activeDraftId, setActiveDraftId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!activeDraftId) return;
+
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        setActiveDraftId(null);
+      }
+    };
+
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [activeDraftId]);
+
   return (
     <div className="mt-9">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stages.map((stage) => {
-          const count = drafts.filter((draft) => draft.status === stage.status).length;
+          const count = uniqueDrafts.filter((draft) => draft.status === stage.status).length;
           return (
             <div key={stage.status} className="rounded-2xl border border-slate-200 bg-white px-4 py-4 sm:px-5">
               <p className="tabular-nums text-2xl font-semibold text-slate-950">{count}</p>
@@ -250,7 +273,7 @@ export function PipelineBoard({ drafts }: { drafts: PipelineDraft[] }) {
 
       <div className="mt-9 space-y-10">
         {stages.map((stage) => {
-          const stageDrafts = drafts.filter((draft) => draft.status === stage.status);
+          const stageDrafts = uniqueDrafts.filter((draft) => draft.status === stage.status);
           return (
             <section key={stage.status} aria-labelledby={`pipeline-${stage.status}`}>
               <div className="mb-4 flex items-end justify-between gap-4">
@@ -262,7 +285,15 @@ export function PipelineBoard({ drafts }: { drafts: PipelineDraft[] }) {
               </div>
               {stageDrafts.length ? (
                 <div className="grid gap-4 xl:grid-cols-2">
-                  {stageDrafts.map((draft) => <PipelineCard key={draft.id} draft={draft} />)}
+                  {stageDrafts.map((draft) => (
+                    <PipelineCard
+                      key={draft.id}
+                      draft={draft}
+                      detailsOpen={activeDraftId === draft.id}
+                      onOpenDetails={setActiveDraftId}
+                      onCloseDetails={() => setActiveDraftId(null)}
+                    />
+                  ))}
                 </div>
               ) : (
                 <div className="rounded-2xl border border-dashed border-slate-300 bg-white/60 px-5 py-7 text-sm text-slate-500">No outreach in this stage yet.</div>
