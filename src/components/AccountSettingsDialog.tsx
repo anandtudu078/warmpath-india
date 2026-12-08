@@ -27,6 +27,8 @@ type SecurityStatus = {
 
 type PastChat = { id: string; name: string; email: string; createdAt: string };
 
+type Suppression = { id: string; email: string; reason: string; createdAt: string };
+
 const emptyAccount: AccountSettings = {
   name: "",
   email: "",
@@ -98,6 +100,8 @@ export function AccountSettingsDialog({
   const [security, setSecurity] = useState<SecurityStatus | null>(null);
   const [pastChats, setPastChats] = useState<PastChat[]>([]);
   const [pastChatsLoaded, setPastChatsLoaded] = useState(false);
+  const [suppressions, setSuppressions] = useState<Suppression[]>([]);
+  const [showSuppressions, setShowSuppressions] = useState(false);
   const [pastChatName, setPastChatName] = useState("");
   const [pastChatEmail, setPastChatEmail] = useState("");
   const [confirmation, setConfirmation] = useState("");
@@ -321,6 +325,21 @@ export function AccountSettingsDialog({
     }
   }
 
+  async function loadSuppressions() {
+    const shouldOpen = !showSuppressions;
+    setShowSuppressions(shouldOpen);
+    if (!shouldOpen) return;
+    setError("");
+    try {
+      const response = await fetch("/api/settings/suppressions", { cache: "no-store", signal: AbortSignal.timeout(5_000) });
+      const result = await response.json() as { suppressions?: Suppression[]; error?: string };
+      if (!response.ok) throw new Error(result.error ?? "Unsubscribed addresses could not be loaded.");
+      setSuppressions(result.suppressions ?? []);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unsubscribed addresses could not be loaded.");
+    }
+  }
+
   async function removePastChat(id: string) {
     setBusy(`remove-${id}`);
     try {
@@ -530,6 +549,15 @@ export function AccountSettingsDialog({
                   {pastChats.map((chat) => <li key={chat.id} className="flex items-center justify-between gap-3 py-2 text-sm"><span className="min-w-0"><strong className="block truncate">{chat.name}</strong><span className="block truncate text-xs text-[var(--muted)]">{chat.email}</span></span><button type="button" className="rounded-full p-2 text-[var(--muted)] hover:bg-rose-50 hover:text-rose-700" aria-label={`Remove ${chat.name} from past chats`} disabled={busy === `remove-${chat.id}`} onClick={() => void removePastChat(chat.id)}><X size={16} /></button></li>)}
                 </ul> : <p className="mt-3 text-sm text-[var(--muted)]">No past chats recorded yet.</p>}
               </div>}
+            </div>
+            <div className="mt-4 border-t border-[var(--border)] pt-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div><p className="text-sm font-semibold">Unsubscribed addresses</p><p className="text-xs leading-5 text-[var(--muted)]">People who opted out are blocked from live sending automatically.</p></div>
+                <button type="button" className={secondaryButton} onClick={() => void loadSuppressions()}>{showSuppressions ? "Hide list" : "View opt-outs"}</button>
+              </div>
+              {showSuppressions && (suppressions.length > 0 ? <ul className="mt-3 divide-y divide-[var(--border)]">
+                {suppressions.map((entry) => <li key={entry.id} className="flex items-center justify-between gap-3 py-2 text-sm"><span className="min-w-0"><strong className="block truncate">{entry.email}</strong><span className="block truncate text-xs text-[var(--muted)]">{entry.reason === "unsubscribed" ? "Unsubscribed" : entry.reason} · {new Date(entry.createdAt).toLocaleDateString()}</span></span></li>)}
+              </ul> : <p className="mt-3 text-sm text-[var(--muted)]">No one has unsubscribed from your outreach.</p>)}
             </div>
           </section>
 

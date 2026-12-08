@@ -6,6 +6,8 @@ import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { isFollowUpParentDispatchable } from "@/lib/follow-up-sequence";
 import { isAllowedDispatchRecipient } from "@/lib/outreach-mode";
+import { checkLiveSendCapacity, startOfUtcDay } from "@/lib/send-limits";
+import { appendUnsubscribeFooter, isSuppressed } from "@/lib/suppression";
 import { decryptToken, encryptToken } from "@/lib/token-encryption";
 import { DraftDispatchError, normalizeProviderDispatchError } from "@/lib/draft-dispatch-error";
 
@@ -71,7 +73,7 @@ function buildRawMessage(from: string, to: string, subject: string, body: string
   return Buffer.from(message).toString("base64url");
 }
 
-async function gmailClient(userId: string) {
+export async function gmailClient(userId: string) {
   const user = await prisma.user.findUnique({
     where: { id: userId },
     select: {
@@ -214,6 +216,50 @@ export async function dispatchDraft({ draftId, userId, edits, dueOnly = false }:
     throw new DraftDispatchError("The recipient must be your signed-in test address or this contact's MX-verified email.", 403);
   }
 
+  const isTestRecipient = recipientEmail.trim().toLowerCase() === draft.user.email.trim().toLowerCase();
+
+  if (await isSuppressed(draft.userId, recipientEmail)) {
+    await prisma.emailDraft.updateMany({
+      where: { id: draft.id, status: "SENDING" },
+      data: { status: draftBeforeClaim.status },
+    });
+    throw new DraftDispatchError("This recipient has unsubscribed from your outreach. Remove them from your list instead.", 409);
+  }
+
+  if (!isTestRecipient) {
+    const now = new Date();
+    const [sentToday, lastSent] = await Promise.all([
+      prisma.emailDraft.count({
+        where: {
+          userId: draft.userId,
+          status: { in: ["SENT", "REPLIED", "MEETING_BOOKED"] },
+          sentAt: { gte: startOfUtcDay(now) },
+        },
+      }),
+      prisma.emailDraft.findFirst({
+        where: {
+          userId: draft.userId,
+          status: { in: ["SENT", "REPLIED", "MEETING_BOOKED"] },
+          sentAt: { not: null },
+        },
+        orderBy: { sentAt: "desc" },
+        select: { sentAt: true },
+      }),
+    ]);
+    const capacity = checkLiveSendCapacity({ sentToday, lastSentAt: lastSent?.sentAt ?? null, now });
+    if (!capacity.allowed) {
+      await prisma.emailDraft.updateMany({
+        where: { id: draft.id, status: "SENDING" },
+        data: { status: draftBeforeClaim.status },
+      });
+      throw new DraftDispatchError(capacity.reason, 429);
+    }
+  }
+
+  const sendBody = isTestRecipient
+    ? draft.body
+    : appendUnsubscribeFooter({ body: draft.body, userId: draft.userId, email: recipientEmail });
+
   if (draft.attachResume && !draft.user.profile?.resumePdf) {
     await prisma.emailDraft.updateMany({
       where: { id: draft.id, status: "SENDING" },
@@ -244,7 +290,7 @@ export async function dispatchDraft({ draftId, userId, edits, dueOnly = false }:
           from: draft.user.smtpEmail,
           to: recipientEmail,
           subject: draft.subject,
-          text: draft.body,
+          text: sendBody,
           ...(resume ? {
             attachments: [{
               filename: filename || "Resume.pdf",
@@ -262,7 +308,7 @@ export async function dispatchDraft({ draftId, userId, edits, dueOnly = false }:
         gmail.senderEmail,
         recipientEmail,
         draft.subject,
-        draft.body,
+        sendBody,
         resume,
         filename,
       );

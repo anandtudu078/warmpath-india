@@ -57,6 +57,7 @@ export const ModelName = {
   EmailDraft: 'EmailDraft',
   MeetingNote: 'MeetingNote',
   PastChat: 'PastChat',
+  Suppression: 'Suppression',
   DirectoryProfileRequest: 'DirectoryProfileRequest'
 } as const
 
@@ -180,6 +181,17 @@ export const PastChatScalarFieldEnum = {
 } as const
 
 export type PastChatScalarFieldEnum = (typeof PastChatScalarFieldEnum)[keyof typeof PastChatScalarFieldEnum]
+
+
+export const SuppressionScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  email: 'email',
+  reason: 'reason',
+  createdAt: 'createdAt'
+} as const
+
+export type SuppressionScalarFieldEnum = (typeof SuppressionScalarFieldEnum)[keyof typeof SuppressionScalarFieldEnum]
 
 
 export const DirectoryProfileRequestScalarFieldEnum = {

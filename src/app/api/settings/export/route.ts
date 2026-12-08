@@ -11,7 +11,7 @@ export async function GET() {
   if (!session?.user?.id) return NextResponse.json({ error: "Sign in to export your data." }, { status: 401 });
 
   try {
-    const [user, profile, contacts, drafts, meetingNotes] = await Promise.all([
+    const [user, profile, contacts, drafts, meetingNotes, suppressions] = await Promise.all([
       prisma.user.findUnique({ where: { id: session.user.id }, select: { email: true, name: true, outreachEmail: true, settings: true } }),
       prisma.userProfile.findUnique({ where: { userId: session.user.id }, select: { bio: true, resumeFileName: true, resumeText: true, extractedTraits: true, createdAt: true, updatedAt: true } }),
       prisma.contact.findMany({
@@ -28,6 +28,11 @@ export async function GET() {
         where: { userId: session.user.id },
         select: { title: true, notes: true, meetingAt: true, createdAt: true, contact: { select: { name: true, email: true, company: true } } },
         orderBy: { meetingAt: "asc" },
+      }),
+      prisma.suppression.findMany({
+        where: { userId: session.user.id },
+        select: { email: true, reason: true, createdAt: true },
+        orderBy: { createdAt: "asc" },
       }),
     ]);
     if (!user) return NextResponse.json({ error: "This account is no longer available." }, { status: 404 });
@@ -47,6 +52,7 @@ export async function GET() {
       contacts,
       drafts,
       meetingNotes,
+      suppressions,
       note: "Encrypted OAuth tokens, SMTP credentials, and other secrets are excluded from this export.",
     };
     return NextResponse.json(exportData, {

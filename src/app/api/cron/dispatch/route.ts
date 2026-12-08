@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { dispatchDraft } from "@/lib/gmail-dispatch";
 import { DraftDispatchError } from "@/lib/draft-dispatch-error";
 import { prisma } from "@/lib/prisma";
+import { syncRepliesForAllUsers } from "@/lib/reply-sync";
 
 function hasValidSecret(request: Request, secret: string) {
   const supplied = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ??
@@ -22,6 +23,14 @@ export async function POST(request: Request) {
 
   if (!hasValidSecret(request, secret)) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+  }
+
+  // Record replies before dispatching so a follow-up never goes out after a contact answers.
+  let replySync = null;
+  try {
+    replySync = await syncRepliesForAllUsers();
+  } catch (error) {
+    console.error("Scheduled reply sync failed; continuing with dispatch.", error);
   }
 
   const dueDrafts = await prisma.emailDraft.findMany({
@@ -52,5 +61,5 @@ export async function POST(request: Request) {
     }
   }
 
-  return NextResponse.json({ sent, failures });
+  return NextResponse.json({ sent, failures, replySync });
 }
