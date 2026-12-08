@@ -1,7 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
-import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
-import { authOptions } from "@/lib/auth";
+import { getApiSession } from "@/lib/api-session";
 import { rankContacts } from "@/lib/contact-matching";
 import { parseProfileTraits } from "@/lib/profile-traits";
 import { prisma } from "@/lib/prisma";
@@ -30,7 +29,7 @@ function wordCount(value: string) {
 }
 
 export async function POST(request: Request, context: RouteContext) {
-  const session = await getServerSession(authOptions);
+  const session = await getApiSession();
 
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Sign in to refine this draft." }, { status: 401 });

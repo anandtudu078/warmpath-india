@@ -1,10 +1,9 @@
-import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
-import { authOptions } from "@/lib/auth";
+import { getApiSession } from "@/lib/api-session";
 import { listSuppressedEmails } from "@/lib/suppression";
 
 export async function GET() {
-  const session = await getServerSession(authOptions);
+  const session = await getApiSession();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Sign in to view unsubscribed addresses." }, { status: 401 });
   }

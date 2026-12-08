@@ -1,10 +1,12 @@
 "use client";
 
-import { useCallback, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useCallback, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import Link from "next/link";
 import { Code2, ExternalLink, Star } from "lucide-react";
+import { sanitizeGithubUsername } from "@/lib/github-proof";
 import { parseProfileTraits, type ProfileTraits, type ProofArtifact } from "@/lib/profile-traits";
-import { parseLocalProfileSnapshotValue, readLocalProfileSnapshotValue, subscribeToLocalProfileSnapshot, writeLocalProfileSnapshot } from "@/lib/profile-local-storage";
+import { createSampleBuilderProfile, parseLocalProfileSnapshotValue, readLocalProfileSnapshotValue, subscribeToLocalProfileSnapshot, writeLocalProfileSnapshot } from "@/lib/profile-local-storage";
+import { getResumeUploadError } from "@/lib/resume-upload";
 
 export function ResumeProfileForm({
   initialBio,
@@ -29,11 +31,13 @@ export function ResumeProfileForm({
   const [proofArtifacts, setProofArtifacts] = useState(initialProofArtifacts);
   const [resumeFileName, setResumeFileName] = useState<string | null>(initialResumeFileName);
   const [error, setError] = useState("");
+  const [resumeError, setResumeError] = useState("");
   const [persistenceMessage, setPersistenceMessage] = useState("");
   const [githubError, setGithubError] = useState("");
   const [githubMessage, setGithubMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSyncingGithub, setIsSyncingGithub] = useState(false);
+  const resumeInputRef = useRef<HTMLInputElement>(null);
   const subscribeToProfile = useCallback((callback: () => void) => subscribeToLocalProfileSnapshot(profileStorageKey, callback), [profileStorageKey]);
   const getProfileSnapshot = useCallback(() => readLocalProfileSnapshotValue(profileStorageKey), [profileStorageKey]);
   const localSnapshotValue = useSyncExternalStore(subscribeToProfile, getProfileSnapshot, () => null);
@@ -52,13 +56,18 @@ export function ResumeProfileForm({
   async function syncGithub() {
     setGithubError("");
     setGithubMessage("");
+    const username = sanitizeGithubUsername(activeGithubUsername);
+    if (!username) {
+      setGithubError("Enter a GitHub username or a single-profile github.com URL.");
+      return;
+    }
     setIsSyncingGithub(true);
 
     try {
       const response = await fetch("/api/profile/github", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: activeGithubUsername, profileTraits: activeTraits }),
+        body: JSON.stringify({ username, profileTraits: activeTraits }),
       });
       const result = await response.json() as {
         error?: string;
@@ -102,7 +111,16 @@ export function ResumeProfileForm({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const selectedResume = new FormData(event.currentTarget).get("resume");
+    const uploadError = selectedResume instanceof File
+      ? getResumeUploadError(selectedResume.name, selectedResume.size)
+      : "Choose a PDF resume to continue.";
+    if (uploadError) {
+      setResumeError(uploadError);
+      return;
+    }
     setError("");
+    setResumeError("");
     setPersistenceMessage("");
     setTraits(null);
     setIsSubmitting(true);
@@ -110,6 +128,10 @@ export function ResumeProfileForm({
     try {
       const formData = new FormData(event.currentTarget);
       formData.set("bio", activeBio);
+      formData.set("preservedProofTraits", JSON.stringify({
+        githubUsername: sanitizeGithubUsername(activeGithubUsername),
+        proofArtifacts: activeProofArtifacts,
+      }));
       const response = await fetch("/api/profile/parse", {
         method: "POST",
         body: formData,
@@ -142,6 +164,24 @@ export function ResumeProfileForm({
     }
   }
 
+  function trySampleBuilderProfile() {
+    const sample = createSampleBuilderProfile();
+    setError("");
+    setResumeError("");
+    setGithubError("");
+    setGithubMessage("");
+    setBio(sample.bio);
+    setBioEdited(true);
+    setTraits(sample.traits);
+    setGithubUsername("");
+    setGithubUsernameEdited(false);
+    setProofArtifacts([]);
+    setResumeFileName(null);
+    if (resumeInputRef.current) resumeInputRef.current.value = "";
+    const stored = writeLocalProfileSnapshot(profileStorageKey, sample);
+    setPersistenceMessage(stored ? "Sample signals are ready and saved locally in this browser." : "Sample signals are ready in this tab; browser storage is unavailable.");
+  }
+
   const traitRows: Array<{ label: string; values: string[] }> = activeTraits
     ? [
         { label: "Schools", values: activeTraits.schools },
@@ -158,6 +198,15 @@ export function ResumeProfileForm({
   return (
     <div className="grid gap-8 lg:grid-cols-[1.05fr_0.95fr]">
       <form onSubmit={handleSubmit} className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+        <div className="mb-6 flex flex-col gap-3 rounded-2xl border border-emerald-900/10 bg-emerald-50/60 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-sm font-semibold text-slate-900">Want to explore first?</p>
+            <p className="mt-1 text-xs leading-5 text-slate-600">Try sample signals without uploading a resume or saving anything to the database.</p>
+          </div>
+          <button type="button" onClick={trySampleBuilderProfile} disabled={isSubmitting || isSyncingGithub} className="inline-flex h-10 shrink-0 items-center justify-center rounded-full border border-emerald-900/20 bg-white px-4 text-xs font-semibold text-emerald-950 transition hover:bg-emerald-50 disabled:opacity-60">
+            Try with Sample Builder Profile
+          </button>
+        </div>
         <label htmlFor="resume" className="block text-sm font-semibold text-slate-800">
           Resume PDF
         </label>
@@ -165,14 +214,23 @@ export function ResumeProfileForm({
           We use the text to identify schools, teams, and experiences. Your resume is kept private to your account.
         </p>
         <input
+          ref={resumeInputRef}
           id="resume"
           name="resume"
           type="file"
           accept="application/pdf,.pdf"
           required
+          disabled={isSubmitting}
+          onChange={(event) => {
+            const file = event.currentTarget.files?.[0];
+            const validationError = file ? getResumeUploadError(file.name, file.size) : "";
+            setResumeError(validationError || "");
+            if (validationError) event.currentTarget.value = "";
+          }}
           className="mt-4 block w-full cursor-pointer rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-5 text-sm text-slate-600 file:mr-4 file:rounded-full file:border-0 file:bg-emerald-900 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:border-emerald-700"
         />
         <p className="mt-2 text-xs text-slate-400">PDF only · Up to 10 MB</p>
+        {resumeError && <p role="alert" className="mt-2 rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-800">{resumeError}</p>}
 
         <label htmlFor="bio" className="mt-8 block text-sm font-semibold text-slate-800">
           A little about you <span className="font-normal text-slate-400">(optional)</span>
@@ -207,6 +265,13 @@ export function ResumeProfileForm({
               maxLength={200}
               value={activeGithubUsername}
               onChange={(event) => { setGithubUsername(event.target.value); setGithubUsernameEdited(true); }}
+              onBlur={() => {
+                const normalized = sanitizeGithubUsername(activeGithubUsername);
+                if (normalized) {
+                  setGithubUsername(normalized);
+                  setGithubUsernameEdited(true);
+                }
+              }}
               onKeyDown={(event) => {
                 if (event.key === "Enter") {
                   event.preventDefault();
@@ -219,7 +284,7 @@ export function ResumeProfileForm({
             <button
               type="button"
               onClick={() => void syncGithub()}
-              disabled={isSyncingGithub || !activeGithubUsername.trim()}
+              disabled={isSyncingGithub || isSubmitting || !activeGithubUsername.trim()}
               className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-emerald-900 px-5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-wait disabled:opacity-60"
             >
               <Code2 size={16} aria-hidden="true" />{isSyncingGithub ? "Syncing…" : "Sync Repos"}
@@ -256,7 +321,7 @@ export function ResumeProfileForm({
 
         <button
           type="submit"
-          disabled={isSubmitting}
+          disabled={isSubmitting || isSyncingGithub}
           className="mt-6 inline-flex h-12 items-center justify-center rounded-full bg-emerald-900 px-6 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-wait disabled:opacity-60"
         >
           {isSubmitting ? "Reading your story…" : "Extract my profile"}

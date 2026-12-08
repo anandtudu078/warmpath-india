@@ -1,11 +1,10 @@
-import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
-import { authOptions } from "@/lib/auth";
+import { getApiSession } from "@/lib/api-session";
 import { normalizeSettingsEmail } from "@/lib/user-settings";
 import { prisma } from "@/lib/prisma";
 
 export async function DELETE(request: Request) {
-  const session = await getServerSession(authOptions);
+  const session = await getApiSession();
   if (!session?.user?.id) return NextResponse.json({ error: "Sign in to delete your account." }, { status: 401 });
   let payload: unknown;
   try {

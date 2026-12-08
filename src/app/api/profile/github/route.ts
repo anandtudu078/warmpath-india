@@ -1,7 +1,7 @@
-import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 import type { Prisma } from "@/generated/prisma/client";
-import { authOptions } from "@/lib/auth";
+import { getApiSession } from "@/lib/api-session";
+import { getCachedGithubRepositories } from "@/lib/github-repository-cache";
 import { mergeGithubProofIntoTraits, parseGithubRepositories, sanitizeGithubUsername } from "@/lib/github-proof";
 import { parseProfileTraits } from "@/lib/profile-traits";
 import { prisma } from "@/lib/prisma";
@@ -10,10 +10,16 @@ function isMissingColumnError(error: unknown) {
   return Boolean(error && typeof error === "object" && "code" in error && error.code === "P2022");
 }
 
+class GithubRepositoryRequestError extends Error {
+  constructor(readonly status: number) {
+    super("GitHub repository request failed.");
+  }
+}
+
 export async function POST(request: Request) {
   let session;
   try {
-    session = await getServerSession(authOptions);
+    session = await getApiSession();
   } catch (error) {
     console.error("GitHub profile sync session lookup failed.", error);
     return NextResponse.json({ error: "Sign in to sync GitHub repositories." }, { status: 401 });
@@ -44,40 +50,35 @@ export async function POST(request: Request) {
   };
   if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
 
-  let response: Response;
+  let proofArtifacts;
   try {
-    response = await fetch(`https://api.github.com/users/${encodeURIComponent(username)}/repos?sort=updated&per_page=12`, {
-      headers,
-      signal: AbortSignal.timeout(5_000),
-      cache: "no-store",
+    proofArtifacts = await getCachedGithubRepositories(username, async () => {
+      const response = await fetch(`https://api.github.com/users/${encodeURIComponent(username)}/repos?sort=updated&per_page=12`, {
+        headers,
+        signal: AbortSignal.timeout(5_000),
+        cache: "no-store",
+      });
+      if (!response.ok) throw new GithubRepositoryRequestError(response.status);
+
+      let repositories: unknown;
+      try {
+        repositories = await response.json();
+      } catch {
+        throw new Error("GitHub returned an unreadable repository list.");
+      }
+      if (!Array.isArray(repositories)) throw new Error("GitHub returned an unexpected repository list.");
+      return parseGithubRepositories(repositories);
     });
   } catch (error) {
     console.warn("GitHub profile sync request failed.", error);
+    if (error instanceof GithubRepositoryRequestError && error.status === 404) {
+      return NextResponse.json({ error: "That GitHub profile was not found. Check the username and try again." }, { status: 404 });
+    }
+    if (error instanceof GithubRepositoryRequestError && (error.status === 403 || error.status === 429)) {
+      return NextResponse.json({ error: "GitHub is rate-limiting repository sync right now. Please try again later." }, { status: 429 });
+    }
     return NextResponse.json({ error: "GitHub could not be reached right now. Please try syncing again shortly." }, { status: 503 });
   }
-
-  if (response.status === 404) {
-    return NextResponse.json({ error: "That GitHub profile was not found. Check the username and try again." }, { status: 404 });
-  }
-  if (response.status === 403 || response.status === 429) {
-    return NextResponse.json({ error: "GitHub is rate-limiting repository sync right now. Please try again later." }, { status: 429 });
-  }
-  if (!response.ok) {
-    return NextResponse.json({ error: "GitHub repositories are temporarily unavailable. Please try again later." }, { status: 503 });
-  }
-
-  let repositories: unknown;
-  try {
-    repositories = await response.json();
-  } catch {
-    return NextResponse.json({ error: "GitHub returned an unreadable repository list. Please try again later." }, { status: 503 });
-  }
-
-  if (!Array.isArray(repositories)) {
-    return NextResponse.json({ error: "GitHub returned an unexpected repository list. Please try again later." }, { status: 503 });
-  }
-
-  const proofArtifacts = parseGithubRepositories(repositories);
   let existingTraits: unknown = null;
   let profileReadable = true;
   const clientTraitsProvided = Boolean(record.profileTraits && typeof record.profileTraits === "object" && !Array.isArray(record.profileTraits));

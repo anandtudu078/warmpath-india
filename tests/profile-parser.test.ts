@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { parseResumeLocally, sanitizeResumeText } from "../src/lib/local-resume-parser";
+import { getResumeUploadError, MAX_RESUME_BYTES } from "../src/lib/resume-upload";
 
 test("extracts resume identity and professional traits without an AI service", () => {
   const parsed = parseResumeLocally(`Anand Tudu
@@ -50,4 +51,12 @@ Education: Birsa Institute of Technology, Sindri (BIT Sindri)
 `);
 
   assert.deepEqual(parsed.traits.schools, ["Birsa Institute of Technology, Sindri"]);
+});
+
+test("validates client resume selections as non-empty PDFs no larger than 10 MB", () => {
+  assert.equal(getResumeUploadError("resume.pdf", MAX_RESUME_BYTES), null);
+  assert.equal(getResumeUploadError("RESUME.PDF", 100), null);
+  assert.equal(getResumeUploadError("resume.docx", 100), "Upload a PDF file.");
+  assert.equal(getResumeUploadError("resume.pdf", MAX_RESUME_BYTES + 1), "Your PDF must be 10 MB or smaller.");
+  assert.equal(getResumeUploadError("resume.pdf", 0), "Choose a PDF resume to continue.");
 });

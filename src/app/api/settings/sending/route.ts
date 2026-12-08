@@ -1,12 +1,11 @@
-import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
-import { authOptions } from "@/lib/auth";
+import { getApiSession } from "@/lib/api-session";
 import { normalizeGmailAppPassword } from "@/lib/sending-credentials";
 import { prisma } from "@/lib/prisma";
 import { encryptToken } from "@/lib/token-encryption";
 
 export async function POST(request: Request) {
-  const session = await getServerSession(authOptions);
+  const session = await getApiSession();
 
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Sign in to update sending setup." }, { status: 401 });
@@ -62,7 +61,7 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE() {
-  const session = await getServerSession(authOptions);
+  const session = await getApiSession();
 
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Sign in to update sending setup." }, { status: 401 });

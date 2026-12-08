@@ -1,13 +1,12 @@
-import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
-import { Prisma } from "@/generated/prisma/client";
-import { authOptions } from "@/lib/auth";
+import type { Prisma } from "@/generated/prisma/client";
+import { getApiSession } from "@/lib/api-session";
 import { parseProfileTraits } from "@/lib/profile-traits";
 import { parseUserPreferences } from "@/lib/user-settings";
 import { prisma } from "@/lib/prisma";
 
 export async function GET() {
-  const session = await getServerSession(authOptions);
+  const session = await getApiSession();
   if (!session?.user?.id) return NextResponse.json({ error: "Sign in to export your data." }, { status: 401 });
 
   try {

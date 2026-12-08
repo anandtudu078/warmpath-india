@@ -1,13 +1,12 @@
-import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
-import { authOptions } from "@/lib/auth";
+import { getApiSession } from "@/lib/api-session";
 import { isAllowedOutreachRecipient, isOutreachMode } from "@/lib/outreach-mode";
 import { prisma } from "@/lib/prisma";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
 export async function POST(request: Request, context: RouteContext) {
-  const session = await getServerSession(authOptions);
+  const session = await getApiSession();
 
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Sign in to update this draft." }, { status: 401 });

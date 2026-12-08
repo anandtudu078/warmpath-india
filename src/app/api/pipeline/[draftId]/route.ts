@@ -1,6 +1,5 @@
-import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
-import { authOptions } from "@/lib/auth";
+import { getApiSession } from "@/lib/api-session";
 import { getSequenceRootDraftId } from "@/lib/follow-up-sequence";
 import { prisma } from "@/lib/prisma";
 
@@ -27,7 +26,13 @@ function parseMeetingNote(value: unknown) {
 }
 
 export async function PATCH(request: Request, context: RouteContext) {
-  const session = await getServerSession(authOptions);
+  let session;
+  try {
+    session = await getApiSession();
+  } catch (error) {
+    console.error("Pipeline update session lookup failed.", error);
+    return NextResponse.json({ error: "Sign in to update this outreach." }, { status: 401 });
+  }
 
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Sign in to update this outreach." }, { status: 401 });
@@ -56,9 +61,8 @@ export async function PATCH(request: Request, context: RouteContext) {
     return NextResponse.json({ error: "Check the status and meeting note details." }, { status: 400 });
   }
 
-  const { draftId } = await context.params;
-
   try {
+    const { draftId } = await context.params;
     const updated = await prisma.$transaction(async (transaction) => {
       const draft = await transaction.emailDraft.findFirst({
         where: { id: draftId, userId },

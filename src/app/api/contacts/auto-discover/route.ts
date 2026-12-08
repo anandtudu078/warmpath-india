@@ -2,9 +2,8 @@ import { createHash } from "node:crypto";
 import { resolve4, resolveMx } from "node:dns/promises";
 import { request as httpsRequest } from "node:https";
 import { GoogleGenAI } from "@google/genai";
-import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
-import { authOptions } from "@/lib/auth";
+import { getApiSession } from "@/lib/api-session";
 import { createMxPatternContacts, extractCompanyContacts, extractGitHubCommitEmails, isPublicGitHubEmail, isPublicProfessionalEmail, normalizeGitHubKeyword, selectMxPatternContact, type AutoDiscoveredContact, type AutoDiscoveryTarget } from "@/lib/auto-discovery";
 import { buildGitHubUserSearchQuery, defaultDiscoveryRegion, isDiscoveryFocus, isDiscoveryRegion, type DiscoveryFocus, type DiscoveryRegion } from "@/lib/contact-region";
 import { isPublicIPv4, sanitizeEmailDomain } from "@/lib/email-discovery";
@@ -398,7 +397,7 @@ function mergeDiscoveredContacts(contacts: AutoDiscoveredContact[]) {
 }
 
 export async function POST(request: Request) {
-  const session = await getServerSession(authOptions);
+  const session = await getApiSession();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Sign in to discover contacts for your profile." }, { status: 401 });
   }

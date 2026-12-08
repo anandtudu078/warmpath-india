@@ -1,9 +1,8 @@
 import { createHash } from "node:crypto";
 import { request as httpsRequest } from "node:https";
 import { resolve4, resolveMx } from "node:dns/promises";
-import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
-import { authOptions } from "@/lib/auth";
+import { getApiSession } from "@/lib/api-session";
 import {
   detectMxProvider,
   generateEmailCandidates,
@@ -146,7 +145,7 @@ async function hasGravatar(email: string) {
 }
 
 export async function POST(request: Request) {
-  const session = await getServerSession(authOptions);
+  const session = await getApiSession();
 
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Sign in to discover email patterns." }, { status: 401 });

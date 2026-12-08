@@ -1,29 +1,18 @@
 "use client";
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarDays, Check, Clock3, Download, MessageCircle, RefreshCw, Save, X } from "lucide-react";
 import { createGoogleCalendarUrl, createIcsCalendarEvent } from "@/lib/calendar-links";
-import { deduplicatePipelineDrafts } from "@/lib/pipeline";
-
-type PipelineStatus = "SCHEDULED" | "SENT" | "REPLIED" | "MEETING_BOOKED";
-type PipelineDraft = {
-  id: string;
-  subject: string;
-  matchReason: string;
-  status: PipelineStatus;
-  scheduledAt: string | null;
-  sentAt: string | null;
-  contact: {
-    id: string;
-    name: string;
-    email: string;
-    role: string;
-    company: string;
-    location: string;
-  };
-  meetingNote: { title: string | null; notes: string; meetingAt: string } | null;
-};
+import { deduplicatePipelineDrafts, type PipelineDraft, type PipelineDraftPatch, type PipelineStatus } from "@/lib/pipeline";
+import {
+  mergePipelineDrafts,
+  parsePipelineSnapshotValue,
+  readPipelineSnapshotValue,
+  subscribeToPipelineSnapshot,
+  updatePipelineSnapshot,
+  writePipelineSnapshot,
+} from "@/lib/pipeline-local-storage";
 
 const stages: { status: PipelineStatus; title: string; description: string }[] = [
   { status: "SCHEDULED", title: "Scheduled", description: "Ready to go out" },
@@ -51,14 +40,14 @@ function formatDate(value: string | null, mounted: boolean) {
   }).format(new Date(value));
 }
 
-function PipelineCard({ draft, detailsOpen, onOpenDetails, onCloseDetails, calendarEnabled }: {
+function PipelineCard({ draft, detailsOpen, onOpenDetails, onCloseDetails, calendarEnabled, onUpdatePipeline }: {
   draft: PipelineDraft;
   detailsOpen: boolean;
   onOpenDetails: (draftId: string) => void;
   onCloseDetails: () => void;
   calendarEnabled: boolean;
+  onUpdatePipeline: (draftId: string, payload: Record<string, unknown>, patch: PipelineDraftPatch) => Promise<{ error?: string; savedLocally?: boolean }>;
 }) {
-  const router = useRouter();
   const mounted = useSyncExternalStore(subscribeToMount, getMountedSnapshot, getServerMountedSnapshot);
   const [title, setTitle] = useState(draft.meetingNote?.title ?? "");
   const [notes, setNotes] = useState(draft.meetingNote?.notes ?? "");
@@ -101,23 +90,24 @@ function PipelineCard({ draft, detailsOpen, onOpenDetails, onCloseDetails, calen
       ? `Moving to ${stages.find((stage) => stage.status === status)?.title ?? "updated stage"}…`
       : "Saving meeting note…");
     try {
-      const response = await fetch(`/api/pipeline/${draft.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(status ? { status } : {
-          meetingNote: {
-            title,
-            notes,
-            meetingAt: event?.startAt,
-          },
-        }),
-      });
-      const result = await response.json() as { error?: string };
-      if (!response.ok) throw new Error(result.error || "The pipeline update could not be saved.");
-      setMessage(status ? `Moved to ${stages.find((stage) => stage.status === status)?.title ?? "updated stage"}.` : "Meeting note saved.");
-      router.refresh();
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "The pipeline update could not be saved.");
+      const patch: PipelineDraftPatch = status ? {
+        status,
+        scheduledAt: status === "SCHEDULED" ? draft.scheduledAt : null,
+        sentAt: status === "SCHEDULED" ? null : draft.sentAt ?? new Date().toISOString(),
+      } : {
+        meetingNote: { title: title.trim() || null, notes, meetingAt: event?.startAt ?? "" },
+      };
+      const result = await onUpdatePipeline(draft.id, status ? { status } : { meetingNote: patch.meetingNote }, patch);
+      if (result.error) {
+        setMessage(result.error);
+      } else {
+        const action = status
+          ? `Moved to ${stages.find((stage) => stage.status === status)?.title ?? "updated stage"}.`
+          : "Meeting note saved.";
+        setMessage(result.savedLocally ? `${action} Saved on this device; it will sync when the database is available.` : action);
+      }
+    } catch {
+      setMessage("The pipeline update could not be saved. Please try again.");
     } finally {
       setIsUpdating(false);
       setPendingStatus(null);
@@ -241,12 +231,96 @@ function PipelineCard({ draft, detailsOpen, onOpenDetails, onCloseDetails, calen
   );
 }
 
-export function PipelineBoard({ drafts, calendarEnabled = true }: { drafts: PipelineDraft[]; calendarEnabled?: boolean }) {
+function toPipelineApiPayload(patch: PipelineDraftPatch) {
+  return {
+    ...(patch.status ? { status: patch.status } : {}),
+    ...(patch.meetingNote !== undefined ? { meetingNote: patch.meetingNote } : {}),
+  };
+}
+
+export function PipelineBoard({ drafts, calendarEnabled = true, databaseAvailable = true, storageKey }: {
+  drafts: PipelineDraft[];
+  calendarEnabled?: boolean;
+  databaseAvailable?: boolean;
+  storageKey: string;
+}) {
   const router = useRouter();
-  const uniqueDrafts = useMemo(() => deduplicatePipelineDrafts(drafts), [drafts]);
+  const subscribeToPipeline = useCallback((callback: () => void) => subscribeToPipelineSnapshot(storageKey, callback), [storageKey]);
+  const getPipelineSnapshot = useCallback(() => readPipelineSnapshotValue(storageKey), [storageKey]);
+  const pipelineSnapshotValue = useSyncExternalStore(subscribeToPipeline, getPipelineSnapshot, () => null);
+  const localSnapshot = useMemo(() => parsePipelineSnapshotValue(pipelineSnapshotValue), [pipelineSnapshotValue]);
+  const uniqueDrafts = useMemo(
+    () => deduplicatePipelineDrafts(mergePipelineDrafts(drafts, localSnapshot, databaseAvailable)),
+    [databaseAvailable, drafts, localSnapshot],
+  );
   const [activeDraftId, setActiveDraftId] = useState<string | null>(null);
   const [isSyncingReplies, setIsSyncingReplies] = useState(false);
   const [replySyncMessage, setReplySyncMessage] = useState("");
+  const didRetryPendingUpdates = useRef(false);
+
+  useEffect(() => {
+    if (!databaseAvailable) return;
+    const currentSnapshot = parsePipelineSnapshotValue(readPipelineSnapshotValue(storageKey));
+    writePipelineSnapshot(storageKey, {
+      drafts,
+      pendingUpdates: currentSnapshot?.pendingUpdates ?? {},
+    });
+  }, [databaseAvailable, drafts, storageKey]);
+
+  useEffect(() => {
+    if (!databaseAvailable || !localSnapshot || didRetryPendingUpdates.current) return;
+    didRetryPendingUpdates.current = true;
+    for (const [draftId, patch] of Object.entries(localSnapshot.pendingUpdates)) {
+      void fetch(`/api/pipeline/${draftId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(toPipelineApiPayload(patch)),
+      }).then((response) => {
+        if (!response.ok) return;
+        const latestSnapshot = parsePipelineSnapshotValue(readPipelineSnapshotValue(storageKey)) ?? localSnapshot;
+        writePipelineSnapshot(storageKey, updatePipelineSnapshot(latestSnapshot, drafts, draftId, patch, false));
+        router.refresh();
+      }).catch(() => undefined);
+    }
+  }, [databaseAvailable, drafts, localSnapshot, router, storageKey]);
+
+  const updatePipeline = useCallback(async (
+    draftId: string,
+    payload: Record<string, unknown>,
+    patch: PipelineDraftPatch,
+  ): Promise<{ error?: string; savedLocally?: boolean }> => {
+    const previousSnapshot = parsePipelineSnapshotValue(readPipelineSnapshotValue(storageKey));
+    const optimisticSnapshot = updatePipelineSnapshot(previousSnapshot, drafts, draftId, patch, true);
+    const localSaved = writePipelineSnapshot(storageKey, optimisticSnapshot);
+    const pendingPatch = optimisticSnapshot.pendingUpdates[draftId] ?? patch;
+
+    try {
+      const response = await fetch(`/api/pipeline/${draftId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...toPipelineApiPayload(pendingPatch), ...payload }),
+      });
+      const result = await response.json().catch(() => null) as { error?: string } | null;
+      if (response.ok) {
+        const latestSnapshot = parsePipelineSnapshotValue(readPipelineSnapshotValue(storageKey)) ?? optimisticSnapshot;
+        writePipelineSnapshot(storageKey, updatePipelineSnapshot(latestSnapshot, drafts, draftId, pendingPatch, false));
+        router.refresh();
+        return {};
+      }
+      if (response.status === 429 || response.status >= 500) {
+        return localSaved
+          ? { savedLocally: true }
+          : { error: result?.error ?? "The database is unavailable and this browser could not save a local copy." };
+      }
+
+      writePipelineSnapshot(storageKey, previousSnapshot ?? { drafts, pendingUpdates: {} });
+      return { error: result?.error ?? "The pipeline update could not be saved." };
+    } catch {
+      return localSaved
+        ? { savedLocally: true }
+        : { error: "The network is unavailable and this browser could not save a local copy." };
+    }
+  }, [drafts, router, storageKey]);
 
   async function checkForReplies() {
     setIsSyncingReplies(true);
@@ -344,6 +418,7 @@ export function PipelineBoard({ drafts, calendarEnabled = true }: { drafts: Pipe
                       onOpenDetails={setActiveDraftId}
                       onCloseDetails={() => setActiveDraftId(null)}
                       calendarEnabled={calendarEnabled}
+                      onUpdatePipeline={updatePipeline}
                     />
                   ))}
                 </div>

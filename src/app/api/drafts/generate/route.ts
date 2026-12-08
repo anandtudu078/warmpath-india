@@ -1,6 +1,5 @@
-import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
-import { authOptions } from "@/lib/auth";
+import { getApiSession } from "@/lib/api-session";
 import { rankContacts } from "@/lib/contact-matching";
 import { emailWordCount, parseEmailTemplateSettings, renderEmailTemplate } from "@/lib/email-template";
 import { parseProfileTraits } from "@/lib/profile-traits";
@@ -8,7 +7,7 @@ import { applyUserPreferencesToTraits, normalizeSettingsEmail, parseUserPreferen
 import { prisma } from "@/lib/prisma";
 
 export async function POST(request: Request) {
-  const session = await getServerSession(authOptions);
+  const session = await getApiSession();
 
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Sign in to generate email drafts." }, { status: 401 });

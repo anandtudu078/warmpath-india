@@ -1,13 +1,12 @@
-import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
-import { authOptions } from "@/lib/auth";
+import { getApiSession } from "@/lib/api-session";
 import { normalizeSettingsEmail } from "@/lib/user-settings";
 import { prisma } from "@/lib/prisma";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function GET() {
-  const session = await getServerSession(authOptions);
+  const session = await getApiSession();
   if (!session?.user?.id) return NextResponse.json({ error: "Sign in to manage past chats." }, { status: 401 });
 
   try {
@@ -23,7 +22,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const session = await getServerSession(authOptions);
+  const session = await getApiSession();
   if (!session?.user?.id) return NextResponse.json({ error: "Sign in to record a past chat." }, { status: 401 });
 
   let payload: unknown;
@@ -61,7 +60,7 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const session = await getServerSession(authOptions);
+  const session = await getApiSession();
   if (!session?.user?.id) return NextResponse.json({ error: "Sign in to remove a past chat." }, { status: 401 });
   let payload: unknown;
   try {

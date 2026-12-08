@@ -135,3 +135,23 @@ export function mergeGithubProofIntoTraits(
     proofArtifacts: proofArtifacts.slice(0, 6),
   };
 }
+
+export function preserveGithubProofSignals(target: unknown, ...sources: unknown[]): ProfileTraits {
+  const preserved = parseProfileTraits(target);
+  let githubUsername = preserved.githubUsername;
+  let proofArtifacts = preserved.proofArtifacts;
+
+  for (const source of sources) {
+    const candidate = parseProfileTraits(source);
+    githubUsername ??= candidate.githubUsername;
+    if (!proofArtifacts?.length && candidate.proofArtifacts?.length) {
+      proofArtifacts = candidate.proofArtifacts;
+    }
+  }
+
+  return {
+    ...preserved,
+    ...(githubUsername ? { githubUsername } : {}),
+    ...(proofArtifacts?.length ? { proofArtifacts } : {}),
+  };
+}

@@ -1,8 +1,8 @@
 import { GoogleGenAI } from "@google/genai";
-import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 import type { Prisma } from "@/generated/prisma/client";
-import { authOptions } from "@/lib/auth";
+import { getApiSession } from "@/lib/api-session";
+import { preserveGithubProofSignals } from "@/lib/github-proof";
 import { parseResumeLocally, sanitizeResumeText } from "@/lib/local-resume-parser";
 import { parseProfileTraits, type ProfileTraits } from "@/lib/profile-traits";
 import { prisma } from "@/lib/prisma";
@@ -90,7 +90,7 @@ async function parseWithGemini(apiKey: string, resumeText: string, bio: string) 
 export async function POST(request: Request) {
   let session;
   try {
-    session = await getServerSession(authOptions);
+    session = await getApiSession();
   } catch (error) {
     console.error("Profile parse session lookup failed.", error);
     return NextResponse.json({ error: "Sign in to save your profile." }, { status: 401 });
@@ -110,6 +110,15 @@ export async function POST(request: Request) {
   const resume = formData.get("resume");
   const bioEntry = formData.get("bio");
   const bio = typeof bioEntry === "string" ? bioEntry.trim().slice(0, 4_000) : "";
+  const preservedProofEntry = formData.get("preservedProofTraits");
+  let submittedProofSignals: unknown = null;
+  if (typeof preservedProofEntry === "string" && preservedProofEntry.length <= 30_000) {
+    try {
+      submittedProofSignals = JSON.parse(preservedProofEntry);
+    } catch {
+      submittedProofSignals = null;
+    }
+  }
 
   if (!(resume instanceof File) || resume.size === 0) {
     return NextResponse.json({ error: "Choose a PDF resume to continue." }, { status: 400 });
@@ -170,12 +179,7 @@ export async function POST(request: Request) {
       if (!isMissingColumnError(error)) throw error;
       console.warn("Profile traits column is missing; retrying profile save without extracted traits.");
     }
-    const parsedExistingTraits = parseProfileTraits(existingTraits);
-    persistedTraits = {
-      ...traits,
-      ...(parsedExistingTraits.githubUsername ? { githubUsername: parsedExistingTraits.githubUsername } : {}),
-      ...(parsedExistingTraits.proofArtifacts ? { proofArtifacts: parsedExistingTraits.proofArtifacts } : {}),
-    } satisfies ProfileTraits;
+    persistedTraits = preserveGithubProofSignals(traits, existingTraits, submittedProofSignals) satisfies ProfileTraits;
     const coreProfileFields = {
       resumeText,
       resumePdf: bytes,

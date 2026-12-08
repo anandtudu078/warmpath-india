@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { getCachedGithubRepositories } from "../src/lib/github-repository-cache";
 import {
   mergeGithubProofIntoTraits,
   parseGithubRepositories,
+  preserveGithubProofSignals,
   sanitizeGithubUsername,
 } from "../src/lib/github-proof";
 
@@ -60,4 +62,53 @@ test("merges repository languages, topics, highlights, and artifacts without los
   assert.ok(merged.highlights.some((item) => item.includes("payments-engine")));
   assert.equal(merged.githubUsername, "octocat");
   assert.deepEqual(merged.proofArtifacts, [artifact]);
+});
+
+test("preserves locally synced GitHub proof when a later resume parse has no database copy", () => {
+  const proofArtifacts = parseGithubRepositories([{
+    name: "warm-intro-demo",
+    html_url: "https://github.com/octocat/warm-intro-demo",
+    language: "TypeScript",
+    topics: ["fintech"],
+    fork: false,
+  }]);
+  const merged = preserveGithubProofSignals({ schools: ["BIT Sindri"] }, null, {
+    githubUsername: "octocat",
+    proofArtifacts,
+  });
+
+  assert.equal(merged.githubUsername, "octocat");
+  assert.deepEqual(merged.proofArtifacts, proofArtifacts);
+  assert.deepEqual(merged.schools, ["BIT Sindri"]);
+});
+
+test("caches successful GitHub repository lookups briefly and shares concurrent requests", async () => {
+  let loads = 0;
+  let release: ((value: []) => void) | undefined;
+  const load = (): Promise<[]> => {
+    loads += 1;
+    return loads === 1 ? new Promise<[]>(resolve => { release = resolve; }) : Promise.resolve([]);
+  };
+  const first = getCachedGithubRepositories("cache-user-one", load, 10_000);
+  const second = getCachedGithubRepositories("CACHE-USER-ONE", load, 10_000);
+  assert.equal(loads, 1);
+  release?.([]);
+  await Promise.all([first, second]);
+  await getCachedGithubRepositories("cache-user-one", load, 10_001);
+  assert.equal(loads, 1);
+  await getCachedGithubRepositories("cache-user-one", load, 101_000);
+  assert.equal(loads, 2);
+});
+
+test("does not cache failed GitHub repository lookups", async () => {
+  let loads = 0;
+  await assert.rejects(getCachedGithubRepositories("cache-user-two", async () => {
+    loads += 1;
+    throw new Error("rate limited");
+  }, 20_000));
+  await getCachedGithubRepositories("cache-user-two", async () => {
+    loads += 1;
+    return [];
+  }, 20_001);
+  assert.equal(loads, 2);
 });

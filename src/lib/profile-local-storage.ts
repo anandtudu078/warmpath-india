@@ -9,6 +9,23 @@ export type LocalProfileSnapshot = {
   savedToDatabase: boolean;
 };
 
+export function createSampleBuilderProfile(): LocalProfileSnapshot {
+  return {
+    bio: "Sample builder profile for trying WarmPath's matching flow. These are demo signals, not saved resume details.",
+    resumeFileName: null,
+    savedToDatabase: false,
+    traits: parseProfileTraits({
+      city: "Bengaluru",
+      schools: ["Birsa Institute of Technology, Sindri"],
+      skills: ["TypeScript", "Next.js", "React"],
+      industries: ["Fintech", "Developer Tools"],
+      interests: ["Building useful products", "Early-stage startups"],
+      targetRoles: ["Software Engineer", "Founder"],
+      highlights: ["Sample project: a small payments dashboard built with Next.js"],
+    }),
+  };
+}
+
 export function profileStorageKey(userId: string) {
   return `${PROFILE_STORAGE_PREFIX}${userId}`;
 }

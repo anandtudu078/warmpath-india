@@ -1,7 +1,6 @@
-import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
-import { Prisma } from "@/generated/prisma/client";
-import { authOptions } from "@/lib/auth";
+import type { Prisma } from "@/generated/prisma/client";
+import { getApiSession } from "@/lib/api-session";
 import { normalizeSettingsEmail, parseUserPreferences } from "@/lib/user-settings";
 import { updateDefaultDraftSignature } from "@/lib/draft-signature";
 import { prisma } from "@/lib/prisma";
@@ -11,7 +10,7 @@ function validEmail(value: string) {
 }
 
 export async function GET() {
-  const session = await getServerSession(authOptions);
+  const session = await getApiSession();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Sign in to view account settings." }, { status: 401 });
   }
@@ -55,7 +54,7 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
-  const session = await getServerSession(authOptions);
+  const session = await getApiSession();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Sign in to update account settings." }, { status: 401 });
   }

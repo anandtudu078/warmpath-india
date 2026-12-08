@@ -1,13 +1,18 @@
-import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 import type { Prisma } from "@/generated/prisma/client";
-import { authOptions } from "@/lib/auth";
+import { getApiSession } from "@/lib/api-session";
 import { parseEditableProfile } from "@/lib/profile-editor";
 import { parseProfileTraits } from "@/lib/profile-traits";
 import { prisma } from "@/lib/prisma";
 
 export async function GET() {
-  const session = await getServerSession(authOptions);
+  let session;
+  try {
+    session = await getApiSession();
+  } catch (error) {
+    console.error("Profile read session lookup failed.", error);
+    return NextResponse.json({ error: "Sign in to view your profile." }, { status: 401 });
+  }
 
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Sign in to view your profile." }, { status: 401 });
@@ -36,7 +41,13 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
-  const session = await getServerSession(authOptions);
+  let session;
+  try {
+    session = await getApiSession();
+  } catch (error) {
+    console.error("Profile update session lookup failed.", error);
+    return NextResponse.json({ error: "Sign in to update your profile." }, { status: 401 });
+  }
 
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Sign in to update your profile." }, { status: 401 });

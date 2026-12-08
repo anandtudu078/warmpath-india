@@ -1,6 +1,5 @@
-import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
-import { authOptions } from "@/lib/auth";
+import { getApiSession } from "@/lib/api-session";
 import { dispatchDraft } from "@/lib/gmail-dispatch";
 import { DraftDispatchError } from "@/lib/draft-dispatch-error";
 import { isAllowedOutreachRecipient, isOutreachMode } from "@/lib/outreach-mode";
@@ -29,7 +28,7 @@ function parseEdits(value: unknown) {
 }
 
 export async function POST(request: Request, context: RouteContext) {
-  const session = await getServerSession(authOptions);
+  const session = await getApiSession();
 
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Sign in to send this draft." }, { status: 401 });

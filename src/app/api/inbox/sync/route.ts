@@ -1,11 +1,10 @@
-import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
-import { authOptions } from "@/lib/auth";
+import { getApiSession } from "@/lib/api-session";
 import { DraftDispatchError } from "@/lib/draft-dispatch-error";
 import { syncRepliesForUser } from "@/lib/reply-sync";
 
 export async function POST() {
-  const session = await getServerSession(authOptions);
+  const session = await getApiSession();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Sign in to check for replies." }, { status: 401 });
   }

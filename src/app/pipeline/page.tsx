@@ -7,6 +7,7 @@ import { AuthControl } from "@/components/AuthControl";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { parseUserPreferences } from "@/lib/user-settings";
+import { pipelineStorageKey } from "@/lib/pipeline-local-storage";
 import { PipelineBoard } from "@/app/pipeline/PipelineBoard";
 import { DatabaseStatusNotice } from "@/components/DatabaseStatusNotice";
 
@@ -111,7 +112,12 @@ async function PipelineContent() {
           </div>
           <span className="hidden h-14 w-14 shrink-0 place-items-center rounded-2xl bg-emerald-100 text-emerald-900 sm:grid"><GitBranch size={26} /></span>
         </div>
-        <PipelineBoard drafts={pipelineDrafts} calendarEnabled={preferences.calendarEnabled} />
+        <PipelineBoard
+          drafts={pipelineDrafts}
+          calendarEnabled={preferences.calendarEnabled}
+          databaseAvailable={databaseAvailable}
+          storageKey={pipelineStorageKey(session.user.id)}
+        />
       </main>
     </div>
   );

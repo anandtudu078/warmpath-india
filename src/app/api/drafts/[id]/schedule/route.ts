@@ -1,7 +1,6 @@
-import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
+import { getApiSession } from "@/lib/api-session";
 import { Prisma } from "@/generated/prisma/client";
-import { authOptions } from "@/lib/auth";
 import { getNextDraftSchedule } from "@/lib/draft-scheduling";
 import { getFollowUpNotBefore } from "@/lib/follow-up-sequence";
 import { isAllowedOutreachRecipient, isOutreachMode } from "@/lib/outreach-mode";
@@ -32,7 +31,7 @@ function parseEdits(value: unknown) {
 }
 
 export async function POST(request: Request, context: RouteContext) {
-  const session = await getServerSession(authOptions);
+  const session = await getApiSession();
 
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Sign in to schedule this draft." }, { status: 401 });

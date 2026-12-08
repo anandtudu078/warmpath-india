@@ -1,6 +1,5 @@
-import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
-import { authOptions } from "@/lib/auth";
+import { getApiSession } from "@/lib/api-session";
 import { followUpSteps } from "@/lib/follow-up-sequence";
 import { emailWordCount, parseEmailTemplateSettings, renderEmailTemplate } from "@/lib/email-template";
 import { isAllowedOutreachRecipient, isOutreachMode } from "@/lib/outreach-mode";
@@ -9,7 +8,7 @@ import { prisma } from "@/lib/prisma";
 type RouteContext = { params: Promise<{ id: string }> };
 
 export async function POST(request: Request, context: RouteContext) {
-  const session = await getServerSession(authOptions);
+  const session = await getApiSession();
 
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Sign in to generate follow-ups." }, { status: 401 });

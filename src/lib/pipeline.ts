@@ -3,6 +3,37 @@ export type PipelineContactIdentity = {
   email: string;
 };
 
+export type PipelineStatus = "SCHEDULED" | "SENT" | "REPLIED" | "MEETING_BOOKED";
+
+export type PipelineMeetingNote = {
+  title: string | null;
+  notes: string;
+  meetingAt: string;
+};
+
+export type PipelineDraft = {
+  id: string;
+  subject: string;
+  matchReason: string;
+  status: PipelineStatus;
+  scheduledAt: string | null;
+  sentAt: string | null;
+  contact: PipelineContactIdentity & {
+    name: string;
+    role: string;
+    company: string;
+    location: string;
+  };
+  meetingNote: PipelineMeetingNote | null;
+};
+
+export type PipelineDraftPatch = {
+  status?: PipelineStatus;
+  scheduledAt?: string | null;
+  sentAt?: string | null;
+  meetingNote?: PipelineMeetingNote | null;
+};
+
 export function deduplicatePipelineDrafts<T extends { contact: PipelineContactIdentity }>(drafts: T[]): T[] {
   const seen = new Set<string>();
 
