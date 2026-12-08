@@ -40,6 +40,7 @@ model User {
   emailDrafts              EmailDraft[]
   meetingNotes             MeetingNote[]
   pastChats                PastChat[]
+  suppressions             Suppression[]
   createdAt                DateTime      @default(now())
   updatedAt                DateTime      @updatedAt
 }
@@ -144,6 +145,18 @@ model PastChat {
   @@unique([userId, email])
   @@index([userId, createdAt])
   @@index([contactId])
+}
+
+model Suppression {
+  id        String   @id @default(cuid())
+  userId    String
+  email     String
+  reason    String   @default("unsubscribed")
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, email])
+  @@index([userId])
 }
 
 model DirectoryProfileRequest {

@@ -72,6 +72,11 @@ export type MeetingNote = Prisma.MeetingNoteModel
  */
 export type PastChat = Prisma.PastChatModel
 /**
+ * Model Suppression
+ * 
+ */
+export type Suppression = Prisma.SuppressionModel
+/**
  * Model DirectoryProfileRequest
  * 
  */

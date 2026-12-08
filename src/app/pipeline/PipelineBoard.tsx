@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarDays, Check, Clock3, Download, MessageCircle, Save, X } from "lucide-react";
+import { CalendarDays, Check, Clock3, Download, MessageCircle, RefreshCw, Save, X } from "lucide-react";
 import { createGoogleCalendarUrl, createIcsCalendarEvent } from "@/lib/calendar-links";
 import { deduplicatePipelineDrafts } from "@/lib/pipeline";
 
@@ -242,8 +242,43 @@ function PipelineCard({ draft, detailsOpen, onOpenDetails, onCloseDetails, calen
 }
 
 export function PipelineBoard({ drafts, calendarEnabled = true }: { drafts: PipelineDraft[]; calendarEnabled?: boolean }) {
+  const router = useRouter();
   const uniqueDrafts = useMemo(() => deduplicatePipelineDrafts(drafts), [drafts]);
   const [activeDraftId, setActiveDraftId] = useState<string | null>(null);
+  const [isSyncingReplies, setIsSyncingReplies] = useState(false);
+  const [replySyncMessage, setReplySyncMessage] = useState("");
+
+  async function checkForReplies() {
+    setIsSyncingReplies(true);
+    setReplySyncMessage("");
+    try {
+      const response = await fetch("/api/inbox/sync", { method: "POST", signal: AbortSignal.timeout(30_000) });
+      const result = await response.json().catch(() => null) as
+        { error?: string; checked?: number; replied?: number; cancelledFollowUps?: number; failed?: number } | null;
+      if (!response.ok) {
+        setReplySyncMessage(result?.error ?? "Replies could not be checked right now.");
+        return;
+      }
+      const checked = result?.checked ?? 0;
+      const replied = result?.replied ?? 0;
+      const cancelled = result?.cancelledFollowUps ?? 0;
+      const failed = result?.failed ?? 0;
+      if (!checked) {
+        setReplySyncMessage("No sent Gmail threads to check yet.");
+      } else {
+        setReplySyncMessage(
+          `Checked ${checked} thread${checked === 1 ? "" : "s"}: ${replied} new repl${replied === 1 ? "y" : "ies"}` +
+          `${cancelled ? `, ${cancelled} follow-up${cancelled === 1 ? "" : "s"} cancelled` : ""}.` +
+          `${failed ? ` ${failed} thread${failed === 1 ? "" : "s"} could not be read; reconnect Google if this repeats.` : ""}`,
+        );
+      }
+      if (replied || cancelled) router.refresh();
+    } catch {
+      setReplySyncMessage("Replies could not be checked. Try again later.");
+    } finally {
+      setIsSyncingReplies(false);
+    }
+  }
 
   useEffect(() => {
     if (!activeDraftId) return;
@@ -262,6 +297,19 @@ export function PipelineBoard({ drafts, calendarEnabled = true }: { drafts: Pipe
 
   return (
     <div className="mt-9">
+      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="max-w-xl text-sm leading-6 text-slate-500">Replies in Gmail threads are recorded here, and pending follow-ups stop automatically.</p>
+        <button
+          type="button"
+          onClick={() => void checkForReplies()}
+          disabled={isSyncingReplies}
+          className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:border-emerald-700 hover:text-emerald-900 disabled:cursor-wait disabled:opacity-60"
+        >
+          <RefreshCw size={15} className={isSyncingReplies ? "animate-spin" : undefined} />
+          {isSyncingReplies ? "Checking…" : "Check for replies"}
+        </button>
+      </div>
+      {replySyncMessage && <p role="status" className="mb-5 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">{replySyncMessage}</p>}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stages.map((stage) => {
           const count = uniqueDrafts.filter((draft) => draft.status === stage.status).length;

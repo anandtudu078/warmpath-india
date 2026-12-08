@@ -27,13 +27,16 @@
 1. **Onboarding (`/onboarding`)** — Add a PDF resume and optionally sync a GitHub username. Resume traits are parsed locally; public repository languages, topics, and project details can become proof signals. If profile persistence is unavailable, profile signals can be retained in browser `localStorage` for the session.
 2. **Connections (`/contacts`)** — Rank curated, imported, and user-added contacts against shared schools, locations, skills, industries, interests, and GitHub proof. Search and filtering use the loaded data; external contact discovery is an optional, explicit action.
 3. **Review (`/review`)** — Create and edit grounded drafts, attach a relevant live project link, and inspect the mobile inbox preview and deterministic signal checks before acting. Test Mode is restricted to the signed-in account; Live Outreach requires confirmation and an eligible selected contact.
-4. **Pipeline (`/pipeline`)** — Track Scheduled, Sent, Replied, and Meeting Booked outcomes, update stages, keep meeting notes, and review the saved shared-context match reason (the outreach warmth angle). Calendar links and `.ics` downloads are available for meetings.
+4. **Pipeline (`/pipeline`)** — Track Scheduled, Sent, Replied, and Meeting Booked outcomes, update stages, keep meeting notes, and review the saved shared-context match reason (the outreach warmth angle). **Check for replies** reads sent Gmail threads, records new replies, and cancels any pending follow-up on that thread. Calendar links and `.ics` downloads are available for meetings.
 
 ## Key differentiators
 
 - **Proof-of-Work Matching:** Public GitHub repositories, languages, topics, and live project links are matched against contact companies, roles, industries, and stacks.
 - **Mobile Founder Inbox Simulator:** A live preview of the subject and first ~110 characters, paired with local deterministic checks for concision, clichés, and relevant context.
 - **1-Click Attach Live Proof:** Add a matching repository and URL to the editable draft as a factual project example.
+- **Closed-loop reply sync:** Sent Gmail threads are checked for replies, which move a draft to Replied and stop its pending follow-ups automatically.
+- **Opt-outs that stick:** Every live email includes a signed unsubscribe link. Opt-outs are stored as a do-not-contact suppression and blocked before any future send.
+- **Deliverability guardrails:** Live sends share a per-user daily limit and a short cooldown between messages, while Test Mode is unaffected.
 - **Closed-loop outcome and warmth-angle tracking:** Follow outreach from scheduling through replies and meetings while retaining the shared signal that informed the introduction.
 
 ## Engineering & frugality
@@ -42,7 +45,7 @@
 - **No paid API dependency for the core workflow.** Gemini-backed enrichment, resume optimization, and selected AI actions are optional and require `GEMINI_API_KEY`; public GitHub access works without `GITHUB_TOKEN`.
 - **Bounded external requests:** GitHub profile sync uses a 5-second timeout; optional discovery and AI features have bounded requests and can return partial results.
 - **Graceful degradation:** Curated contacts keep browsing available when directory data is unavailable. Profile signals can use a per-user `localStorage` fallback; database-backed contact, draft, and pipeline writes still require PostgreSQL.
-- Google sign-in requests identity scopes only (`openid`, `email`, `profile`). Optional Gmail SMTP credentials are encrypted before storage; Test Mode targets only the signed-in account.
+- Google sign-in requests identity scopes (`openid`, `email`, `profile`) plus `gmail.metadata` (to detect replies from thread labels) and `gmail.send` (to send from your Gmail account). Optional Gmail SMTP credentials are encrypted before storage; Test Mode targets only the signed-in account.
 
 ## Local setup
 
@@ -83,4 +86,4 @@ Open [http://localhost:3000](http://localhost:3000). To add the optional 30-cont
 
 ## Responsible use
 
-Review every recipient and message. Use Test Mode only with your own signed-in address; do not send unreviewed drafts to real founders. MX records and public repository data do not establish mailbox ownership or consent. Read the [Privacy Policy](https://warmpath-india.vercel.app/privacy) and [Terms of Service](https://warmpath-india.vercel.app/terms). Directory subjects can submit a **Claim or Remove Profile** request from `/privacy`; requests are reviewed by the service operator.
+Review every recipient and message. Use Test Mode only with your own signed-in address; do not send unreviewed drafts to real founders. MX records and public repository data do not establish mailbox ownership or consent. Live emails include an unsubscribe link, and opt-outs are enforced as a do-not-contact suppression across future sends. Read the [Privacy Policy](https://warmpath-india.vercel.app/privacy) and [Terms of Service](https://warmpath-india.vercel.app/terms). Directory subjects can submit a **Claim or Remove Profile** request from `/privacy`; requests are reviewed by the service operator.

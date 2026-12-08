@@ -17,6 +17,8 @@ export const authOptions: NextAuthOptions = {
             "openid",
             "email",
             "profile",
+            "https://www.googleapis.com/auth/gmail.metadata",
+            "https://www.googleapis.com/auth/gmail.send",
           ].join(" "),
           access_type: "offline",
           prompt: "consent",
